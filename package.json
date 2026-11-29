@@ -1,6 +1,6 @@
 {
   "name": "@jekrch/dimensional-docs",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A React framework for reading dimensional documents: a depth switch on every section, a rail that tracks the reader, term sidenotes, code facets in the margin, and motion that never loses the reader's place.",
   "type": "module",
   "sideEffects": [
