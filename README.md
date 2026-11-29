@@ -145,6 +145,9 @@ import "@jekrch/dimensional-docs/styles.css";
 ```
 
 The Vite plugin at `@jekrch/dimensional-docs/vite` needs Vite 6 or later.
+Documents render with React and that plugin; there's no remark/MDX plugin
+yet, so sites built on Docusaurus, Starlight or Nextra can't use it
+directly.
 
 ### Quick start
 
@@ -214,14 +217,6 @@ The format itself is specified in
 [docs/dimensional-docs.md](docs/dimensional-docs.md). For why it exists and
 how the reader behaves, start with [Start here](demo/content/intro.md) and
 [The reader](demo/content/framework.md).
-
-## Limitations
-
-- There is no remark/MDX plugin. The Vite plugin does that job without the
-  unified stack.
-- Authoring-form `::: code path#symbol` facets are filled at build time by
-  the Vite plugin or `dmdoc format`. Parsed at runtime with
-  `parseDimensional`, they show the reference only.
 
 ## Contributing
 
