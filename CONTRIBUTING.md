@@ -150,7 +150,9 @@ git tag v0.3.0 && git push origin v0.3.0
 ```
 
 `.github/workflows/release.yml` checks the tag against both versions, runs
-CI's checks, and publishes both with provenance. npm trusts that workflow
+CI's checks, publishes both with provenance, and creates the tag's GitHub
+Release with notes from the commits since the last tag (edit them on
+GitHub afterwards if they need more). npm trusts that workflow
 by name (trusted publishing), so no token is stored in the repo; each
 package's trusted publisher is set on its settings page on npmjs.com. A
 version npm already has is skipped, so rerunning a release that failed

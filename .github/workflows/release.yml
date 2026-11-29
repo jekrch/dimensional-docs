@@ -1,9 +1,10 @@
 name: Release
 
 # Publishes @jekrch/dimensional-docs and @jekrch/dmdoc when a version tag is
-# pushed (v0.3.0). npm trusts this workflow by its file name (trusted
-# publishing, set up on each package's settings page on npmjs.com), so no
-# token is stored here, and each package gets provenance tying it to this run.
+# pushed (v0.3.0), then creates the tag's GitHub Release. npm trusts this
+# workflow by its file name (trusted publishing, set up on each package's
+# settings page on npmjs.com), so no token is stored here, and each package
+# gets provenance tying it to this run.
 
 on:
   push:
@@ -11,8 +12,6 @@ on:
 
 permissions:
   contents: read
-  # The OIDC token npm exchanges for a credential good for this one publish.
-  id-token: write
 
 concurrency:
   group: release
@@ -21,6 +20,10 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # The OIDC token npm exchanges for a credential good for this one publish.
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -71,3 +74,23 @@ jobs:
           }
           publish .
           publish packages/dmdoc
+
+  # The GitHub Release for the tag, with notes from the commits since the
+  # last one. A job of its own, so only this step can write to the repo, and
+  # skipped when the Release exists (a rerun, or one written by hand).
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "$GITHUB_REF_NAME already has a Release"
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
