@@ -5,16 +5,18 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@jekrch/dimensional-docs"><img alt="npm: @jekrch/dimensional-docs" src="https://img.shields.io/npm/v/%40jekrch%2Fdimensional-docs?label=%40jekrch%2Fdimensional-docs&logo=npm&color=cb3837"></a>
-  <a href="https://www.npmjs.com/package/@jekrch/dmdoc"><img alt="npm: @jekrch/dmdoc" src="https://img.shields.io/npm/v/%40jekrch%2Fdmdoc?label=%40jekrch%2Fdmdoc&logo=npm&color=cb3837"></a>
-  <a href="https://github.com/jekrch/dimensional-docs/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/jekrch/dimensional-docs/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <a href="https://www.npmjs.com/package/@jekrch/dimensional-docs"><img alt="npm: @jekrch/dimensional-docs" src="https://img.shields.io/npm/v/%40jekrch%2Fdimensional-docs?label=%40jekrch%2Fdimensional-docs&labelColor=14171c&color=1f56d6"></a>
+  <a href="https://www.npmjs.com/package/@jekrch/dmdoc"><img alt="npm: @jekrch/dmdoc" src="https://img.shields.io/npm/v/%40jekrch%2Fdmdoc?label=%40jekrch%2Fdmdoc&labelColor=14171c&color=1f56d6"></a>
+  <a href="https://github.com/jekrch/dimensional-docs/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/jekrch/dimensional-docs/ci.yml?branch=main&label=CI&labelColor=14171c"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-33529e?labelColor=14171c"></a>
 </p>
 
 <p align="center">
-  <a href="https://jekrch.github.io/dimensional-docs/"><img alt="Live demo" src="https://img.shields.io/badge/Live%20demo-e85d3a?style=for-the-badge"></a>
-  <a href="https://jekrch.github.io/dimensional-docs/#/intro"><img alt="Start here" src="https://img.shields.io/badge/Start%20here-24292f?style=for-the-badge"></a>
-  <a href="https://jekrch.github.io/dimensional-docs/playground.html"><img alt="Playground" src="https://img.shields.io/badge/Playground-24292f?style=for-the-badge"></a>
+  <a href="https://jekrch.github.io/dimensional-docs/"><strong>Live demo</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://jekrch.github.io/dimensional-docs/#/intro"><strong>Start here</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://jekrch.github.io/dimensional-docs/playground.html"><strong>Playground</strong></a>
 </p>
 
 Every section of a dimensional doc opens with a few plain sentences and
