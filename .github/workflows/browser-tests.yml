@@ -1,0 +1,72 @@
+name: Browser tests
+
+# The Playwright suite, run only when asked (Actions → Browser tests → Run
+# workflow, or `gh workflow run browser-tests.yml`), since it is most of the
+# repo's Actions minutes. CI covers types, unit tests, the build and the docs
+# on every push. Pick one browser to spend less.
+
+on:
+  workflow_dispatch:
+    inputs:
+      browsers:
+        description: Which browsers
+        type: choice
+        default: all
+        options:
+          - all
+          - chromium desktop
+          - chromium phone
+          - firefox
+          - webkit
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - id: pick
+        env:
+          BROWSERS: ${{ inputs.browsers }}
+        run: |
+          all='[
+            {"name": "chromium desktop", "browser": "chromium", "projects": "--project desktop --project desktop-motion"},
+            {"name": "chromium phone", "browser": "chromium", "projects": "--project phone"},
+            {"name": "firefox", "browser": "firefox", "projects": "--project firefox"},
+            {"name": "webkit", "browser": "webkit", "projects": "--project webkit --project iphone"}
+          ]'
+          echo "matrix=$(jq -c --arg b "$BROWSERS" 'if $b == "all" then . else map(select(.name == $b)) end' <<< "$all")" >> "$GITHUB_OUTPUT"
+
+  # The runner has two cores, so Playwright runs one worker and the whole
+  # suite serially (~5.5 min). Split by project instead: each job installs
+  # only its browser and runs a slice, so the wall time is the longest slice.
+  browser:
+    name: browser (${{ matrix.name }})
+    needs: pick
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.pick.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      # Bun installs and runs the scripts; the tools themselves run on Node.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps ${{ matrix.browser }}
+      # html.spec.ts writes pages with the prebuilt runtime in dist/.
+      - run: bun run build
+      - run: bun run test:e2e ${{ matrix.projects }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.browser }}-${{ strategy.job-index }}
+          path: |
+            playwright-report
+            test-results
+          retention-days: 14

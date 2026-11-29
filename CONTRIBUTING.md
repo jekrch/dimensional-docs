@@ -95,6 +95,15 @@ screenshots and axe stay on Chromium. Firefox needs `libgtk-3-0`
 (`sudo bunx playwright install-deps`); without it, run the others with
 `--project`.
 
+CI doesn't run them on every push, since they are most of the repo's
+Actions minutes. Run them on GitHub when a change touches what readers
+see, from Actions → Browser tests → Run workflow, or:
+
+```sh
+gh workflow run browser-tests.yml                          # every browser
+gh workflow run browser-tests.yml -f browsers=webkit       # one: "chromium desktop", "chromium phone", firefox, webkit
+```
+
 - `page`, `overlay`, `embedded`: switches, keys, deep links, the facet
   pane and sheets, term notes, focus after each.
 - `a11y`: axe (WCAG 2.1 AA) in every theme and host mode. Contrast is a
@@ -102,11 +111,12 @@ screenshots and axe stay on Chromium. Firefox needs `libgtk-3-0`
   and any other pair fails. Fix a pair and take it off the list.
 - `visual`: screenshots of each theme at phone and desktop width. The
   baselines record how it looks; check new ones by eye before keeping them.
-  They are rendered on Linux, as CI is; elsewhere, regenerate them in CI's
-  report rather than locally. The ember phone shots are the exception even
+  They are rendered on Linux, as the Browser tests workflow is; elsewhere,
+  regenerate them in its report rather than locally. The ember phone shots are the exception even
   on Linux: Google Fonts sends the phone a different cut of ember's fonts,
   which renders differently from one machine to the next, so take those
-  four from CI's report (the `-actual.png` files) whenever they change.
+  four from the workflow's report (the `-actual.png` files) whenever they
+  change.
 
 ## Skills
 
@@ -132,7 +142,8 @@ manifests' shape instead.
 the same version. Set `version` in `package.json` and
 `packages/dmdoc/package.json` (and the starter's dependency range in
 `packages/create-dimensional-docs/template/package.json` when the minor
-changes), commit, wait for CI to pass on `main`, then tag and push:
+changes), commit, wait for CI to pass on `main` (and run the browser tests
+if the release changes what readers see), then tag and push:
 
 ```sh
 git tag v0.3.0 && git push origin v0.3.0
