@@ -110,11 +110,13 @@ screenshots and axe stay on Chromium. Firefox needs `libgtk-3-0`
 
 ## Skills
 
-The skill folders are built: the writer's `SKILL.md` comes from
-`skill/writer.template.md` and `docs/dimensional-docs.md`, the reader's
-from `skill/reader.template.md`, and the CLI from `dist/cli.js`. Run
-`bun run skill` after changing any of them; `bun run skill:check` fails
-when a folder is stale, and the test suite checks the Markdown.
+The skill folder is built: `SKILL.md` comes from
+`skill/writer.template.md` and `docs/dimensional-docs.md`, `PROTOCOL.md`
+from the spec, the CLI from `dist/cli.js`, and the files `dmdoc html`
+writes into a page (`runtime.js`, `styles.css`, `prerender.js`) from
+`dist/`. Run `bun run skill` after changing any of them; `bun run
+skill:check` fails when the folder is stale, and the test suite checks the
+Markdown.
 
 The marketplace is `.claude-plugin/marketplace.json`; the plugin's root is
 `skill/` (`skill/.claude-plugin/plugin.json`), so an install copies the
@@ -123,3 +125,22 @@ skills, not the whole repository. After changing either manifest, run
 on purpose). CI doesn't run it, since installing Claude Code there means a
 native download in a postinstall script; `skill/skill.test.ts` checks the
 manifests' shape instead.
+
+## Releasing
+
+`@jekrch/dimensional-docs` and `@jekrch/dmdoc` are released together, at
+the same version. Set `version` in `package.json` and
+`packages/dmdoc/package.json` (and the starter's dependency range in
+`packages/create-dimensional-docs/template/package.json` when the minor
+changes), commit, wait for CI to pass on `main`, then tag and push:
+
+```sh
+git tag v0.3.0 && git push origin v0.3.0
+```
+
+`.github/workflows/release.yml` checks the tag against both versions, runs
+CI's checks, and publishes both with provenance. npm trusts that workflow
+by name (trusted publishing), so no token is stored in the repo; each
+package's trusted publisher is set on its settings page on npmjs.com. A
+version npm already has is skipped, so rerunning a release that failed
+halfway publishes only the package that's missing.

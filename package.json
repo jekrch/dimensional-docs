@@ -80,8 +80,8 @@
     }
   },
   "bin": {
-    "dmdoc": "./dist/cli.js",
-    "dimensional": "./dist/cli.js"
+    "dmdoc": "dist/cli.js",
+    "dimensional": "dist/cli.js"
   },
   "files": [
     "dist",

@@ -1,0 +1,73 @@
+name: Release
+
+# Publishes @jekrch/dimensional-docs and @jekrch/dmdoc when a version tag is
+# pushed (v0.3.0). npm trusts this workflow by its file name (trusted
+# publishing, set up on each package's settings page on npmjs.com), so no
+# token is stored here, and each package gets provenance tying it to this run.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+  # The OIDC token npm exchanges for a credential good for this one publish.
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@^11.5.1
+
+      - name: Check the tag against both packages' versions
+        run: |
+          want="${GITHUB_REF_NAME#v}"
+          for p in package.json packages/dmdoc/package.json; do
+            have=$(node -p "require('./$p').version")
+            if [ "$have" != "$want" ]; then
+              echo "::error file=$p::$p is $have but the tag is $GITHUB_REF_NAME"
+              exit 1
+            fi
+          done
+
+      # The checks CI runs, on the commit being released.
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run test
+      - run: bun run build
+      - run: bun run check:size
+      - run: bun run check:api
+      - run: bun run check:package
+      - run: bun run skill:check
+      - run: node packages/dmdoc/build.mjs
+
+      # Built above, so the packages' prepublishOnly rebuilds are skipped. A
+      # version npm already has is skipped too, so rerunning a release that
+      # failed halfway publishes only what's missing.
+      - name: Publish
+        run: |
+          publish() {
+            name=$(node -p "require('./$1/package.json').name")
+            version=$(node -p "require('./$1/package.json').version")
+            if npm view "$name@$version" version > /dev/null 2>&1; then
+              echo "$name@$version is already on npm"
+              return
+            fi
+            (cd "$1" && npm publish --access public --ignore-scripts)
+          }
+          publish .
+          publish packages/dmdoc

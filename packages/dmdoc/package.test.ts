@@ -11,7 +11,7 @@ describe("@jekrch/dmdoc", () => {
 
   it("moves in step with the library", () => {
     expect(pkg.version).toBe(lib.version);
-    expect(lib.bin.dmdoc).toBe("./dist/cli.js");
+    expect(lib.bin.dmdoc).toBe("dist/cli.js");
   });
 
   it("ships the command and nothing it needs at runtime", () => {
