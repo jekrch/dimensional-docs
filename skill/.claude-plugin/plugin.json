@@ -1,0 +1,9 @@
+{
+  "name": "dimensional-docs",
+  "description": "Write, revise and check dimensional documents: Markdown with a short first layer per section and deeper layers folded beneath.",
+  "author": { "name": "Jacob Krch" },
+  "homepage": "https://github.com/jekrch/dimensional-docs",
+  "repository": "https://github.com/jekrch/dimensional-docs",
+  "license": "MIT",
+  "skills": ["./dimensional-docs"]
+}

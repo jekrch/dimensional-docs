@@ -1,0 +1,537 @@
+---
+dimensional: 0.5
+layers:
+  - name: Overview
+    holds: what it is and when to reach for it
+  - name: Usage
+    holds: the code to copy, and what it does
+  - name: Details
+    holds: every option, edge case and limit
+---
+
+# Themes
+
+Reference · Layers: overview · usage · details
+
+Everything the document draws with is a `--dd-*` token: palette, type, shape (radii), elevation (shadows), the section mark and divider, layout and timing. `theme` picks a set of them. Three families ship with the stylesheet, a theme object can change any token, and a CSS theme can restyle a decoration outright. The framework doesn't load fonts: a theme names them and the host loads them.
+
+## The theme prop takes a name, object or pair
+
+`theme` takes the name of a theme in the stylesheet, a theme object, or a `{ light, dark }` pair of either, which follows the reader's system scheme.
+
+<details>
+<summary>Usage</summary>
+
+> <br>
+>
+> ```tsx
+> <DimDoc theme="teal" …>                                // a theme in the stylesheet
+> <DimDoc theme={TEAL} …>                                // teal, following the OS: { light: "teal", dark: "teal-dark" }
+> <DimDoc theme={{ extends: "teal", tokens: { accent: "#7a4a8c" } }} …>
+> <DimDoc theme={{ light: "teal", dark: "ember" }} …>   // any two, following the OS
+> ```
+>
+> <br>
+
+</details>
+
+## Three theme families ship, each light and dark
+
+`ember` (the default) is warm greys with an orange-red accent. `teal` has a teal bar over a white page, after jacobkrch.com. `cobalt` reads like a reference manual, in cool greys with one blue. Each comes in light and dark, and `EMBER`, `TEAL` and `COBALT` pair them. Every text colour meets 4.5:1 on its surface, except in two places in dark `ember`.
+
+<details>
+<summary>Usage</summary>
+
+> <br>
+>
+> - **`ember`** (the default) and **`ember-light`**: warm greys, an orange-red accent, DM Sans and Space Mono. `ember` is near-black and is what comic-snaps' Guide uses. `ember-light` is a warm white, with the accent darkened to `#bf4426` to hold contrast. `EMBER` pairs them.
+> - **`teal`** and **`teal-dark`**: after jacobkrch.com. A teal bar with white on top, Helvetica, teal-tinted greys, 2px corners, term notes with a shadow that falls down and to the right, and stepped diamonds over each section. `teal` is a white page with notes on paper. In `teal-dark` the page is a teal-tinted near-black, the bar and the layer switch stay solid teal, and the diamonds and bands turn pale teal. `TEAL` pairs them.
+> - **`cobalt`** and **`cobalt-dark`**: a reference manual. Neutral cool greys and one cobalt blue, the system's own fonts (nothing to load, and at home on any machine), 6px corners, hairline edges in place of most shadow, code a size up, and quicker motion. A ruler sits over each section, finer at the third level and deeper, and the page head's divider is a ticked hairline. `cobalt` is a white page; `cobalt-dark` is a cool near-black with the blue lifted to `#7ea6ff`. `COBALT` pairs them.
+>
+> <br>
+
+</details>
+
+<details>
+<summary>Details</summary>
+
+> <br>
+>
+> In `ember-light`, `teal`, `teal-dark`, `cobalt` and `cobalt-dark`, every text colour is at least 4.5:1 on its surface. `ember` falls short in two places, both kept as comic-snaps' Guide has them: the faint text (`#686563`, 3.4:1), used for the unselected layer labels, rail numbers, counts and read times, and the quiet accent (`#af533c`, 3.9:1), used for eyebrows, the masthead's home link and term-note labels.
+>
+> <br>
+
+</details>
+
+## A theme object changes tokens on top of a theme
+
+A theme object starts from a named theme or another object and changes the tokens it lists. It's written onto each `.dd-root` as inline custom properties, so it needs no stylesheet of its own. `ThemeTokens` lists every token and what it colours.
+
+<details>
+<summary>Usage</summary>
+
+> <br>
+>
+> ```ts
+> import { defineTheme } from "@jekrch/dimensional-docs";
+>
+> export const plum = defineTheme({
+>   extends: "teal",             // a named theme or another object; ember if left out
+>   scheme: "light",             // sets color-scheme
+>   tokens: {
+>     accent: "#7a4a8c",
+>     quietAccent: "#5e3a6c",
+>     radiusPop: 6,              // numbers are px, except times, ratios and weights
+>     fontBody: "'Inter', sans-serif",
+>   },
+>   masthead: { bg: "#5e3a6c" }, // tokens for the bar alone
+> });
+> ```
+>
+> <br>
+
+</details>
+
+<details>
+<summary>Details</summary>
+
+> <br>
+>
+> A theme that leaves these unset gets values worked out where each is used: `thumb` and `thumbInk` (the layer switch's rule and its chosen level), and `divider` and `sectionMark` (both CSS backgrounds). Every token is in the code facet.
+>
+> <br>
+
+</details>
+
+<details>
+<summary><code>code</code></summary>
+
+> <br>
+>
+> <!-- dd:code src/core/theme.ts#ThemeTokens -->
+> ```ts
+> /**
+>  * Every token a theme can set. Keys are the token names without `--dd-`,
+>  * in camelCase: `inkMuted` is `--dd-ink-muted`.
+>  */
+> export interface ThemeTokens {
+>   // Palette
+>   /** The page. */
+>   bg?: TokenValue;
+>   /** Panes and sheets: facets, the contents sheet, the toast. */
+>   surface?: TokenValue;
+>   /** Term popovers and the phone's inline term notes. */
+>   popBg?: TokenValue;
+>   /** A popover's footer row (the way onward). */
+>   popFootBg?: TokenValue;
+>   /** Headings, names, emphasis. */
+>   ink?: TokenValue;
+>   /** Running text. */
+>   inkProse?: TokenValue;
+>   /** Secondary text: ledes, notes, source lists. */
+>   inkMuted?: TokenValue;
+>   /** Labels and metadata. */
+>   inkFaint?: TokenValue;
+>   /** Links, the progress bar, the rail's marker, section numbers. */
+>   accent?: TokenValue;
+>   /** Eyebrows, sidenote labels, the masthead's lit pips. */
+>   quietAccent?: TokenValue;
+>   /** The rule beside a sidenote. */
+>   quietRule?: TokenValue;
+>   /** Text and icons on a solid accent fill. */
+>   onAccent?: TokenValue;
+>   /** Dividers between rows and around controls. */
+>   border?: TokenValue;
+>   /** The edge of popovers and notes. */
+>   line?: TokenValue;
+>   /** Faint washes and hairlines over a surface: white on a dark theme, ink on a light one. */
+>   tint?: TokenValue;
+>   /** Behind sheets and the expanded facet (dimmed by percentage). */
+>   scrim?: TokenValue;
+>   codeBg?: TokenValue;
+>   codeInk?: TokenValue;
+>   /** Highlighted code, by kind (plain runs take `codeInk`). */
+>   codeKeyword?: TokenValue;
+>   codeString?: TokenValue;
+>   codeFunction?: TokenValue;
+>   codeConstant?: TokenValue;
+>   codeComment?: TokenValue;
+>   codePunct?: TokenValue;
+>   /** Inline code. */
+>   monoBg?: TokenValue;
+>   monoInk?: TokenValue;
+>   /** The depth switch's rule, filled to the chosen level; by default the accent. */
+>   thumb?: TokenValue;
+>   /** The chosen level's name; by default `ink`. */
+>   thumbInk?: TokenValue;
+>   /** Scrollbar thumbs; by default `inkFaint` mixed into `bg`. */
+>   scrollbar?: TokenValue;
+>   /** Scrollbar tracks; by default transparent. */
+>   scrollbarTrack?: TokenValue;
+>   /** The page head's divider: a CSS background; by default an accent hatch. */
+>   divider?: TokenValue;
+>   /** The mark over each section heading: a CSS background, 72px wide (40px for a section folded short). */
+>   sectionMark?: TokenValue;
+>   /** Its height; the heading stays 24px below its top. */
+>   sectionMarkH?: TokenValue;
+>   /**
+>    * How far the mark turns for a section at the third level or deeper: an
+>    * angle (a number is degrees). -45° by default, which stands the default
+>    * hatch up into ticks and sets teal's diamonds down on their sides; 0
+>    * keeps it still. A background image doesn't turn: give it
+>    * `sectionMarkDeep` instead.
+>    */
+>   sectionMarkTurn?: TokenValue;
+>   /** The mark at the third level and deeper: a CSS background; by default `sectionMark`. */
+>   sectionMarkDeep?: TokenValue;
+>   /**
+>    * A fill for five stepped pieces drawn in the mark, diamonds that
+>    * `sectionMarkTurn` turns (teal's mark, with `sectionMark: "none"`).
+>    * Unset by default; "none" clears teal's.
+>    */
+>   sectionMarkPiece?: TokenValue;
+>
+>   // Type
+>   fontBody?: TokenValue;
+>   /** Titles, headings, names and the uppercase labels. */
+>   fontDisplay?: TokenValue;
+>   fontMono?: TokenValue;
+>   /** The page title, section headings and source headings. */
+>   displayWeight?: TokenValue;
+>   textSize?: TokenValue;
+>   textSizeDesktop?: TokenValue;
+>   titleSize?: TokenValue;
+>   titleSizeDesktop?: TokenValue;
+>   headingSize?: TokenValue;
+>
+>   // Shape
+>   /** Buttons and code. */
+>   radiusSm?: TokenValue;
+>   /** Cards and panes. */
+>   radiusMd?: TokenValue;
+>   /** Popovers and notes. */
+>   radiusPop?: TokenValue;
+>   /** The top of a phone sheet. */
+>   radiusSheet?: TokenValue;
+>   /** Switches. */
+>   radiusPill?: TokenValue;
+>
+>   // Elevation (CSS box-shadow lists)
+>   shadowPop?: TokenValue;
+>   shadowNote?: TokenValue;
+>   /** The expanded facet. */
+>   shadowFloat?: TokenValue;
+>   /** The overlay sheet's leading edge. */
+>   shadowEdge?: TokenValue;
+>   /** A phone sheet rising from the bottom. */
+>   shadowRise?: TokenValue;
+>   /** The inset well the depth switch sits in. */
+>   shadowWell?: TokenValue;
+>
+>   // Layout. Set here, they hold at every width; the defaults narrow below 1300px.
+>   mastH?: TokenValue;
+>   railW?: TokenValue;
+>   colW?: TokenValue;
+>   marginW?: TokenValue;
+>   gap?: TokenValue;
+>
+>   // Motion. Script reads these too (core/motion), so the glide and slide follow.
+>   slideMs?: TokenValue;
+>   ease?: TokenValue;
+>   easeOut?: TokenValue;
+>   glideMinMs?: TokenValue;
+>   glideMaxMs?: TokenValue;
+>   glideEase?: TokenValue;
+>   fadeMs?: TokenValue;
+>   appShift?: TokenValue;
+>   appDim?: TokenValue;
+> }
+>
+> /** A theme as tokens, optionally on top of another. */
+> export interface DimTheme {
+>   /** Where it starts: a named CSS theme, or another theme object. Ember by default. */
+>   extends?: BuiltInTheme | (string & {}) | DimTheme;
+>   /** Sets `color-scheme`, so scrollbars and form controls match. */
+>   scheme?: "light" | "dark";
+>   tokens?: ThemeTokens;
+>   /** Tokens for the masthead alone (a bar in a colour of its own). */
+>   masthead?: ThemeTokens;
+> }
+>
+> /** A theme by name or as tokens. */
+> export type ThemeInput = BuiltInTheme | (string & {}) | DimTheme;
+>
+> /**
+>  * Which side of a `{ light, dark }` theme a document shows: one of them
+>  * always, or `"auto"` for the reader's colour scheme.
+>  */
+> export type ColorMode = "light" | "dark" | "auto";
+>
+> /** What `DimDoc`'s `theme` takes: one theme, or one for each colour scheme. */
+> export type ThemeChoice = ThemeInput | { light: ThemeInput; dark: ThemeInput };
+>
+> /** The attributes that put a theme on a `.dd-root`, for spreading onto a JSX element. */
+> export interface ThemeAttrs {
+>   "data-dd-theme"?: string;
+>   /** Custom properties, plus `colorScheme` (React's name for `color-scheme`). */
+>   style?: Record<string, string>;
+> }
+>
+> /** A theme resolved to a name to select and the tokens to write. */
+> export interface ResolvedTheme {
+>   name?: string;
+>   scheme?: "light" | "dark";
+>   /** Inline properties for each `.dd-root`, keyed `--dd-*` (and `color-scheme`). */
+>   root: Record<string, string>;
+>   /** Inline properties for the masthead. */
+>   masthead: Record<string, string>;
+> }
+>
+> /** Identity, for type-checking a theme object written apart from its use. */
+> export function defineTheme(theme: DimTheme): DimTheme {
+>   return theme;
+> }
+>
+> const UNITLESS = new Set(["slideMs", "glideMinMs", "glideMaxMs", "fadeMs", "appShift", "appDim", "displayWeight"]);
+>
+> /** `inkMuted` → `--dd-ink-muted`; a name already starting `--` is kept. */
+> export function tokenProperty(key: string): string {
+>   if (key.startsWith("--")) return key;
+>   return `--dd-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
+> }
+>
+> const DEGREES = new Set(["sectionMarkTurn"]);
+>
+> function tokenValue(key: string, v: TokenValue): string {
+>   if (typeof v === "number") return UNITLESS.has(key) ? String(v) : DEGREES.has(key) ? `${v}deg` : `${v}px`;
+>   return v;
+> }
+>
+> function properties(tokens: ThemeTokens | undefined): Record<string, string> {
+>   const out: Record<string, string> = {};
+>   if (!tokens) return out;
+>   for (const [k, v] of Object.entries(tokens)) {
+>     if (v === undefined || v === null || v === "") continue;
+>     out[tokenProperty(k)] = tokenValue(k, v as TokenValue);
+>   }
+>   return out;
+> }
+>
+> export function isSchemePair(t: ThemeChoice | undefined): t is { light: ThemeInput; dark: ThemeInput } {
+>   return typeof t === "object" && t !== null && "light" in t && "dark" in t;
+> }
+>
+> /**
+>  * Flattens a theme: follows `extends` down to a named theme (if any),
+>  * merging tokens on the way, nearer ones winning. A pair picks the side for
+>  * `dark`.
+>  */
+> export function resolveTheme(theme: ThemeChoice | undefined, dark = false): ResolvedTheme {
+>   const out: ResolvedTheme = { root: {}, masthead: {} };
+>   let t: ThemeInput | undefined = isSchemePair(theme) ? (dark ? theme.dark : theme.light) : theme;
+>   // Outermost first; merge so that the outermost wins.
+>   const chain: DimTheme[] = [];
+>   const seen = new Set<DimTheme>();
+>   while (t !== undefined) {
+>     if (typeof t === "string") {
+>       out.name = t;
+>       break;
+>     }
+>     if (seen.has(t)) break;
+>     seen.add(t);
+>     chain.push(t);
+>     t = t.extends;
+>   }
+>   for (let i = chain.length - 1; i >= 0; i--) {
+>     const c = chain[i];
+>     if (c.scheme) out.scheme = c.scheme;
+>     Object.assign(out.root, properties(c.tokens));
+>     Object.assign(out.masthead, properties(c.masthead));
+>   }
+>   if (out.scheme) out.root["color-scheme"] = out.scheme;
+>   return out;
+> }
+>
+> /**
+>  * The attributes for a `.dd-root` in a theme: `data-dd-theme` for a named
+>  * one, inline tokens for an object. For a host's own `.dd-root`, such as a
+>  * `Rail` rendered in its sidebar: `<div className="dd-root" {...themeAttrs(theme)}>`.
+>  * Inside a `DimDoc`, `useThemeAttrs()` gives the document's.
+>  */
+> export function themeAttrs(theme: ThemeChoice | undefined, dark = false): ThemeAttrs {
+>   const r = resolveTheme(theme, dark);
+>   const attrs: ThemeAttrs = {};
+>   if (r.name) attrs["data-dd-theme"] = r.name;
+>   const style = reactStyle(r.root);
+>   if (style) attrs.style = style;
+>   return attrs;
+> }
+>
+> /** Inline properties in React's keys: custom properties as they are, `color-scheme` as `colorScheme`. */
+> export function reactStyle(props: Record<string, string>): Record<string, string> | undefined {
+>   const keys = Object.keys(props);
+>   if (keys.length === 0) return undefined;
+>   const out: Record<string, string> = {};
+>   for (const k of keys) out[k === "color-scheme" ? "colorScheme" : k] = props[k];
+>   return out;
+> }
+> ```
+> <!-- /dd:code -->
+>
+> <br>
+
+</details>
+
+## The section mark turns at deeper levels
+
+The mark over each section also says how deep the section is. Folded to the first level it's shorter, and at the third level and deeper it turns.
+
+<details>
+<summary>Usage</summary>
+
+> <br>
+>
+> The turn is `sectionMarkTurn`: -45° by default, a number is degrees, and 0 keeps it still. Ember's hatch stands up into ticks, and teal's diamonds, drawn as five `sectionMarkPiece` pieces rather than a background, set down on their sides one after another.
+>
+> <br>
+
+</details>
+
+<details>
+<summary>Details</summary>
+
+> <br>
+>
+> A mark that's a background image can't turn, so give it a second image for those levels with `sectionMarkDeep`.
+>
+> <br>
+
+</details>
+
+## Scrollbars follow the theme
+
+The scrollbar's thumb and track are tokens too, and `scheme` sets `color-scheme` for browsers that ignore `scrollbar-color`. The scrollbar starts under the masthead rather than running beside it, and an embedded document's scroller is the host's to style.
+
+<details>
+<summary>Usage</summary>
+
+> <br>
+>
+> `scrollbar` is the thumb, by default `inkFaint` mixed into `bg`. `scrollbarTrack` is transparent by default.
+>
+> <br>
+
+</details>
+
+<details>
+<summary>Details</summary>
+
+> <br>
+>
+> The masthead sits above a scroller of the document's own (always in overlay mode; in page mode wherever scrollbars take room beside the page, at any width, or once the window is desktop-wide), so the scrollbar starts under the bar instead of running beside it. Where scrollbars float over the page (a phone), page mode scrolls the window, so the browser's toolbar still collapses. The document copies its scrollbar colours onto `<html>` while it's mounted, so that scrollbar matches too.
+>
+> <br>
+
+</details>
+
+## A CSS theme can restyle decorations outright
+
+A CSS theme is the other way to write one. It's the only way to restyle a decoration outright or to scope tokens to one region. Every `.dd-root` needs the theme: the document's own roots carry it, and a host's `.dd-root`, such as a rail in its sidebar, takes it from `themeAttrs`.
+
+<details>
+<summary>Usage</summary>
+
+> <br>
+>
+> ```css
+> @layer dd {
+>   .dd-root[data-dd-theme="plum"] { --dd-accent: #7a4a8c; … }
+>   .dd-root[data-dd-theme="plum"] .dd-masthead { --dd-bg: #5e3a6c; --dd-ink: #fff; }
+> }
+> ```
+>
+> For a rail in the host's sidebar, use `<div className="dd-root" {...themeAttrs(theme)}>`.
+>
+> <br>
+
+</details>
+
+<details>
+<summary>Details</summary>
+
+> <br>
+>
+> The document, its overlay layer and its phone sheets each carry the theme. Inside the document, such as a picker in the `layer` slot, use `useThemeAttrs()`.
+>
+> <br>
+
+</details>
+
+## Theme changes can animate
+
+`transitionTheme` keeps the old page on screen and reveals the new one over it, in a circle that grows from a button or a point. Without one it crossfades. It captures the page with the browser's view transitions, so colours, fonts and radii all change together. A `{ light, dark }` pair crossfades on its own when the OS changes scheme.
+
+<details>
+<summary>Usage</summary>
+
+> <br>
+>
+> `update` has to finish the change before it returns, so from React, set the state in `flushSync`:
+>
+> ```tsx
+> import { flushSync } from "react-dom";
+> import { transitionTheme } from "@jekrch/dimensional-docs";
+>
+> <button onClick={(e) => transitionTheme(() => flushSync(() => setTheme(TEAL)), { origin: e.currentTarget })}>
+> ```
+>
+> <br>
+
+</details>
+
+<details>
+<summary>Details</summary>
+
+> <br>
+>
+> `origin` is an element or a point. `usePrefersDark()` is the value a `{ light, dark }` document follows. Chrome a host draws to match the scheme should read it from there, so it flips in the same render, inside the crossfade. With reduced motion either change is a 150ms fade. Where view transitions aren't supported, the change is instant.
+>
+> <br>
+
+</details>
+
+## Readers can pick light, dark or auto
+
+With a `{ light, dark }` pair, `colorModeSwitch` puts a button in the masthead that flips between light and dark, the new look spreading out from it. The document starts on auto, the reader's system scheme, until the first press, and remembers the choice.
+
+<details>
+<summary>Usage</summary>
+
+> <br>
+>
+> The choice is kept in `storage`. To hold it in the host instead, for instance to drive a picker of your own as well, pass `colorMode` and `onColorModeChange`:
+>
+> ```tsx
+> <DimDoc theme={TEAL} colorModeSwitch colorMode={mode} onColorModeChange={setMode} />
+> ```
+>
+> <br>
+
+</details>
+
+## The stylesheet sits in one cascade layer
+
+The stylesheet is in `@layer dd`. A host whose base layer colours every element, as Tailwind's preflight does, should fix the layer order before anything else loads, so `dd` sits above the reset and below its components and utilities.
+
+<details>
+<summary>Usage</summary>
+
+> <br>
+>
+> ```css
+> @layer theme, base, dd, components, utilities;
+> ```
+>
+> <br>
+
+</details>

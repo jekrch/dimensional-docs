@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: convert-plain-readme
+expected_outcome: |
+  README.dd.md is a published dimensional document, most likely with the procedure model (Steps, With reasons, Troubleshooting), that passes `dmdoc lint` with no errors and keeps every fact from README.md: Python 3.11, pip install, brew libheif on macOS, the watch command, HEIC to JPEG at quality 88, 2400 px long edge, perceptual hash, 6-bit duplicate prompt, --dry-run, --once, panelsync.toml and its four settings with defaults, flags override the file, the no decoder fix, and fix-ids for pre-0.4 duplicate ids. README.md is unchanged.
+context:
+  scaffold_script: place-files.sh

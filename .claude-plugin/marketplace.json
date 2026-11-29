@@ -1,0 +1,12 @@
+{
+  "name": "dimensional-docs",
+  "description": "The dimensional docs writing skill for Claude Code",
+  "owner": { "name": "Jacob Krch" },
+  "plugins": [
+    {
+      "name": "dimensional-docs",
+      "source": "./skill",
+      "description": "Writing skill for dimensional documents"
+    }
+  ]
+}

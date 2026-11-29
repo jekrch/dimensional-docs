@@ -1,0 +1,8 @@
+{
+  "title": "{{title}}",
+  "glossary": "Glossary",
+  "pages": [
+    { "file": "welcome.md", "label": "Welcome" },
+    { "file": "writing.md", "label": "Add a page", "buildsOn": ["welcome"] }
+  ]
+}

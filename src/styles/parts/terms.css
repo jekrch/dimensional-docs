@@ -1,0 +1,409 @@
+/* Dimensional Docs: terms. Part of dimensional.css, in its order. */
+
+@layer dd {
+  /* --- Terms -------------------------------------------------------------------- */
+  /* Terms are dotted and in the text's own ink, where it's introduced and
+     wherever it's used again; links are solid and in the accent (.dd-link).
+     The dots turn to the accent while the meaning is showing. */
+  .dd-term.is-defined {
+    font-style: normal;
+    font-weight: 500;
+    color: var(--dd-ink);
+    text-decoration: underline dotted 1.5px color-mix(in srgb, var(--dd-ink) 50%, transparent);
+    text-underline-offset: 4px;
+    transition: text-decoration-color 150ms;
+  }
+
+  .dd-term.is-defined:has(> [aria-expanded="true"]) {
+    text-decoration-color: var(--dd-accent);
+  }
+
+  /* On a phone the defined word itself opens its meaning under its line. */
+  .dd-term-toggle {
+    cursor: pointer;
+    border-radius: var(--dd-radius-sm);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dd-term-toggle:focus-visible {
+    outline: 2px solid var(--dd-accent);
+    outline-offset: 2px;
+  }
+
+  .dd-sidenote {
+    float: right;
+    clear: right;
+    width: var(--dd-margin-w);
+    margin: 0.25em calc(-1 * (var(--dd-margin-w) + var(--dd-gap))) 0.6em 0;
+    padding-left: 10px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--dd-ink-muted);
+    border-left: 2px solid var(--dd-quiet-rule);
+  }
+
+  .dd-sidenote-label,
+  .dd-inline-note-label {
+    display: block;
+    margin-bottom: 2px;
+    font-family: var(--dd-font-display);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dd-quiet-accent);
+  }
+
+  /* The note it opens: a zero-width box at the end of the term's line, so
+     the line keeps its breaks (a block here would break it at the word, and
+     strand punctuation). Aligned to the line's top and padded by one line,
+     it grows downward as it unfolds and pushes the lines below apart; its
+     card is shifted back to the paragraph's left edge and widened to it
+     (by Term: --note-x, --note-w). The card rises into place a beat behind
+     the unfold. Shut, it's out of the layout entirely. It folds shut before
+     it leaves (display flips at the end), and opening starts from the shut
+     state via @starting-style. */
+  .dd-inline-note {
+    vertical-align: top;
+    width: 0;
+    padding-top: 1lh;
+    display: none;
+    grid-template-rows: 0fr;
+    transition:
+      grid-template-rows 380ms var(--dd-ease-out),
+      display 380ms allow-discrete;
+  }
+
+  .dd-inline-note[data-open] {
+    display: inline-grid;
+    grid-template-rows: 1fr;
+  }
+
+  @starting-style {
+    .dd-inline-note[data-open] {
+      grid-template-rows: 0fr;
+    }
+
+    .dd-inline-note[data-open] .dd-inline-note-card {
+      opacity: 0;
+      transform: translate3d(0, -6px, 0);
+    }
+
+    .dd-inline-note[data-open] .dd-inline-note-card > .dd-inline-note-label,
+    .dd-inline-note[data-open] .dd-inline-note-body {
+      opacity: 0;
+      transform: translate3d(0, 5px, 0);
+    }
+  }
+
+  /* Clips the unfold, across the paragraph; padded at the sides so the
+     card's shadow isn't cut off with it. The room below the card is the
+     card's own margin, not padding here: padding can't fold, and the note
+     would stop short of shut and snap the last of the way. */
+  .dd-inline-note-clip {
+    display: block;
+    justify-self: start;
+    width: calc(var(--note-w, calc(100vw - 32px)) + 32px);
+    min-height: 0;
+    margin-left: calc(var(--note-x, 0px) - 16px);
+    padding: 0 16px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .dd-inline-note-card {
+    display: block;
+    margin: 4px 0 12px;
+    pointer-events: auto;
+    padding: 11px 13px 12px;
+    font-family: var(--dd-font-body);
+    font-size: 14px;
+    font-style: normal;
+    line-height: 1.55;
+    color: var(--dd-ink-muted);
+    background: var(--dd-pop-bg);
+    border: 1px solid var(--dd-line);
+    border-radius: calc(var(--dd-radius-pop) * 1.25);
+    box-shadow: var(--dd-shadow-note);
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+    transition:
+      opacity 140ms ease-out,
+      transform 220ms var(--dd-ease-out);
+  }
+
+  .dd-inline-note[data-open] .dd-inline-note-card {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 220ms ease-out 70ms,
+      transform 420ms var(--dd-ease-out) 50ms;
+  }
+
+  /* The words stay sharp the whole way: no blur and no scale, which both
+     read as the eye losing focus. Instead the card lands first and the label
+     and text slide up into it one after the other. */
+  .dd-inline-note-body {
+    display: block;
+  }
+
+  .dd-inline-note-card > .dd-inline-note-label,
+  .dd-inline-note-body {
+    opacity: 0;
+    transform: translate3d(0, 5px, 0);
+    transition:
+      opacity 120ms ease-out,
+      transform 200ms var(--dd-ease-out);
+  }
+
+  .dd-inline-note[data-open] .dd-inline-note-card > .dd-inline-note-label,
+  .dd-inline-note[data-open] .dd-inline-note-body {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 260ms ease-out 150ms,
+      transform 460ms var(--dd-ease-out) 150ms;
+  }
+
+  .dd-inline-note[data-open] .dd-inline-note-body {
+    transition-delay: 210ms;
+  }
+
+  .dd-inline-note-label {
+    margin-bottom: 4px;
+  }
+
+  .dd-term-ref {
+    position: relative;
+    cursor: help;
+    text-decoration: underline dotted 1.5px color-mix(in srgb, var(--dd-ink) 50%, transparent);
+    text-underline-offset: 4px;
+    transition: text-decoration-color 150ms;
+  }
+
+  .dd-term-ref:hover,
+  .dd-term-ref[data-open] {
+    text-decoration-color: var(--dd-accent);
+  }
+
+  /* Citations: a raised bracketed number, as an encyclopedia sets them,
+     with the source in the same popover as a term's. */
+  .dd-cite-ref {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .dd-cite {
+    margin-left: 0.08em;
+    font-family: var(--dd-font-mono);
+    font-size: 0.68em;
+    line-height: 0;
+    font-variant-numeric: tabular-nums;
+    color: var(--dd-accent);
+    transition: color 150ms;
+  }
+
+  .dd-cite-ref + .dd-cite-ref .dd-cite {
+    margin-left: 0;
+  }
+
+  .dd-cite-ref:hover .dd-cite,
+  .dd-cite-ref[data-open] .dd-cite {
+    color: var(--dd-ink);
+  }
+
+  .dd-cite-word:focus-visible {
+    outline: 2px solid var(--dd-accent);
+    outline-offset: 2px;
+    border-radius: var(--dd-radius-sm);
+  }
+
+  .dd-cite-pop .dd-pop-meta {
+    margin-top: 0;
+  }
+
+  .dd-cite-pop .dd-pop-body {
+    margin-top: 6px;
+    color: var(--dd-ink);
+    overflow-wrap: anywhere;
+  }
+
+  /* Popovers: the name, a quiet line saying where it's from, the text, and
+     the way onward as a footer row. The accent is kept for the way onward. */
+  .dd-pop {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+    max-width: min(300px, calc(100vw - 24px));
+    font-family: var(--dd-font-body);
+    font-size: 13px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: normal;
+    white-space: normal;
+    text-align: left;
+    text-transform: none;
+    color: var(--dd-ink-muted);
+    background: var(--dd-pop-bg);
+    border: 1px solid var(--dd-line);
+    border-radius: var(--dd-radius-pop);
+    box-shadow: var(--dd-shadow-pop);
+    cursor: default;
+  }
+
+  .dd-pop-main {
+    display: block;
+    padding: 11px 13px 12px;
+  }
+
+  .dd-pop-name {
+    display: block;
+    font-family: var(--dd-font-display);
+    font-size: 14px;
+    line-height: 1.3;
+    color: var(--dd-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .dd-pop-meta {
+    display: block;
+    margin-top: 3px;
+    font-family: var(--dd-font-mono);
+    font-size: 10.5px;
+    line-height: 1.4;
+    color: var(--dd-ink-faint);
+    overflow-wrap: anywhere;
+  }
+
+  .dd-pop-body {
+    display: block;
+    margin-top: 8px;
+  }
+
+  .dd-pop-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    margin: 0;
+    padding: 8px 13px 9px;
+    font-family: var(--dd-font-mono);
+    font-size: 11px;
+    line-height: 1.4;
+    text-align: left;
+    color: var(--dd-ink-muted);
+    background: var(--dd-pop-foot-bg);
+    border: 0;
+    border-top: 1px solid var(--dd-line);
+    border-radius: 0 0 max(0px, calc(var(--dd-radius-pop) - 1px)) max(0px, calc(var(--dd-radius-pop) - 1px));
+    cursor: pointer;
+    transition: color 150ms;
+  }
+
+  .dd-pop-foot:hover,
+  .dd-pop-foot:focus-visible {
+    color: var(--dd-accent);
+  }
+
+  .dd-pop-foot > [aria-hidden] {
+    transition: transform 220ms var(--dd-ease-out);
+  }
+
+  .dd-pop-foot:hover > [aria-hidden] {
+    transform: translate3d(2px, 0, 0);
+  }
+
+  .dd-pop-caret {
+    position: absolute;
+    top: -6px;
+    left: calc(var(--pop-caret, 18px) - 5px);
+    width: 10px;
+    height: 10px;
+    background: var(--dd-pop-bg);
+    border: solid var(--dd-line);
+    border-width: 1px 0 0 1px;
+    border-top-left-radius: 2px;
+    transform: rotate(45deg);
+  }
+
+  .dd-pop[data-side="top"] .dd-pop-caret {
+    top: auto;
+    bottom: -6px;
+    transform: rotate(225deg);
+  }
+
+  .dd-pop[data-side="top"]:has(.dd-pop-foot) .dd-pop-caret {
+    background: var(--dd-pop-foot-bg);
+  }
+
+  /* Placed by Term (--pop-x, --pop-caret, data-side) as it's about to
+     show, and eased in a beat after the pointer arrives, so passing over a
+     word doesn't flash it. */
+  .dd-term-pop {
+    position: absolute;
+    top: calc(100% + 9px);
+    left: var(--pop-x, 0px);
+    z-index: 10;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(0, 4px, 0) scale(0.98);
+    transform-origin: var(--pop-caret, 18px) top;
+    transition:
+      opacity 120ms ease-out,
+      transform 200ms var(--dd-ease-out),
+      visibility 0s linear 120ms;
+  }
+
+  .dd-term-pop[data-side="top"] {
+    top: auto;
+    bottom: calc(100% + 9px);
+    transform: translate3d(0, -4px, 0) scale(0.98);
+    transform-origin: var(--pop-caret, 18px) bottom;
+  }
+
+  /* Bridges the gap to the word, so the pointer can cross to the link. */
+  .dd-term-pop::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -11px;
+    height: 11px;
+  }
+
+  .dd-term-pop[data-side="top"]::before {
+    top: auto;
+    bottom: -11px;
+  }
+
+  @media (hover: hover) {
+    .dd-term-ref:hover .dd-term-pop,
+    .dd-cite-ref:hover .dd-cite-pop {
+      visibility: visible;
+      opacity: 1;
+      pointer-events: auto;
+      transform: none;
+      transition:
+        opacity 160ms ease-out 70ms,
+        transform 280ms var(--dd-ease-out) 70ms,
+        visibility 0s linear 70ms;
+    }
+  }
+
+  .dd-term-ref:has(> .dd-term-word:focus-visible) .dd-term-pop,
+  .dd-term-ref[data-open] .dd-term-pop,
+  .dd-cite-ref:has(> .dd-cite-word:focus-visible) .dd-cite-pop,
+  .dd-cite-ref[data-open] .dd-cite-pop {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+    transition:
+      opacity 160ms ease-out,
+      transform 280ms var(--dd-ease-out),
+      visibility 0s;
+  }
+}

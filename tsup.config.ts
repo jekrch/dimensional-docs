@@ -1,0 +1,92 @@
+import { createRequire } from "node:module";
+import { defineConfig } from "tsup";
+
+export default defineConfig([
+  {
+    entry: {
+      index: "src/index.ts",
+      core: "src/core/index.ts",
+      styles: "src/styles/dimensional.css",
+    },
+    format: ["esm", "cjs"],
+    dts: { entry: { index: "src/index.ts", core: "src/core/index.ts" } },
+    // One copy of each module across index and core: the overlay stack is
+    // module state, and a host's overlays must share DimDoc's.
+    splitting: true,
+    sourcemap: true,
+    // No clean here: tsup runs the configs side by side, and this one's
+    // clean would land after the others had written their types. The
+    // build script empties dist/ first instead.
+    clean: false,
+    minify: true,
+    // Every component touches hooks or the DOM, so the entry is client-only.
+    banner: { js: '"use client";' },
+    external: ["react", "react-dom", "react/jsx-runtime"],
+  },
+  {
+    // The toolchain as functions: no React, no DOM, no file system, so it
+    // runs in a build script or a server and isn't marked client-only.
+    entry: { tools: "src/tools/index.ts" },
+    format: ["esm", "cjs"],
+    dts: true,
+    sourcemap: true,
+    minify: true,
+  },
+  {
+    // The Vite plugin: Node, with the parser and tools bundled in.
+    entry: { vite: "src/vite/index.ts" },
+    format: ["esm", "cjs"],
+    platform: "node",
+    target: "node20",
+    dts: true,
+    sourcemap: true,
+    // Shiki is an optional peer, loaded only if it's there.
+    external: ["vite", "shiki"],
+  },
+  {
+    // The page runtime `dmdoc html` writes into a page: React and the
+    // framework in one classic script (`DimensionalRuntime`), read by the
+    // CLI from beside itself. Not an export of the package.
+    entry: { runtime: "src/page/runtime.ts" },
+    format: ["iife"],
+    globalName: "DimensionalRuntime",
+    platform: "browser",
+    target: "es2020",
+    outExtension: () => ({ js: ".js" }),
+    noExternal: [/.*/],
+    define: { "process.env.NODE_ENV": '"production"' },
+    minify: true,
+  },
+  {
+    // The static copy `dmdoc html` writes into a page, rendered in Node:
+    // React's server renderer and the framework in one module, read by the
+    // CLI from beside itself. Not an export of the package.
+    entry: { prerender: "src/page/prerender.ts" },
+    format: ["esm"],
+    platform: "node",
+    target: "node20",
+    noExternal: [/.*/],
+    // renderToString alone: the legacy server build, not the streaming
+    // renderers `react-dom/server` brings with it (a third of the size).
+    esbuildPlugins: [
+      {
+        name: "react-dom-server-legacy",
+        setup(b) {
+          b.onResolve({ filter: /^react-dom\/server$/ }, () => ({
+            path: createRequire(import.meta.url).resolve("react-dom/package.json").replace(/package\.json$/, "cjs/react-dom-server-legacy.node.production.js"),
+          }));
+        },
+      },
+    ],
+    define: { "process.env.NODE_ENV": '"production"' },
+    minify: true,
+  },
+  {
+    entry: { cli: "src/cli/bin.ts" },
+    format: ["esm"],
+    platform: "node",
+    target: "node20",
+    sourcemap: true,
+    banner: { js: "#!/usr/bin/env node" },
+  },
+]);

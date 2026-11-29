@@ -1,0 +1,383 @@
+/* Dimensional Docs: themes. Part of dimensional.css, in its order. */
+
+@layer dd {
+  /* --- Themes ------------------------------------------------------------------
+     Each family comes light and dark: ember (dark, the defaults above; naming
+     it does nothing) and ember-light; teal (light) and teal-dark; cobalt
+     (light) and cobalt-dark. Every text colour in ember-light, teal,
+     teal-dark, cobalt and cobalt-dark is at least 4.5:1 on the surface it's
+     set on. Ember keeps the Guide's faint ink (3.4:1) and quiet accent
+     (3.9:1), which are under it. */
+
+  /* Ember, light: the same warm greys and orange-red, on a warm white. The
+     accent darkens to hold contrast; type, shape and motion are ember's. */
+  .dd-root[data-dd-theme="ember-light"] {
+    color-scheme: light;
+
+    --dd-bg: #fbfaf8;
+    --dd-surface: #f3f1ee;
+    --dd-pop-bg: #ffffff;
+    --dd-pop-foot-bg: #f5f3f0;
+    --dd-ink: #1b1917;
+    --dd-ink-prose: #3a3632;
+    --dd-ink-muted: #5c5651;
+    --dd-ink-faint: #6e6863;
+    --dd-accent: #bf4426;
+    --dd-quiet-accent: #a3452e;
+    --dd-quiet-rule: #e2ad9d;
+    --dd-border: #e3dfda;
+    --dd-line: rgba(27, 25, 23, 0.1);
+    --dd-code-bg: #f3f1ee;
+    --dd-code-ink: #4a4540;
+    --dd-code-keyword: #ad3f24;
+    --dd-code-string: #4c6a2c;
+    --dd-code-function: #85560f;
+    --dd-code-constant: #7b4a8e;
+    --dd-code-comment: #6e6863;
+    --dd-code-punct: #6e6863;
+    --dd-mono-bg: rgba(27, 25, 23, 0.05);
+    --dd-mono-ink: #3a3632;
+    --dd-on-accent: #fff;
+    --dd-tint: #1b1917;
+    --dd-scrim: #1b1917;
+
+    --dd-shadow-pop: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 4px 10px rgba(27, 25, 23, 0.08),
+      0 18px 44px -14px rgba(27, 25, 23, 0.28);
+    --dd-shadow-note: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 10px 28px -16px rgba(27, 25, 23, 0.35);
+    --dd-shadow-float: 0 18px 48px rgba(27, 25, 23, 0.2);
+    --dd-shadow-edge: -24px 0 48px rgba(27, 25, 23, 0.14);
+    --dd-shadow-rise: 0 -12px 40px rgba(27, 25, 23, 0.16);
+    --dd-shadow-well: inset 0 1px 2px rgba(27, 25, 23, 0.08);
+  }
+
+  /* Teal: after jacobkrch.com. A teal bar with white on top; Helvetica;
+     near-square corners; teal-tinted neutrals; term notes as objects lit
+     from the top left, so their shadow falls down and to the right; stepped
+     diamonds over each section. What both sides share: */
+  .dd-root:is([data-dd-theme="teal"], [data-dd-theme="teal-dark"]) {
+    /* Diagonal bands in pairs, a strong line and a faint one. */
+    --dd-divider: repeating-linear-gradient(
+      45deg,
+      var(--dd-band) 0 1.5px,
+      transparent 1.5px 4px,
+      color-mix(in srgb, var(--dd-band) 45%, transparent) 4px 5px,
+      transparent 5px 10px
+    );
+    /* The stepped pieces as diamonds in the band colour, which set down
+       on their sides at the third level. */
+    --dd-section-mark-h: 13px;
+    --dd-section-mark: none;
+    --dd-section-mark-piece: var(--dd-band);
+
+    --dd-font-body: Helvetica, Arial, sans-serif;
+    --dd-font-display: Helvetica, Arial, sans-serif;
+    --dd-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --dd-text-size: 16px;
+    --dd-text-size-desktop: 16px;
+    --dd-title-size: 28px;
+    --dd-title-size-desktop: 34px;
+    --dd-heading-size: 19px;
+    --dd-display-weight: 600;
+
+    --dd-radius-sm: 2px;
+    --dd-radius-md: 2px;
+    --dd-radius-pop: 2px;
+    --dd-radius-sheet: 2px;
+    --dd-radius-pill: 2px;
+
+    --dd-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Teal, light: a white page, paper notes. */
+  .dd-root[data-dd-theme="teal"] {
+    color-scheme: light;
+
+    --dd-bg: #ffffff;
+    --dd-surface: #f3f7f8;
+    --dd-pop-bg: #f4f1e8;
+    --dd-pop-foot-bg: #efeadd;
+    --dd-ink: #1f2a2e;
+    --dd-ink-prose: #34434a;
+    --dd-ink-muted: #4d5d63;
+    --dd-ink-faint: #5c6c72;
+    --dd-accent: #486f7c;
+    --dd-quiet-accent: #3f5e69;
+    --dd-quiet-rule: #93b2bc;
+    --dd-border: #d5e1e4;
+    --dd-line: rgba(31, 42, 46, 0.12);
+    --dd-code-bg: #f3f7f8;
+    --dd-code-ink: #34434a;
+    --dd-code-keyword: #2f6878;
+    --dd-code-string: #4e6b23;
+    --dd-code-function: #8a4e14;
+    --dd-code-constant: #8b3f6c;
+    --dd-code-comment: #5c6c72;
+    --dd-code-punct: #5c6c72;
+    --dd-mono-bg: rgba(91, 133, 146, 0.1);
+    --dd-mono-ink: #2f4f5a;
+    --dd-on-accent: #fff;
+    --dd-tint: #1f2a2e;
+    --dd-scrim: #1f2a2e;
+    --dd-thumb: #486f7c;
+    --dd-scrollbar: #a9c3cb;
+    --dd-band: #5b8592;
+
+    --dd-shadow-pop: 1px 1px 2px rgba(0, 0, 0, 0.12), 5px 6px 11px rgba(0, 0, 0, 0.22);
+    --dd-shadow-note: 1px 1px 2px rgba(0, 0, 0, 0.1), 4px 5px 9px rgba(0, 0, 0, 0.16);
+    --dd-shadow-float: 1px 1px 2px rgba(0, 0, 0, 0.14), 7px 9px 18px rgba(0, 0, 0, 0.28);
+    --dd-shadow-edge: -12px 0 32px rgba(31, 42, 46, 0.18);
+    --dd-shadow-rise: 0 -8px 28px rgba(31, 42, 46, 0.18);
+    --dd-shadow-well: inset 1px 1px 2px rgba(31, 42, 46, 0.08);
+  }
+
+  /* Teal, dark: the page goes to a teal-tinted near-black, the bar stays
+     solid teal, and the bands, the diamonds and the depth switch's rule turn
+     to a pale teal. */
+  .dd-root[data-dd-theme="teal-dark"] {
+    color-scheme: dark;
+
+    --dd-bg: #0e1416;
+    --dd-surface: #151d20;
+    --dd-pop-bg: #1a2326;
+    --dd-pop-foot-bg: #1f292c;
+    --dd-ink: #e6eef0;
+    --dd-ink-prose: #c3d0d4;
+    --dd-ink-muted: #a2b2b7;
+    --dd-ink-faint: #8b9ba0;
+    --dd-accent: #86b8c5;
+    --dd-quiet-accent: #93b2bc;
+    --dd-quiet-rule: #3f5e69;
+    --dd-border: #26353a;
+    --dd-line: rgba(255, 255, 255, 0.1);
+    --dd-code-bg: #121a1c;
+    --dd-code-ink: #b9c8cc;
+    --dd-code-keyword: #86c3cf;
+    --dd-code-string: #b3cd8c;
+    --dd-code-function: #dfbf82;
+    --dd-code-constant: #d6a0c3;
+    --dd-code-comment: #7d8e93;
+    --dd-code-punct: #8b9ba0;
+    --dd-mono-bg: rgba(147, 178, 188, 0.12);
+    --dd-mono-ink: #cfe0e4;
+    --dd-on-accent: #0e1416;
+    --dd-tint: #fff;
+    --dd-scrim: #000;
+    --dd-scrollbar: #36505a;
+    --dd-band: #93b2bc;
+    /* A touch stronger on the dark page. */
+    --dd-mark-lift: 0.05;
+
+    --dd-shadow-pop: 1px 1px 2px rgba(0, 0, 0, 0.4), 5px 6px 14px rgba(0, 0, 0, 0.55);
+    --dd-shadow-note: 1px 1px 2px rgba(0, 0, 0, 0.35), 4px 5px 11px rgba(0, 0, 0, 0.45);
+    --dd-shadow-float: 1px 1px 2px rgba(0, 0, 0, 0.4), 7px 9px 22px rgba(0, 0, 0, 0.6);
+    --dd-shadow-edge: -16px 0 40px rgba(0, 0, 0, 0.5);
+    --dd-shadow-rise: 0 -10px 36px rgba(0, 0, 0, 0.5);
+    --dd-shadow-well: inset 1px 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
+  /* The bar: teal with white on top, as the site's nav is (a step deeper on
+     the dark side). No dimmed white, which would fall under 4.5:1 here; the
+     crumb's link is set apart by weight instead. */
+  .dd-root:is([data-dd-theme="teal"], [data-dd-theme="teal-dark"]) .dd-masthead {
+    --dd-bg: #4b7380;
+    --dd-ink: #fff;
+    --dd-ink-muted: #fff;
+    --dd-ink-faint: #fff;
+    /* Lines only here (the progress bar, a hovered button's edge): a
+       light teal that shows on the bar and against the page under it. */
+    --dd-accent: #a9c7cd;
+    --dd-quiet-accent: #fff;
+    --dd-border: rgba(255, 255, 255, 0.4);
+    --dd-tint: #fff;
+    color-scheme: dark;
+  }
+
+  /* The search field on the bar: a white wash would pull the teal under
+     white text below 4.5:1, so it sits a shade darker than the bar instead. */
+  .dd-root:is([data-dd-theme="teal"], [data-dd-theme="teal-dark"]) .dd-masthead :is(.dd-search-btn, .dd-search-btn kbd) {
+    background: color-mix(in srgb, #000 10%, transparent);
+  }
+
+  .dd-root[data-dd-theme="teal-dark"] .dd-masthead {
+    --dd-bg: #3f5e69;
+  }
+
+  .dd-root:is([data-dd-theme="teal"], [data-dd-theme="teal-dark"]) .dd-crumb-home {
+    font-weight: 600;
+  }
+
+  .dd-root:is([data-dd-theme="teal"], [data-dd-theme="teal-dark"]) .dd-crumb-home:hover {
+    color: #fff;
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.6);
+    text-underline-offset: 3px;
+  }
+
+  /* Cobalt: the reference manual. Neutral cool greys and one cobalt blue;
+     the system's own fonts, so nothing loads and it looks at home on any
+     machine; flat, with hairline edges doing the work shadows do elsewhere;
+     code set a little larger, with a ruled edge; quicker motion. A ruler
+     over each section, finer at the third level and deeper, and a ticked
+     hairline for the page head's divider. What both sides share: */
+  .dd-root:is([data-dd-theme="cobalt"], [data-dd-theme="cobalt-dark"]) {
+    /* Major ticks every 24px, full height; minor ticks every 6px, half. */
+    --dd-section-mark-h: 8px;
+    --dd-section-mark:
+      repeating-linear-gradient(90deg, var(--dd-rule) 0 1px, transparent 1px 24px),
+      repeating-linear-gradient(90deg, color-mix(in srgb, var(--dd-rule) 55%, transparent) 0 1px, transparent 1px 6px)
+        bottom / 100% 50% no-repeat;
+    /* Zoomed in: majors every 12px, minors every 3px. */
+    --dd-section-mark-deep:
+      repeating-linear-gradient(90deg, var(--dd-rule) 0 1px, transparent 1px 12px),
+      repeating-linear-gradient(90deg, color-mix(in srgb, var(--dd-rule) 55%, transparent) 0 1px, transparent 1px 3px)
+        bottom / 100% 50% no-repeat;
+    --dd-divider:
+      linear-gradient(var(--dd-accent), var(--dd-accent)) center / 100% 1px no-repeat,
+      repeating-linear-gradient(90deg, var(--dd-accent) 0 1px, transparent 1px 12px) center / 100% 7px no-repeat;
+
+    --dd-font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --dd-font-display: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --dd-font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+    --dd-text-size: 16px;
+    --dd-text-size-desktop: 15px;
+    --dd-title-size: 26px;
+    --dd-title-size-desktop: 30px;
+    --dd-heading-size: 18px;
+    --dd-display-weight: 600;
+
+    --dd-radius-sm: 4px;
+    --dd-radius-md: 6px;
+    --dd-radius-pop: 6px;
+    --dd-radius-sheet: 10px;
+    --dd-radius-pill: 6px;
+
+    --dd-slide-ms: 260;
+    --dd-glide-min-ms: 220;
+    --dd-glide-max-ms: 420;
+    --dd-fade-ms: 120;
+  }
+
+  /* Cobalt, light: a white page and a white bar under a hairline. */
+  .dd-root[data-dd-theme="cobalt"] {
+    color-scheme: light;
+
+    --dd-bg: #ffffff;
+    --dd-surface: #f5f7fa;
+    --dd-pop-bg: #ffffff;
+    --dd-pop-foot-bg: #f3f5f8;
+    --dd-ink: #14171c;
+    --dd-ink-prose: #2c323a;
+    --dd-ink-muted: #4c5562;
+    --dd-ink-faint: #5a6370;
+    --dd-accent: #1f56d6;
+    --dd-quiet-accent: #33529e;
+    --dd-quiet-rule: #a9bce8;
+    --dd-border: #dde2e8;
+    --dd-line: #d3d9e0;
+    --dd-code-bg: #f5f7fa;
+    --dd-code-ink: #262c33;
+    --dd-code-keyword: #1f4fc9;
+    --dd-code-string: #0f6b4c;
+    --dd-code-function: #7438ad;
+    --dd-code-constant: #a14b16;
+    --dd-code-comment: #5a6370;
+    --dd-code-punct: #5a6370;
+    --dd-mono-bg: rgba(20, 23, 28, 0.06);
+    --dd-mono-ink: #1d2229;
+    --dd-on-accent: #fff;
+    --dd-tint: #14171c;
+    --dd-scrim: #14171c;
+    --dd-scrollbar: #c4ccd6;
+    --dd-rule: #5a6370;
+
+    /* Flat: an edge and a short, soft drop, never a glow. */
+    --dd-shadow-pop: 0 1px 2px rgba(20, 23, 28, 0.06), 0 6px 16px -4px rgba(20, 23, 28, 0.12);
+    --dd-shadow-note: 0 1px 2px rgba(20, 23, 28, 0.05);
+    --dd-shadow-float: 0 0 0 1px #dde2e8, 0 12px 32px -8px rgba(20, 23, 28, 0.18);
+    --dd-shadow-edge: -1px 0 0 #dde2e8, -12px 0 32px rgba(20, 23, 28, 0.08);
+    --dd-shadow-rise: 0 -1px 0 #dde2e8, 0 -8px 24px rgba(20, 23, 28, 0.08);
+    --dd-shadow-well: inset 0 1px 1px rgba(20, 23, 28, 0.05);
+  }
+
+  /* Cobalt, dark: a cool near-black, the blue lifted to read on it. */
+  .dd-root[data-dd-theme="cobalt-dark"] {
+    color-scheme: dark;
+
+    --dd-bg: #0e1014;
+    --dd-surface: #15181e;
+    --dd-pop-bg: #1a1e25;
+    --dd-pop-foot-bg: #20252d;
+    --dd-ink: #e7eaef;
+    --dd-ink-prose: #c8ced7;
+    --dd-ink-muted: #a1aab6;
+    --dd-ink-faint: #8d97a4;
+    --dd-accent: #7ea6ff;
+    --dd-quiet-accent: #9cb0e6;
+    --dd-quiet-rule: #2f4378;
+    --dd-border: #262b33;
+    --dd-line: #2c323b;
+    --dd-code-bg: #0a0c0f;
+    --dd-code-ink: #c9d1db;
+    --dd-code-keyword: #7ea6ff;
+    --dd-code-string: #8ccfa3;
+    --dd-code-function: #c7a3f5;
+    --dd-code-constant: #efa978;
+    --dd-code-comment: #7a8492;
+    --dd-code-punct: #8d97a4;
+    --dd-mono-bg: rgba(255, 255, 255, 0.07);
+    --dd-mono-ink: #dce2ea;
+    --dd-on-accent: #0e1014;
+    --dd-tint: #fff;
+    --dd-scrim: #000;
+    --dd-scrollbar: #343b45;
+    --dd-rule: #8d97a4;
+
+    --dd-shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 20px -6px rgba(0, 0, 0, 0.6);
+    --dd-shadow-note: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --dd-shadow-float: 0 0 0 1px #262b33, 0 14px 36px -8px rgba(0, 0, 0, 0.7);
+    --dd-shadow-edge: -1px 0 0 #262b33, -14px 0 36px rgba(0, 0, 0, 0.45);
+    --dd-shadow-rise: 0 -1px 0 #262b33, 0 -10px 28px rgba(0, 0, 0, 0.45);
+    --dd-shadow-well: inset 0 1px 1px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Code a size up, edged like every other pane. */
+  .dd-root:is([data-dd-theme="cobalt"], [data-dd-theme="cobalt-dark"]) .dd-codeblock {
+    font-size: 13px;
+    border-color: var(--dd-border);
+  }
+
+  /* A host's base styles may colour every element directly, which stops
+     colour inheriting. Inside the document, text takes its block's. */
+  .dd-root :where(*) {
+    color: inherit;
+  }
+
+  .dd-root :where(*, *::before, *::after) {
+    box-sizing: border-box;
+  }
+
+  /* Scrollbars: the rail, sheets, code, tables, the facet. Set on every
+     element rather than inherited, so a region that rescopes the tokens
+     (a masthead) gets its own. color-scheme covers browsers without
+     scrollbar-color; page mode copies both onto <html> for the window's. */
+  .dd-root,
+  .dd-root :where(*) {
+    scrollbar-color: var(--dd-scrollbar, color-mix(in srgb, var(--dd-ink-faint) 55%, var(--dd-bg)))
+      var(--dd-scrollbar-track, transparent);
+  }
+
+  .dd-doc {
+    position: relative;
+    background: var(--dd-bg);
+  }
+
+  /* A term's popover is placed inside the window only when it opens, so one
+     never opened sits at its word's left edge, hidden but still laid out, and
+     near the right margin it widened the page. Clipping keeps it from adding
+     sideways scroll; open popovers are already in the window, and unlike
+     `hidden`, `clip` makes no scroller, so sticky columns still work. */
+  .dd-doc.is-page {
+    min-height: 100vh;
+    overflow-x: clip;
+  }
+}

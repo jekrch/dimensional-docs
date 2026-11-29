@@ -1,0 +1,62 @@
+{
+  "title": "Dimensional Docs",
+  "glossary": "Glossary",
+  "pages": [
+    { "file": "intro.md", "label": "Start here" },
+    { "file": "writing.md", "label": "Writing", "buildsOn": ["intro"] },
+    { "file": "framework.md", "label": "The reader", "buildsOn": ["intro"] },
+    {
+      "group": "Reference",
+      "dir": "reference",
+      "pages": [
+        { "file": "format.md", "label": "The Markdown form" },
+        { "file": "components.md", "label": "Components" },
+        { "file": "sites.md", "label": "Docs sites" },
+        { "file": "themes.md", "label": "Themes" },
+        { "file": "cli.md", "label": "The dmdoc command" }
+      ]
+    },
+    {
+      "group": "Examples",
+      "dir": "examples",
+      "pages": [
+        {
+          "group": "Data structures",
+          "dir": "data-structures",
+          "pages": [
+            { "file": "example.md", "label": "Bloom filters", "buildsOn": ["intro"] },
+            { "file": "gist.md", "label": "GiST indexes", "buildsOn": ["intro"] },
+            { "file": "gin.md", "label": "GIN indexes", "buildsOn": ["intro"] }
+          ]
+        },
+        {
+          "group": "Databases",
+          "dir": "databases",
+          "pages": [{ "file": "batching.md", "label": "Batching in Postgres", "buildsOn": ["intro"] }]
+        },
+        {
+          "group": "Infrastructure",
+          "dir": "infrastructure",
+          "pages": [
+            { "file": "flux.md", "label": "Flux and GitOps", "buildsOn": ["intro"] },
+            { "file": "oidc.md", "label": "OpenID Connect", "buildsOn": ["intro"] }
+          ]
+        },
+        {
+          "group": "Philosophy of mind",
+          "dir": "mind",
+          "pages": [
+            { "file": "enactivism.md", "label": "Enactivism", "buildsOn": ["intro"] },
+            { "file": "lakoff.md", "label": "Embodied realism", "buildsOn": ["intro"] },
+            { "file": "extended.md", "label": "The extended mind", "buildsOn": ["intro"] }
+          ]
+        },
+        {
+          "group": "Literature",
+          "dir": "literature",
+          "pages": [{ "file": "fid.md", "label": "Free indirect discourse", "buildsOn": ["intro"] }]
+        }
+      ]
+    }
+  ]
+}

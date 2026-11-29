@@ -1,0 +1,68 @@
+/* Plain stand-ins for a host app and a host site. System fonts only, so the
+   fixture never waits on the network. */
+html,
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #ffffff;
+  color: #1d1d1d;
+}
+
+.fx-app {
+  min-height: 100vh;
+}
+.fx-app-bar,
+.fx-site-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 56px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  background: #20323a;
+  color: #ffffff;
+}
+.fx-app-body {
+  padding: 16px;
+}
+
+.fx-site-bar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+}
+.fx-site-body {
+  display: flex;
+  align-items: flex-start;
+}
+.fx-site-nav {
+  position: sticky;
+  top: 56px;
+  flex: 0 0 220px;
+  padding: 16px;
+  box-sizing: border-box;
+  font-size: 14px;
+}
+.fx-site-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 8px;
+}
+.fx-site-nav button {
+  all: unset;
+  cursor: pointer;
+  display: block;
+  padding: 2px 0;
+}
+.fx-site-nav button[aria-current] {
+  font-weight: 600;
+}
+.fx-site-main {
+  flex: 1;
+  min-width: 0;
+}
+.fx-site-intro {
+  margin: 0;
+  padding: 16px;
+}

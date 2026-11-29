@@ -1,0 +1,68 @@
+name: Dimensional docs check
+description: Lint dimensional documents, catch code snippets that no longer match the repo, and flag layers that drifted apart in a pull request.
+author: jekrch
+branding:
+  icon: layers
+  color: blue
+
+inputs:
+  files:
+    description: >-
+      Documents and collection manifests to check, as paths or git pathspecs, one per line or space-separated.
+      Empty finds every tracked .md file whose front matter has `dimensional:`.
+    default: ""
+  root:
+    description: The directory code bindings (`dd:code path#symbol`) are read from.
+    default: "."
+  lint:
+    description: "`true` to lint: errors fail the job, warnings annotate."
+    default: "true"
+  refresh:
+    description: >-
+      `check` fails when a quoted snippet no longer matches the code and shows the diff;
+      `write` rewrites the snippets (commit them in a later step); `off` skips it.
+    default: check
+  drift:
+    description: >-
+      `warn` annotates sections whose layers or quoted code changed out of step since the base;
+      `fail` also fails the job; `off` skips it.
+    default: warn
+  since:
+    description: >-
+      The commit drift compares against. Defaults to the pull request's base, or the push's previous commit.
+    default: ""
+  comment:
+    description: >-
+      `true` posts the report as one pull request comment, kept up to date on each push and removed
+      once the docs are clean. Needs `pull-requests: write`.
+    default: "false"
+  token:
+    description: The token for the pull request comment.
+    default: ${{ github.token }}
+
+outputs:
+  errors:
+    description: How many errors were found.
+    value: ${{ steps.check.outputs.errors }}
+  warnings:
+    description: How many warnings were found.
+    value: ${{ steps.check.outputs.warnings }}
+  refreshed:
+    description: "With `refresh: write`, the files whose snippets were rewritten, space-separated."
+    value: ${{ steps.check.outputs.refreshed }}
+
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/action/check.mjs"
+      env:
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_ROOT: ${{ inputs.root }}
+        INPUT_LINT: ${{ inputs.lint }}
+        INPUT_REFRESH: ${{ inputs.refresh }}
+        INPUT_DRIFT: ${{ inputs.drift }}
+        INPUT_SINCE: ${{ inputs.since }}
+        INPUT_COMMENT: ${{ inputs.comment }}
+        INPUT_TOKEN: ${{ inputs.token }}

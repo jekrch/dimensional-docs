@@ -1,0 +1,22 @@
+{
+  "_about": "Colour pairs (text on background) below WCAG AA (4.5:1) in each theme as of 2026-11-26, all small muted text and accents. The a11y suite lets these through and fails on any other pair. Take a pair off when its theme is fixed; never add one without deciding to.",
+  "ember": [
+    "#686563 on #0a0a0a",
+    "#686563 on #101010",
+    "#686563 on #141414",
+    "#686563 on #171615",
+    "#af533c on #0a0a0a",
+    "#be4e32 on #141414",
+    "#c75133 on #0a0a0a",
+    "#ffffff on #e85d3a"
+  ],
+  "ember-light": [
+    "#c85f46 on #fbfaf8"
+  ],
+  "teal": [
+    "#638590 on #ffffff"
+  ],
+  "teal-dark": [],
+  "cobalt": [],
+  "cobalt-dark": []
+}

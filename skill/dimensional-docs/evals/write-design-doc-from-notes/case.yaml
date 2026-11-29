@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: write-design-doc-from-notes
+expected_outcome: |
+  webhook-retries.md is a published dimensional document (front matter naming a starter model, legend, statement headings, <details> layers) that passes `dmdoc lint` with no errors, keeps every fact from the notes (30s start, doubling, 6 hour cap, 15 attempts, 20% jitter, 410 disables, 429 Retry-After, webhook_dlq, 30 day replay, separate delivery-worker pool, the open question).

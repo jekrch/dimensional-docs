@@ -1,0 +1,92 @@
+/* Dimensional Docs: columns. Part of dimensional.css, in its order. */
+
+@layer dd {
+  /* --- Columns --------------------------------------------------------------- */
+
+  /* At least a screen tall, so the document is always scrollable and a
+     wheel never chains through to the page behind. */
+  .dd-grid {
+    min-height: 100vh;
+    padding: 20px 20px 80px;
+  }
+
+  .dd-doc.is-embedded .dd-grid {
+    min-height: 0;
+    padding: 0 0 40px;
+  }
+
+  .dd-grid.is-desktop {
+    --dd-grid-top: 40px;
+    display: grid;
+    grid-template-columns: var(--dd-rail-w) minmax(0, var(--dd-col-w)) var(--dd-margin-w);
+    column-gap: var(--dd-gap);
+    justify-content: center;
+    padding: var(--dd-grid-top) 32px 112px;
+  }
+
+  .dd-grid.is-desktop.no-rail {
+    grid-template-columns: minmax(0, var(--dd-col-w)) var(--dd-margin-w);
+  }
+
+  /* A code facet takes the free space to the right of the margin, up to
+     --dd-code-facet-w, and only what's left once the prose has its full
+     width. The grid keeps the left offset
+     centring gave it, so the prose neither moves nor narrows when the facet
+     opens; only the margin grows. */
+  .dd-grid.is-desktop.has-code-facet {
+    --dd-grid-w: calc(var(--dd-rail-w) + var(--dd-col-w) + var(--dd-margin-w) + 2 * var(--dd-gap));
+    grid-template-columns:
+      var(--dd-rail-w) minmax(0, var(--dd-col-w))
+      clamp(var(--dd-margin-w), calc(100% - var(--dd-rail-w) - var(--dd-col-w) - 2 * var(--dd-gap)), var(--dd-code-facet-w));
+    justify-content: start;
+    padding-left: max(32px, calc((100% - var(--dd-grid-w)) / 2));
+  }
+
+  .dd-grid.is-desktop.no-rail.has-code-facet {
+    --dd-grid-w: calc(var(--dd-col-w) + var(--dd-margin-w) + var(--dd-gap));
+    grid-template-columns:
+      minmax(0, var(--dd-col-w))
+      clamp(var(--dd-margin-w), calc(100% - var(--dd-col-w) - var(--dd-gap)), var(--dd-code-facet-w));
+  }
+
+  .dd-doc.is-embedded .dd-grid.is-desktop {
+    --dd-grid-top: 24px;
+    justify-content: start;
+    padding: 0 0 40px;
+  }
+
+  /* The rail and margin stick exactly where the grid's padding puts them, so
+     neither moves as the reader scrolls back to the top. A sticky offset
+     smaller than the padding let them slide the difference in the last few
+     pixels, which read as a jitter at the top. */
+  .dd-rail {
+    position: sticky;
+    top: calc(var(--dd-scroll-top, var(--dd-mast-h)) + var(--dd-grid-top));
+    align-self: start;
+    max-height: calc(var(--dd-view-h, 100vh) - var(--dd-mast-h) - var(--dd-grid-top) - 16px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .dd-doc.is-embedded .dd-rail {
+    top: calc(var(--dd-mast-h) + 24px);
+  }
+
+  /* Above the sidenotes and wide figures that pass under it, but only its
+     sticky contents take the pointer. */
+  .dd-margin {
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .dd-margin-sticky {
+    pointer-events: auto;
+    position: sticky;
+    top: calc(var(--dd-scroll-top, var(--dd-mast-h)) + var(--dd-grid-top));
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-height: calc(var(--dd-view-h, 100vh) - var(--dd-mast-h) - var(--dd-grid-top) - 16px);
+  }
+}

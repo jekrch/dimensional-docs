@@ -1,0 +1,385 @@
+/* Dimensional Docs: motion. Part of dimensional.css, in its order. */
+
+@layer dd {
+  /* --- Motion -----------------------------------------------------------------------
+     Moving between pages: the new page slides in from the side it lies on
+     (next from the right, previous from the left), its heading lines rising
+     one after another. Only sideways for the page itself, and only
+     `backwards` fills throughout, so nothing is left transformed afterwards
+     and the jump arithmetic (which measures the sections) is never off. */
+  @keyframes ddPageIn {
+    from {
+      opacity: 0;
+      transform: translate3d(var(--dd-enter-x, 0), 0, 0);
+    }
+  }
+
+  @keyframes ddRise {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
+    }
+  }
+
+  @keyframes ddFadeIn {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ddRailIn {
+    from {
+      opacity: 0;
+      transform: translate3d(-6px, 0, 0);
+    }
+  }
+
+  @keyframes ddFacetIn {
+    from {
+      opacity: 0;
+      transform: translate3d(18px, 0, 0);
+    }
+  }
+
+  @keyframes ddFacetOut {
+    to {
+      opacity: 0;
+      transform: translate3d(18px, 0, 0);
+    }
+  }
+
+  @keyframes ddSwapSettle {
+    from {
+      transform: translate3d(0, 6px, 0);
+    }
+  }
+
+  @keyframes ddSwapIn {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 12px, 0);
+    }
+  }
+
+  .dd-facet-pane[data-motion="in"] {
+    animation: ddFacetIn 380ms var(--dd-ease-out) backwards;
+  }
+
+  .dd-facet-pane[data-motion="out"] {
+    animation: ddFacetOut 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    pointer-events: none;
+  }
+
+  .dd-facet-scrim {
+    position: fixed;
+    top: var(--dd-mast-h);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 5;
+    background: color-mix(in srgb, var(--dd-scrim) 55%, transparent);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    animation: ddFadeIn 280ms ease-out backwards;
+  }
+
+  .dd-facet-body {
+    animation: ddFadeIn 260ms ease-out backwards;
+  }
+
+  .dd-facet-title {
+    animation: ddRise 320ms var(--dd-ease-out) backwards;
+  }
+
+  .dd-prose[data-enter] {
+    animation: ddPageIn 460ms var(--dd-ease-out) backwards;
+  }
+
+  .dd-prose[data-enter="next"] {
+    --dd-enter-x: 28px;
+  }
+
+  .dd-prose[data-enter="prev"] {
+    --dd-enter-x: -28px;
+  }
+
+  .dd-prose[data-enter] .dd-page-head > * {
+    animation: ddRise 520ms var(--dd-ease-out) backwards;
+  }
+
+  .dd-prose[data-enter] .dd-page-head > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+
+  .dd-prose[data-enter] .dd-page-head > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+
+  .dd-prose[data-enter] .dd-page-head > :nth-child(n + 4) {
+    animation-delay: 120ms;
+  }
+
+  /* Opacity only: a vertical shift here would move the section being jumped to. */
+  .dd-prose[data-enter] .dd-body {
+    animation: ddFadeIn 520ms ease-out 120ms backwards;
+  }
+
+  .dd-phone-title {
+    animation: ddRise 360ms var(--dd-ease-out) backwards;
+  }
+
+  .dd-rail-steps > li {
+    animation: ddRailIn 380ms var(--dd-ease-out) backwards;
+    animation-delay: calc(min(var(--i, 0), 10) * 28ms);
+  }
+
+  /* Sections below the fold rise into place as they're reached (core/reveal).
+     The section's own box stays put; its heading and body move, the body a
+     beat behind, and the hatched rule above draws itself in. */
+  :is(.dd-section, .dd-glossary-entry)[data-reveal] > :not(.dd-section-mark) {
+    transition:
+      opacity 560ms ease-out,
+      transform 720ms var(--dd-ease-out);
+  }
+
+  .dd-section[data-reveal] > .dd-section-body,
+  .dd-glossary-entry[data-reveal] > :nth-child(2) {
+    transition-delay: 70ms;
+  }
+
+  :is(.dd-section, .dd-glossary-entry)[data-reveal="out"] > :not(.dd-section-mark) {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+
+  .dd-section[data-reveal] > .dd-section-mark {
+    transform-origin: left center;
+    transition:
+      transform 640ms var(--dd-ease-out),
+      width 480ms var(--dd-ease-out),
+      --dd-mark-turn 560ms var(--dd-ease-out);
+  }
+
+  .dd-section[data-reveal="out"] > .dd-section-mark {
+    transform: scaleX(0);
+  }
+
+  /* A page's content arriving after its "Loading…" line: opacity only, so a
+     jump to a section lands where it should. */
+  .dd-body.is-arriving {
+    animation: ddFadeIn 520ms ease-out 120ms backwards;
+  }
+
+  /* A facet that brings its own scrolling (a code viewer). */
+  .dd-facet-body.is-bare {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .dd-prose .dd-source-note {
+    margin: 4px 0 0;
+    font-family: var(--dd-font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--dd-ink-faint);
+  }
+
+  .dd-source-venue {
+    font-style: italic;
+    color: var(--dd-ink-muted);
+  }
+
+  /* Landing: overlay mode opened from a link, with no app to slide over. The
+     sheet stays put; what's on it arrives in order. The masthead settles
+     from above while an accent line draws across under it, the page heading
+     rises a line at a time, the rail's sections follow down the side, and
+     the content fades up last (opacity only, so a jump lands where it
+     should). All `backwards` fills, so `.is-landing` comes off unseen. */
+  @media (prefers-reduced-motion: no-preference) {
+    .dd-sheet.is-landing .dd-masthead > :not(.dd-progress) {
+      animation: ddLandDrop 560ms var(--dd-ease-out) backwards;
+    }
+
+    .dd-sheet.is-landing .dd-masthead > :nth-child(2) {
+      animation-delay: 50ms;
+    }
+
+    .dd-sheet.is-landing .dd-masthead > :nth-child(3) {
+      animation-delay: 100ms;
+    }
+
+    .dd-sheet.is-landing .dd-masthead > :nth-child(n + 4) {
+      animation-delay: 150ms;
+    }
+
+    .dd-sheet.is-landing .dd-progress::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--dd-accent);
+      transform-origin: left center;
+      animation: ddLandSweep 1100ms 60ms both;
+    }
+
+    .dd-sheet.is-landing .dd-margin-sticky {
+      animation: ddFadeIn 600ms ease-out 200ms backwards;
+    }
+
+    .dd-sheet.is-landing .dd-rail {
+      animation: ddFadeIn 480ms ease-out 100ms backwards;
+    }
+
+    .dd-sheet.is-landing .dd-rail-steps > li {
+      animation-duration: 520ms;
+      animation-delay: calc(180ms + min(var(--i, 0), 10) * 32ms);
+    }
+
+    .dd-sheet.is-landing .dd-page-head > * {
+      animation: ddLandRise 760ms var(--dd-ease-out) 140ms backwards;
+    }
+
+    .dd-sheet.is-landing .dd-page-head > :nth-child(2) {
+      animation-delay: 200ms;
+    }
+
+    .dd-sheet.is-landing .dd-page-head > :nth-child(3) {
+      animation-delay: 260ms;
+    }
+
+    .dd-sheet.is-landing .dd-page-head > :nth-child(n + 4) {
+      animation-delay: 320ms;
+    }
+
+    .dd-sheet.is-landing .dd-prose > :not(.dd-page-head) {
+      animation: ddFadeIn 720ms ease-out 380ms backwards;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dd-sheet.is-landing .dd-doc {
+      animation: ddFadeIn 200ms ease-out backwards;
+    }
+  }
+
+  @keyframes ddLandDrop {
+    from {
+      opacity: 0;
+      transform: translate3d(0, -6px, 0);
+    }
+  }
+
+  @keyframes ddLandRise {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 18px, 0);
+    }
+  }
+
+  /* Draws across fast and eases into the far edge, then dissolves. */
+  @keyframes ddLandSweep {
+    0% {
+      opacity: 0.85;
+      transform: scaleX(0);
+      animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    55% {
+      opacity: 0.85;
+      transform: scaleX(1);
+      animation-timing-function: ease-in;
+    }
+    100% {
+      opacity: 0;
+      transform: scaleX(1);
+    }
+  }
+
+  /* Reduced motion lives here, not in a theme, so no theme can forget it. */
+  @media (prefers-reduced-motion: reduce) {
+    .dd-search,
+    .dd-search-scrim,
+    .dd-findbar,
+    .dd-find-flash {
+      animation: none;
+    }
+
+    .dd-progress > div,
+    .dd-rail-marker,
+    .dd-depth-thumb,
+    .dd-inline-note,
+    .dd-inline-note-card,
+    .dd-inline-note-card > .dd-inline-note-label,
+    .dd-inline-note-body,
+    .dd-section-mark,
+    .dd-section-mark > i {
+      transition: none;
+    }
+
+    .dd-term-pop,
+    .dd-term-pop[data-side="top"],
+    .dd-inline-note-card,
+    .dd-inline-note-card > .dd-inline-note-label,
+    .dd-inline-note-body {
+      filter: none;
+      transform: none;
+    }
+
+    .dd-prose[data-enter],
+    .dd-prose[data-enter] .dd-page-head > *,
+    .dd-facet-pane[data-motion],
+    .dd-facet-title,
+    .dd-phone-title,
+    .dd-rail-steps > li,
+    .dd-section-body.is-swapped[data-swap="fold"] {
+      animation: none;
+    }
+
+    .dd-prose[data-enter] .dd-body,
+    .dd-section-body.is-swapped {
+      animation: ddFadeIn 150ms ease-out backwards;
+    }
+
+    :is(.dd-section, .dd-glossary-entry)[data-reveal="out"] > :not(.dd-section-mark) {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* The bottom fade on a section opening (core/glide), eased shut as it
+   lands. Registered so it can transition, which only works outside any
+   cascade layer; where it can't, the fade simply stays until the glide
+   ends. */
+@property --dd-glide-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* The section mark's turn, registered so the default hatch can sweep
+   round to its deep angle rather than jump. */
+@property --dd-mark-turn {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+/* A theme change (core/themeTransition): the old page stays put while the
+   new one is revealed over it, in a circle from the control that changed
+   it ("reveal", whose clip-path script animates) or a crossfade ("fade").
+   Scoped to the class script sets for the change's length, so a host's own
+   view transitions keep the browser's defaults. */
+@layer dd {
+  html.dd-theme-vt[data-dd-theme-vt="reveal"]::view-transition-old(root),
+  html.dd-theme-vt[data-dd-theme-vt="reveal"]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  html.dd-theme-vt[data-dd-theme-vt="fade"]::view-transition-old(root),
+  html.dd-theme-vt[data-dd-theme-vt="fade"]::view-transition-new(root) {
+    animation-duration: var(--dd-theme-vt-ms, 336ms);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}

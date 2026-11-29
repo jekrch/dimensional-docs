@@ -1,0 +1,70 @@
+/* Dimensional Docs: figures. Part of dimensional.css, in its order. */
+
+@layer dd {
+  /* --- Figures ------------------------------------------------------------------ */
+  .dd-figure {
+    margin: 14px 0 20px;
+  }
+
+  .dd-figure-fallback > p:last-child {
+    margin-bottom: 0;
+  }
+
+  .dd-figure-fallback em {
+    font-family: var(--dd-font-mono);
+    font-size: 12px;
+    font-style: normal;
+    line-height: 1.5;
+    color: var(--dd-ink-faint);
+  }
+
+  .dd-figure-fallback p:has(> em:only-child) {
+    padding: 12px 14px;
+    border: 1px dashed var(--dd-border);
+    border-radius: var(--dd-radius-sm);
+  }
+
+  .dd-img {
+    display: inline-block;
+    max-width: 100%;
+    height: auto;
+    margin-right: 2%;
+    vertical-align: top;
+    border-radius: 2px;
+  }
+
+  .dd-wide {
+    clear: right;
+    margin: 16px 0 20px;
+  }
+
+  /* Wide figures break out across the margin, unless a facet is there. */
+  .dd-grid.is-desktop .dd-wide,
+  .dd-grid.is-desktop .dd-figure.is-wide {
+    margin-right: calc(-1 * (var(--dd-margin-w) + var(--dd-gap)));
+  }
+
+  .dd-grid.is-desktop.has-facet .dd-wide,
+  .dd-grid.is-desktop.has-facet .dd-figure.is-wide {
+    margin-right: 0;
+  }
+
+  .dd-snippet-ref {
+    margin: 0 0 4px !important;
+    font-family: var(--dd-font-mono);
+    font-size: 11px;
+    color: var(--dd-ink-faint);
+    overflow-wrap: anywhere;
+  }
+
+  .dd-data {
+    font-family: var(--dd-font-mono);
+    font-size: 11px;
+    color: var(--dd-ink-faint);
+  }
+
+  .dd-data .dd-mono {
+    font-size: 1em;
+    padding: 0 4px;
+  }
+}

@@ -1,0 +1,715 @@
+/* Dimensional Docs: search. Part of dimensional.css, in its order. */
+
+@layer dd {
+  /* --- Search ---------------------------------------------------------------------------
+     Ctrl F opens a panel over the document: a field, filters by page and by
+     layer, and results grouped by page, each with its section, its layer and
+     the words around the match. Opening one leaves the find bar at the foot
+     of the view, and the matches marked in place as custom highlights. */
+  .dd-search-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    width: clamp(150px, 17vw, 230px);
+    height: 30px;
+    margin: 0;
+    padding: 0 5px 0 10px;
+    font-family: var(--dd-font-body);
+    font-size: 12.5px;
+    /* Muted, not faint: faint text on the button's fill falls below AA. */
+    color: var(--dd-ink-muted);
+    background: color-mix(in srgb, var(--dd-tint) 4%, transparent);
+    border: 1px solid var(--dd-border);
+    border-radius: var(--dd-radius-md);
+    cursor: pointer;
+    transition: color 150ms, border-color 150ms, background-color 150ms;
+  }
+
+  .dd-search-btn:hover {
+    color: var(--dd-ink);
+    background: color-mix(in srgb, var(--dd-tint) 7%, transparent);
+    border-color: color-mix(in srgb, var(--dd-accent) 45%, var(--dd-border));
+  }
+
+  .dd-search-btn:focus-visible {
+    outline: 2px solid var(--dd-accent);
+    outline-offset: 2px;
+  }
+
+  .dd-search-btn-label {
+    flex: 1;
+    text-align: left;
+  }
+
+  .dd-search-btn-keys {
+    display: inline-flex;
+    gap: 2px;
+  }
+
+  .dd-rail .dd-search-btn {
+    width: 100%;
+    margin: 0 0 16px;
+  }
+
+  .dd-root kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    font-family: var(--dd-font-mono);
+    font-size: 10.5px;
+    line-height: 1;
+    color: inherit;
+    background: color-mix(in srgb, var(--dd-tint) 5%, transparent);
+    border: 1px solid var(--dd-border);
+    border-bottom-width: 2px;
+    border-radius: min(var(--dd-radius-sm), 4px);
+  }
+
+  .dd-search-layer {
+    position: fixed;
+    inset: 0;
+    font-family: var(--dd-font-body);
+  }
+
+  .dd-search-scrim {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--dd-scrim) 50%, transparent);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    animation: ddFadeIn 160ms ease-out backwards;
+  }
+
+  .dd-search {
+    position: absolute;
+    top: min(12vh, 112px);
+    left: 50%;
+    width: min(680px, calc(100vw - 32px));
+    max-height: min(620px, calc(100vh - min(12vh, 112px) - 32px));
+    max-height: min(620px, calc(100dvh - min(12vh, 112px) - 32px));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    color: var(--dd-ink);
+    background: var(--dd-pop-bg);
+    border: 1px solid var(--dd-border);
+    border-radius: var(--dd-radius-sheet);
+    box-shadow: var(--dd-shadow-float), 0 0 0 1px color-mix(in srgb, var(--dd-tint) 3%, transparent);
+    transform: translateX(-50%);
+    animation: ddSearchIn 200ms var(--dd-ease-out) backwards;
+  }
+
+  .dd-search-layer.is-leaving .dd-search-scrim,
+  .dd-search-layer.is-leaving .dd-search {
+    opacity: 0;
+    transition: opacity 140ms ease-in;
+  }
+
+  @keyframes ddSearchIn {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -10px) scale(0.985);
+    }
+  }
+
+  .dd-search-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    height: 56px;
+    padding: 0 12px 0 16px;
+    border-bottom: 1px solid var(--dd-border);
+  }
+
+  .dd-search-field-icon {
+    flex: none;
+    color: var(--dd-accent);
+  }
+
+  .dd-search-input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--dd-font-body);
+    font-size: 17px;
+    color: var(--dd-ink);
+    background: transparent;
+    border: 0;
+    outline: none;
+    appearance: none;
+  }
+
+  .dd-search-input::placeholder {
+    color: var(--dd-ink-faint);
+  }
+
+  .dd-search-input::-webkit-search-cancel-button,
+  .dd-search-input::-webkit-search-decoration {
+    appearance: none;
+  }
+
+  .dd-search-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    color: var(--dd-ink-muted);
+    background: color-mix(in srgb, var(--dd-tint) 7%, transparent);
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .dd-search-clear:hover {
+    color: var(--dd-ink);
+    background: color-mix(in srgb, var(--dd-tint) 12%, transparent);
+  }
+
+  .dd-search-esc {
+    flex: none;
+    margin: 0;
+    padding: 3px 7px;
+    font-family: var(--dd-font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--dd-ink-faint);
+    background: transparent;
+    border: 1px solid var(--dd-border);
+    border-radius: var(--dd-radius-sm);
+    cursor: pointer;
+  }
+
+  .dd-search-esc:hover {
+    color: var(--dd-ink);
+  }
+
+  .dd-search-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    flex: none;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--dd-border);
+  }
+
+  .dd-search-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .dd-search-chips + .dd-search-chips {
+    padding-left: 16px;
+    border-left: 1px solid var(--dd-border);
+  }
+
+  .dd-search-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 3px 10px;
+    font-family: var(--dd-font-body);
+    font-size: 12px;
+    color: var(--dd-ink-muted);
+    background: transparent;
+    border: 1px solid var(--dd-border);
+    border-radius: var(--dd-radius-pill);
+    cursor: pointer;
+    transition: color 120ms, background-color 120ms, border-color 120ms;
+  }
+
+  .dd-search-chip:hover {
+    color: var(--dd-ink);
+  }
+
+  .dd-search-chip[aria-pressed="true"] {
+    color: var(--dd-ink);
+    background: color-mix(in srgb, var(--dd-accent) 14%, transparent);
+    border-color: color-mix(in srgb, var(--dd-accent) 50%, transparent);
+  }
+
+  .dd-search-chip[data-empty]:not([aria-pressed="true"]) {
+    opacity: 0.55;
+  }
+
+  .dd-search-chip-n {
+    font-family: var(--dd-font-mono);
+    font-size: 10.5px;
+    color: var(--dd-ink-faint);
+  }
+
+  .dd-search-results {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px;
+    scroll-padding: 34px 0 6px;
+    scrollbar-width: thin;
+  }
+
+  .dd-search-group + .dd-search-group {
+    margin-top: 4px;
+  }
+
+  .dd-search-group-title {
+    position: sticky;
+    top: -6px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 10px 6px;
+    font-family: var(--dd-font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dd-ink-faint);
+    background: var(--dd-pop-bg);
+  }
+
+  .dd-search-here {
+    padding: 0 6px;
+    letter-spacing: 0.04em;
+    text-transform: none;
+    color: var(--dd-quiet-accent);
+    border: 1px solid color-mix(in srgb, var(--dd-accent) 35%, transparent);
+    border-radius: var(--dd-radius-pill);
+  }
+
+  .dd-search-group-n {
+    margin-left: auto;
+  }
+
+  .dd-search-hit {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) 16px;
+    align-items: start;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: var(--dd-radius-md);
+    cursor: pointer;
+    scroll-margin: 34px 0 6px;
+  }
+
+  .dd-search-hit.is-active {
+    background: color-mix(in srgb, var(--dd-tint) 6%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dd-accent) 30%, transparent);
+  }
+
+  .dd-search-kind {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    font-family: var(--dd-font-mono);
+    font-size: 10.5px;
+    color: var(--dd-ink-muted);
+    background: color-mix(in srgb, var(--dd-tint) 4%, transparent);
+    border: 1px solid var(--dd-border);
+    border-radius: var(--dd-radius-sm);
+    transition: color 120ms, border-color 120ms;
+  }
+
+  .dd-search-kind.is-heading,
+  .dd-search-kind.is-page {
+    font-size: 13px;
+  }
+
+  .dd-search-hit.is-active .dd-search-kind {
+    color: var(--dd-accent);
+    border-color: color-mix(in srgb, var(--dd-accent) 45%, transparent);
+  }
+
+  .dd-search-hit-main {
+    display: block;
+    min-width: 0;
+  }
+
+  .dd-search-hit-place {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    min-height: 28px;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--dd-ink);
+  }
+
+  .dd-search-hit-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dd-search-num {
+    flex: none;
+    font-family: var(--dd-font-mono);
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--dd-quiet-accent);
+  }
+
+  .dd-search-layer-tag,
+  .dd-search-tag {
+    flex: none;
+    padding: 1px 7px;
+    font-family: var(--dd-font-mono);
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    line-height: 1.5;
+    white-space: nowrap;
+    border-radius: var(--dd-radius-pill);
+  }
+
+  .dd-search-layer-tag {
+    color: var(--dd-quiet-accent);
+    background: color-mix(in srgb, var(--dd-accent) 9%, transparent);
+    border: 1px solid color-mix(in srgb, var(--dd-accent) 35%, transparent);
+  }
+
+  .dd-search-tag {
+    color: var(--dd-ink-muted);
+    border: 1px solid var(--dd-border);
+  }
+
+  .dd-search-snippet {
+    display: -webkit-box;
+    margin-top: 1px;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--dd-ink-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .dd-search-snippet.is-code {
+    font-family: var(--dd-font-mono);
+    font-size: 12px;
+  }
+
+  .dd-search mark {
+    padding: 0 1px;
+    color: var(--dd-ink);
+    background: color-mix(in srgb, var(--dd-accent) 26%, transparent);
+    border-radius: 2px;
+  }
+
+  .dd-search-go {
+    align-self: center;
+    color: var(--dd-ink-faint);
+    opacity: 0;
+    transition: opacity 120ms;
+  }
+
+  .dd-search-hit.is-active .dd-search-go {
+    opacity: 1;
+  }
+
+  .dd-search-empty {
+    padding: 8px 10px 14px;
+  }
+
+  .dd-search-empty > .dd-search-group-title {
+    padding: 4px 0 6px;
+  }
+
+  .dd-search-recent {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+  }
+
+  .dd-search-recent button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin: 0;
+    padding: 7px 8px;
+    font-family: var(--dd-font-body);
+    font-size: 13.5px;
+    text-align: left;
+    color: var(--dd-ink-muted);
+    background: transparent;
+    border: 0;
+    border-radius: var(--dd-radius-sm);
+    cursor: pointer;
+  }
+
+  .dd-search-recent button:hover {
+    color: var(--dd-ink);
+    background: color-mix(in srgb, var(--dd-tint) 5%, transparent);
+  }
+
+  .dd-search-tip,
+  .dd-search-none {
+    margin: 4px 0 8px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--dd-ink-muted);
+  }
+
+  .dd-search-none strong {
+    color: var(--dd-ink);
+    font-weight: 500;
+  }
+
+  .dd-search-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex: none;
+    padding: 8px 14px;
+    font-size: 11.5px;
+    color: var(--dd-ink-faint);
+    background: var(--dd-pop-foot-bg);
+    border-top: 1px solid var(--dd-border);
+  }
+
+  .dd-search-keys {
+    display: flex;
+    gap: 14px;
+    white-space: nowrap;
+  }
+
+  .dd-search-keys > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .dd-search-keys kbd + :not(kbd) {
+    margin-left: 3px;
+  }
+
+  .dd-search-status {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--dd-font-mono);
+  }
+
+  @media (max-width: 640px) {
+    .dd-search {
+      top: 8px;
+      width: calc(100vw - 16px);
+      max-height: calc(100vh - 16px);
+      max-height: calc(100dvh - 16px);
+    }
+
+    .dd-search-field {
+      height: 52px;
+    }
+
+    .dd-search-input {
+      font-size: 16px;
+    }
+
+    .dd-search-esc,
+    .dd-search-keys,
+    .dd-search-go {
+      display: none;
+    }
+
+    .dd-search-chips + .dd-search-chips {
+      padding-left: 0;
+      border-left: 0;
+    }
+
+    .dd-search-hit {
+      grid-template-columns: 24px minmax(0, 1fr);
+      gap: 9px;
+    }
+
+    .dd-search-kind {
+      width: 24px;
+      height: 24px;
+    }
+
+    .dd-search-hit-place {
+      min-height: 24px;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .dd-search-native {
+      display: none !important;
+    }
+  }
+
+  /* The find bar: what was searched, which match of how many, where it is. */
+  .dd-findbar {
+    position: fixed;
+    left: 50%;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    max-width: calc(100vw - 24px);
+    padding: 4px 4px 4px 5px;
+    font-family: var(--dd-font-body);
+    font-size: 12.5px;
+    color: var(--dd-ink);
+    background: var(--dd-pop-bg);
+    border: 1px solid var(--dd-border);
+    border-radius: min(var(--dd-radius-pill), 14px);
+    box-shadow: var(--dd-shadow-float);
+    transform: translateX(-50%);
+    animation: ddFindIn 240ms var(--dd-ease-out) backwards;
+  }
+
+  @keyframes ddFindIn {
+    from {
+      opacity: 0;
+      transform: translate(-50%, 12px);
+    }
+  }
+
+  .dd-findbar-query {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 180px;
+    margin: 0;
+    padding: 5px 10px;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 500;
+    color: var(--dd-ink);
+    background: color-mix(in srgb, var(--dd-accent) 14%, transparent);
+    border: 0;
+    border-radius: min(var(--dd-radius-pill), 10px);
+    cursor: pointer;
+  }
+
+  .dd-findbar-query > svg {
+    flex: none;
+    color: var(--dd-accent);
+  }
+
+  .dd-findbar-query > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dd-findbar-query:hover {
+    background: color-mix(in srgb, var(--dd-accent) 22%, transparent);
+  }
+
+  .dd-findbar-count {
+    flex: none;
+    padding: 0 6px;
+    font-family: var(--dd-font-mono);
+    font-size: 12px;
+    color: var(--dd-ink-muted);
+    white-space: nowrap;
+  }
+
+  .dd-findbar-where {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 380px;
+    padding-left: 10px;
+    white-space: nowrap;
+    color: var(--dd-ink-muted);
+    border-left: 1px solid var(--dd-border);
+  }
+
+  .dd-findbar-where-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dd-findbar-nav {
+    display: inline-flex;
+    flex: none;
+    margin-left: 2px;
+  }
+
+  .dd-findbar .dd-icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .dd-findbar .dd-icon-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  @media (max-width: 640px) {
+    .dd-findbar-where {
+      display: none;
+    }
+  }
+
+  .dd-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* The matches, marked over the text: every one, and the one the reader
+     was taken to, filled. */
+  .dd-root ::highlight(dd-find) {
+    color: inherit;
+    background-color: color-mix(in srgb, var(--dd-accent, #e85d3a) 24%, transparent);
+  }
+
+  .dd-root ::highlight(dd-find-current) {
+    color: var(--dd-on-accent, #fff);
+    background-color: var(--dd-accent, #e85d3a);
+  }
+
+  .dd-find-flash {
+    border-radius: var(--dd-radius-sm);
+    animation: ddFindFlash 1400ms ease-out;
+  }
+
+  @keyframes ddFindFlash {
+    0%,
+    30% {
+      background-color: color-mix(in srgb, var(--dd-accent) 12%, transparent);
+      box-shadow: 0 0 0 6px color-mix(in srgb, var(--dd-accent) 12%, transparent);
+    }
+    100% {
+      background-color: transparent;
+      box-shadow: 0 0 0 6px transparent;
+    }
+  }
+}

@@ -1,0 +1,26 @@
+# The pHash lesson needs comic-snaps' figures, so it stays local.
+/docs/phash.md
+# Working notes, plans and proposals.
+/docs/plans/
+/docs/framework.md
+/docs/portable.md
+node_modules
+dist
+dist-demo
+coverage
+*.log
+*.tgz
+# Bun is the package manager; CI installs from bun.lock.
+package-lock.json
+.DS_Store
+# Built from dist/cli.js at publish time.
+/packages/dmdoc/dmdoc.mjs
+/packages/dmdoc/runtime.js
+/packages/dmdoc/styles.css
+/packages/dmdoc/prerender.js
+# api-extractor scratch
+/temp/
+# Playwright
+/dist-e2e/
+/test-results/
+/playwright-report/

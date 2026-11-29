@@ -1,0 +1,340 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { STOP_EVENTS, isTopOverlay } from "../core/overlayStack";
+import { prefersReducedMotion } from "../core/motion";
+import { useOverlay } from "./hooks";
+import { useThemeAttrs, withTheme } from "./theme";
+import { Check, Close } from "./icons";
+import { SearchButton } from "./Search";
+import { HeadingText } from "./HeadingText";
+
+export interface RailPage {
+  id: string;
+  label: string;
+  /** Set apart at the end (the glossary). */
+  apart?: boolean;
+  /** A heading over this page and its neighbours that share it, or a path of them, outermost first. */
+  group?: string | string[];
+}
+
+export interface RailItem {
+  id: string;
+  label: string;
+  /** A count beside it (a sources group's size). */
+  count?: number;
+}
+
+export interface RailProps {
+  pages: RailPage[];
+  page: string;
+  /** The current page's sections, in order. */
+  sections: RailItem[];
+  /** The current page's source groups. */
+  sources: RailItem[];
+  step: string | null;
+  finished: ReadonlySet<string>;
+  onGo: (page: string, step?: string) => void;
+  href: (page: string, step?: string) => string;
+  autoFocusCurrent?: boolean;
+  /** Puts a search button at the top: an embedded document's way in, with no masthead to carry one. */
+  onSearch?: () => void;
+}
+
+/**
+ * Every page, with the current page's sections opened out and the section
+ * the reader is in marked. Pages read to the end get a tick. A page's
+ * sources follow its sections as a list of their own. With one page, only
+ * its sections.
+ */
+export function Rail({ pages, page, sections, sources, step, finished, onGo, href, autoFocusCurrent = false, onSearch }: RailProps) {
+  const currentRef = useRef<HTMLAnchorElement>(null);
+  const uid = useId();
+  useEffect(() => {
+    if (autoFocusCurrent) currentRef.current?.focus({ preventScroll: false });
+  }, [autoFocusCurrent]);
+
+  const steps = (here: string) => (
+    <>
+      {sections.length > 0 && (
+        <div className="dd-rail-track">
+          <StepMarker step={step} />
+          <ol className="dd-rail-steps">
+            {sections.map((s, i) => {
+              const on = s.id === step;
+              return (
+                <li key={s.id} className={on ? "is-current" : undefined} style={{ "--i": i } as React.CSSProperties}>
+                  <a
+                    href={href(here, s.id)}
+                    ref={on ? currentRef : undefined}
+                    aria-current={on ? "step" : undefined}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onGo(here, s.id);
+                    }}
+                  >
+                    <span className="dd-rail-num">{i + 1}</span>
+                    <span>
+                      <HeadingText text={s.label} />
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
+      {sources.length > 0 && (
+        <div className="dd-rail-sources">
+          <p className="dd-rail-section" id="dd-rail-sources-label">
+            Sources
+          </p>
+          <div className="dd-rail-track">
+            <StepMarker step={step} />
+            <ol className="dd-rail-steps" aria-labelledby="dd-rail-sources-label">
+              {sources.map((g, i) => {
+                const on = g.id === step;
+                return (
+                  <li key={g.id} className={on ? "is-current" : undefined} style={{ "--i": sections.length + i } as React.CSSProperties}>
+                    <a
+                      href={href(here, g.id)}
+                      ref={on ? currentRef : undefined}
+                      aria-current={on ? "step" : undefined}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onGo(here, g.id);
+                      }}
+                    >
+                      <span>{g.label}</span>
+                      {g.count !== undefined && (
+                        <span className="dd-rail-count" aria-label={`${g.count} sources`}>
+                          {g.count}
+                        </span>
+                      )}
+                    </a>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  const search = onSearch && <SearchButton onClick={onSearch} />;
+
+  if (pages.length <= 1) {
+    return (
+      <nav aria-label="Contents" className="dd-rail-nav is-single">
+        {search}
+        {steps(page)}
+      </nav>
+    );
+  }
+
+  const item = (p: RailPage) => {
+    const here = p.id === page;
+    return (
+      <li key={p.id} className={`dd-rail-page${here ? " is-current" : ""}${p.apart ? " is-apart" : ""}`}>
+        <a
+          href={href(p.id)}
+          ref={here && !step ? currentRef : undefined}
+          aria-current={here ? "page" : undefined}
+          onClick={(e) => {
+            e.preventDefault();
+            onGo(p.id);
+          }}
+        >
+          <span>{p.label}</span>
+          {finished.has(p.id) && (
+            <span className="dd-rail-tick" aria-label="read">
+              <Check size={11} />
+            </span>
+          )}
+        </a>
+        {here && steps(p.id)}
+      </li>
+    );
+  };
+
+  const tree = (nodes: RailNode<RailPage>[], path: string): ReactNode[] =>
+    nodes.map((n, i) => {
+      if ("page" in n) return item(n.page);
+      const key = `${path}${i}`;
+      const labelId = `${uid}-group-${key}`;
+      const holdsCurrent = n.pages.some((p) => p.id === page);
+      return (
+        <li key={`group-${key}`} className={`dd-rail-group${path ? " is-nested" : ""}${holdsCurrent ? " holds-current" : ""}`}>
+          <p className="dd-rail-section" id={labelId}>
+            {n.group}
+          </p>
+          <ol className="dd-rail-list" aria-labelledby={labelId}>
+            {tree(n.children, `${key}-`)}
+          </ol>
+        </li>
+      );
+    });
+
+  return (
+    <nav aria-label="Contents" className="dd-rail-nav">
+      {search}
+      <ol className="dd-rail-list">{tree(railTree(pages), "")}</ol>
+    </nav>
+  );
+}
+
+/** A page in the rail, or a heading over a run of them; headings nest. */
+export type RailNode<P> = { page: P } | { group: string; children: RailNode<P>[]; pages: P[] };
+
+/** A page's group path, outermost first: `"Examples"` is `["Examples"]`. */
+export function groupPath(group: string | string[] | undefined): string[] {
+  return group === undefined ? [] : typeof group === "string" ? [group] : group;
+}
+
+/**
+ * Pages as a tree of headings: each run of neighbours that share a heading
+ * at a depth sits under it, and within it the runs that share the next one,
+ * and so on; a page with no heading left stands alone.
+ */
+export function railTree<P extends { group?: string | string[] }>(pages: P[], depth = 0): RailNode<P>[] {
+  const out: RailNode<P>[] = [];
+  let i = 0;
+  while (i < pages.length) {
+    const heading = groupPath(pages[i].group)[depth];
+    if (heading === undefined) {
+      out.push({ page: pages[i++] });
+      continue;
+    }
+    let j = i + 1;
+    while (j < pages.length && groupPath(pages[j].group)[depth] === heading) j++;
+    const run = pages.slice(i, j);
+    out.push({ group: heading, children: railTree(run, depth + 1), pages: run });
+    i = j;
+  }
+  return out;
+}
+
+/**
+ * The accent bar beside the item the reader is in. One bar that slides from
+ * item to item, placed by measuring, since titles wrap to different heights.
+ */
+function StepMarker({ step }: { step: string | null }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const placed = useRef(false);
+
+  const place = (slide: boolean) => {
+    const bar = ref.current;
+    const li = bar?.parentElement?.querySelector<HTMLElement>("li.is-current");
+    if (!bar) return;
+    if (!li) {
+      bar.style.opacity = "0";
+      return;
+    }
+    bar.style.transition = slide ? "" : "none";
+    bar.style.transform = `translateY(${li.offsetTop}px)`;
+    bar.style.height = `${li.offsetHeight}px`;
+    bar.style.opacity = "1";
+    placed.current = true;
+  };
+
+  // The first placement lands; later ones slide.
+  useLayoutEffect(() => place(placed.current), [step]);
+
+  // Titles rewrap when the rail resizes: follow without sliding.
+  useEffect(() => {
+    const track = ref.current?.parentElement;
+    if (!track || typeof ResizeObserver === "undefined") return;
+    let first = true;
+    const ro = new ResizeObserver(() => {
+      if (first) first = false;
+      else place(false);
+    });
+    ro.observe(track);
+    return () => ro.disconnect();
+  }, []);
+
+  return <span ref={ref} className="dd-rail-marker" aria-hidden="true" />;
+}
+
+const SHEET_MS = 260;
+
+/**
+ * The rail, on a phone: a sheet from the left, opened from the masthead. It
+ * carries the colour switch by its close button, and the host's
+ * `slots.contents` after the list, scrolling with it.
+ */
+export function ContentsSheet(
+  props: Omit<RailProps, "autoFocusCurrent"> & { zIndex: number; onClose: () => void; colorSwitch?: ReactNode; foot?: ReactNode },
+) {
+  const { onClose, onGo, zIndex, colorSwitch, foot, ...rest } = props;
+  const id = useOverlay(true, "contents");
+  const [shown, setShown] = useState(false);
+  const reduced = prefersReducedMotion();
+  const themeAttrs = useThemeAttrs();
+  // What opened the sheet (the masthead's button), to hand focus back to.
+  const [opener] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
+
+  useEffect(() => {
+    const r = requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
+    return () => cancelAnimationFrame(r);
+  }, []);
+
+  const close = (then?: () => void) => {
+    setShown(false);
+    window.setTimeout(
+      () => {
+        if (opener && opener !== document.body && document.contains(opener)) opener.focus({ preventScroll: true });
+        onClose();
+        then?.();
+      },
+      reduced ? 0 : SHEET_MS,
+    );
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isTopOverlay(id)) {
+        e.stopPropagation();
+        close();
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  });
+
+  return createPortal(
+    <div className="dd-root dd-sheet-layer" {...withTheme(themeAttrs, { zIndex })} {...STOP_EVENTS}>
+      <div
+        className="dd-sheet-scrim"
+        style={{ opacity: shown ? 1 : 0, transition: reduced ? "none" : `opacity ${SHEET_MS}ms ease-out` }}
+        onClick={() => close()}
+        aria-hidden="true"
+      />
+      <div
+        className="dd-contents-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Contents"
+        style={{
+          transform: shown ? "translateX(0)" : "translateX(-100%)",
+          transition: reduced ? "none" : `transform ${SHEET_MS}ms cubic-bezier(0.2, 0, 0, 1)`,
+        }}
+      >
+        <div className="dd-contents-head">
+          <p className="dd-label">Contents</p>
+          <span className="dd-contents-tools">
+            {colorSwitch}
+            <button type="button" className="dd-icon-btn" onClick={() => close()} aria-label="Close contents">
+              <Close size={16} />
+            </button>
+          </span>
+        </div>
+        <div className="dd-contents-body">
+          <Rail {...rest} autoFocusCurrent onGo={(p, s) => close(() => onGo(p, s))} />
+          {foot != null && foot !== false && <div className="dd-contents-foot">{foot}</div>}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

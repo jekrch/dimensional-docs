@@ -1,0 +1,169 @@
+/* Dimensional Docs: rail. Part of dimensional.css, in its order. */
+
+@layer dd {
+  /* --- Rail ------------------------------------------------------------------ */
+  .dd-rail-list,
+  .dd-rail-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .dd-rail-page > a {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    font-family: var(--dd-font-display);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--dd-ink-muted);
+    text-decoration: none;
+    border-left: 2px solid transparent;
+    transition: color 150ms;
+  }
+
+  .dd-rail-page > a:hover,
+  .dd-rail-steps a:hover {
+    color: var(--dd-ink);
+  }
+
+  .dd-rail-page.is-current > a {
+    color: var(--dd-ink);
+    border-left-color: var(--dd-accent);
+  }
+
+  .dd-rail-group {
+    margin-top: 14px;
+  }
+
+  .dd-rail-group > .dd-rail-section {
+    padding: 0 10px 4px 12px;
+  }
+
+  .dd-rail-group + .dd-rail-page:not(.is-apart) {
+    margin-top: 14px;
+  }
+
+  /* A group inside a group: its heading and pages step in together, under
+     the outer heading, and its heading is quieter than the outer one. */
+  .dd-rail-group.is-nested {
+    margin-top: 12px;
+    padding-left: 10px;
+  }
+
+  /* Its pages hang off a hairline under the heading's first letter, as a
+     page's sections hang off theirs, so heading and pages don't share an
+     edge. The current page's accent sits over the hairline. */
+  .dd-rail-group.is-nested > .dd-rail-list {
+    margin: 2px 0 0 12px;
+    border-left: 1px solid var(--dd-border);
+  }
+
+  .dd-rail-group.is-nested > .dd-rail-list > .dd-rail-page > a {
+    margin-left: -1.5px;
+  }
+
+  .dd-rail-group.is-nested:first-child {
+    margin-top: 2px;
+  }
+
+  .dd-rail-group.is-nested > .dd-rail-section {
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: none;
+  }
+
+  .dd-rail-group.holds-current > .dd-rail-section {
+    color: var(--dd-ink-muted);
+  }
+
+  .dd-rail-group.is-nested + .dd-rail-page:not(.is-apart) {
+    margin-top: 8px;
+  }
+
+  .dd-rail-page.is-apart {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid var(--dd-border);
+  }
+
+  .dd-rail-tick {
+    display: inline-flex;
+    color: var(--dd-quiet-accent);
+  }
+
+  .dd-rail-track {
+    position: relative;
+  }
+
+  .dd-rail-steps {
+    margin: 2px 0 10px 11px;
+    border-left: 1px solid var(--dd-border);
+  }
+
+  .dd-rail-nav.is-single > .dd-rail-track > .dd-rail-steps {
+    margin-top: 0;
+  }
+
+  /* Centred on the list's 1px rule (11px in). */
+  .dd-rail-marker {
+    position: absolute;
+    top: 0;
+    left: 10px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--dd-accent);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 420ms var(--dd-ease-out),
+      height 420ms var(--dd-ease-out),
+      opacity 200ms ease-out;
+  }
+
+  .dd-rail-steps a {
+    display: flex;
+    gap: 8px;
+    padding: 4px 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--dd-ink-faint);
+    text-decoration: none;
+    transition: color 150ms;
+  }
+
+  .dd-rail-steps li.is-current a {
+    color: var(--dd-ink);
+  }
+
+  .dd-rail-section {
+    margin: 0;
+    padding: 2px 10px 2px 21px;
+    font-family: var(--dd-font-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dd-ink-faint);
+  }
+
+  .dd-rail-count {
+    margin-left: auto;
+    font-family: var(--dd-font-mono);
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--dd-ink-faint);
+  }
+
+  .dd-rail-num {
+    min-width: 1em;
+    font-family: var(--dd-font-mono);
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--dd-ink-faint);
+  }
+
+  .dd-rail-steps li.is-current .dd-rail-num {
+    color: var(--dd-accent);
+  }
+}

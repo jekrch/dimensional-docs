@@ -1,0 +1,40 @@
+{
+  "name": "@jekrch/dmdoc",
+  "version": "0.2.0",
+  "description": "The dmdoc command for dimensional documents: lint, format, cut versions, search, refresh code snippets, and write a document as one web page. One Node file, no dependencies.",
+  "type": "module",
+  "bin": {
+    "dmdoc": "dmdoc.mjs"
+  },
+  "files": [
+    "dmdoc.mjs",
+    "runtime.js",
+    "styles.css",
+    "prerender.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "prepublishOnly": "cd ../.. && bun run cli:package"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jekrch/dimensional-docs.git",
+    "directory": "packages/dmdoc"
+  },
+  "homepage": "https://github.com/jekrch/dimensional-docs#toolchain",
+  "bugs": {
+    "url": "https://github.com/jekrch/dimensional-docs/issues"
+  },
+  "license": "MIT",
+  "keywords": [
+    "documentation",
+    "markdown",
+    "cli",
+    "lint",
+    "dimensional-docs"
+  ]
+}

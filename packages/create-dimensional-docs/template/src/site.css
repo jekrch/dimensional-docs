@@ -1,0 +1,14 @@
+/* The reader draws the pages; this only sets the page behind them.
+   Swap COBALT in main.tsx for TEAL or EMBER, or see the Themes reference
+   for your own tokens. */
+html,
+body {
+  margin: 0;
+  background: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  html,
+  body {
+    background: #0e1014;
+  }
+}

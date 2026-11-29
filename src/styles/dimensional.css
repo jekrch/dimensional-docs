@@ -1,0 +1,44 @@
+/* Dimensional Docs: the stylesheet.
+
+   Everything sits in the `dd` cascade layer, so a host's own unlayered
+   rules win without specificity tricks. What a theme can't change is the
+   behaviour: the order things move in, what stays still during a glide,
+   which element carries a transform.
+
+   Theming. A theme is a set of `--dd-*` tokens (below): palette, type,
+   shape, elevation, spacing and timing. Every `.dd-root` declares the
+   defaults (the ember theme, from the first app built on it), and a theme
+   overrides them on the same element, in one of two ways:
+
+   - In CSS, under `.dd-root[data-dd-theme="name"]`, picked with
+     `theme="name"`. A CSS theme can also scope tokens to a region (see the
+     teal theme's masthead) or restyle a decoration outright.
+   - From script, `theme={{ tokens: { … } }}`, written as inline custom
+     properties (see core/theme.ts).
+
+   A few tokens are left unset here because their defaults are worked out
+   where they're used, from the accent and surfaces in force there:
+   `--dd-thumb`, `--dd-thumb-ink`, `--dd-divider`, `--dd-section-mark` (and
+   its `-deep`, `-turn` and `-piece`),
+   `--dd-scrollbar`, `--dd-scrollbar-track`. */
+
+
+/* The stylesheet is split by component under parts/, each part in the
+   `dd` layer, imported here in cascade order: later parts win ties with
+   earlier ones, so the order is part of the styling. Tokens and the
+   built-in themes come first. */
+@import "./parts/tokens.css";
+@import "./parts/themes.css";
+@import "./parts/hosts.css";
+@import "./parts/masthead.css";
+@import "./parts/columns.css";
+@import "./parts/rail.css";
+@import "./parts/reading.css";
+@import "./parts/sections.css";
+@import "./parts/prose.css";
+@import "./parts/figures.css";
+@import "./parts/terms.css";
+@import "./parts/end.css";
+@import "./parts/facets.css";
+@import "./parts/search.css";
+@import "./parts/motion.css";

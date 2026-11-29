@@ -1,0 +1,40 @@
+{
+  "name": "create-dimensional-docs",
+  "version": "0.1.0",
+  "description": "Start a docs site of dimensional documents: Markdown pages that read short and open deep, in the dimensional-docs reader, with lint and a GitHub Pages workflow. npm create dimensional-docs.",
+  "type": "module",
+  "bin": {
+    "create-dimensional-docs": "index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "template",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jekrch/dimensional-docs.git",
+    "directory": "packages/create-dimensional-docs"
+  },
+  "homepage": "https://github.com/jekrch/dimensional-docs#readme",
+  "bugs": {
+    "url": "https://github.com/jekrch/dimensional-docs/issues"
+  },
+  "license": "MIT",
+  "keywords": [
+    "documentation",
+    "docs",
+    "markdown",
+    "starter",
+    "vite",
+    "dimensional-docs"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

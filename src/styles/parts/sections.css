@@ -1,0 +1,340 @@
+/* Dimensional Docs: sections. Part of dimensional.css, in its order. */
+
+@layer dd {
+  /* --- Sections ---------------------------------------------------------------- */
+
+  /* Everything above a section's heading is the same at every depth, so the
+     heading and its switch never move when it switches; a shallower section
+     sits closer to the next by losing space at its bottom, inside the glide. */
+  .dd-section {
+    margin-top: 30px;
+    padding-bottom: 14px;
+    scroll-margin-top: 72px;
+  }
+
+  .dd-body > .dd-section:first-child {
+    margin-top: 44px;
+  }
+
+  .dd-section:not([data-deepest]) {
+    padding-bottom: 0;
+  }
+
+  /* The mark over a section's heading. At the third level and deeper it
+     turns through --dd-section-mark-turn (-45deg by default): the default
+     hatch stands up into ticks, and the stepped pieces (teal's diamonds)
+     come to rest on their sides. A background image can't turn; a theme
+     gives that one a deep version instead (--dd-section-mark-deep). */
+  .dd-section-mark {
+    --dd-mark-turn-to: 0deg;
+    --dd-mark-turn: var(--dd-mark-turn-to);
+    position: relative;
+    display: block;
+    width: 72px;
+    height: var(--dd-section-mark-h);
+    margin-bottom: calc(24px - var(--dd-section-mark-h));
+    overflow: hidden;
+    background: var(
+      --dd-mark-deep,
+      var(
+        --dd-section-mark,
+        repeating-linear-gradient(
+          calc(-45deg + var(--dd-mark-turn)),
+          color-mix(in srgb, var(--dd-accent) 45%, transparent) 0 2px,
+          transparent 2px 6px
+        )
+      )
+    );
+    transition:
+      width 480ms var(--dd-ease-out),
+      --dd-mark-turn 560ms var(--dd-ease-out);
+  }
+
+  .dd-section[data-depth="0"]:not([data-deepest]) > .dd-section-mark {
+    width: 40px;
+  }
+
+  .dd-section:not([data-depth="0"], [data-depth="1"]) > .dd-section-mark {
+    --dd-mark-turn-to: var(--dd-section-mark-turn, -45deg);
+    /* Unset, this is invalid, and the background falls back to the usual mark. */
+    --dd-mark-deep: var(--dd-section-mark-deep);
+  }
+
+  /* Five pieces stepping up in size and strength, turned 45deg, so
+     diamonds; filled only where a theme sets --dd-section-mark-piece. A
+     section folded short shows the first three (the mark is 40px wide
+     there); opened deeper, the last two arrive. They turn one after
+     another, left to right. */
+  .dd-section-mark > i {
+    position: absolute;
+    top: 50%;
+    left: var(--x);
+    width: var(--s);
+    height: var(--s);
+    margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+    background: var(--dd-section-mark-piece, none);
+    opacity: calc(var(--o) + var(--dd-mark-lift, 0));
+    rotate: calc(45deg + var(--dd-mark-turn-to));
+    transition: rotate 520ms var(--dd-ease-out) calc(var(--n) * 45ms);
+  }
+
+  .dd-section-mark > i:nth-child(1) { --n: 0; --x: 3.54px; --s: 5px; --o: 0.25; }
+  .dd-section-mark > i:nth-child(2) { --n: 1; --x: 16.31px; --s: 6px; --o: 0.35; }
+  .dd-section-mark > i:nth-child(3) { --n: 2; --x: 30.51px; --s: 7px; --o: 0.5; }
+  .dd-section-mark > i:nth-child(4) { --n: 3; --x: 46.12px; --s: 8px; --o: 0.65; }
+  .dd-section-mark > i:nth-child(5) { --n: 4; --x: 63.13px; --s: 9px; --o: 0.8; }
+
+  .dd-section.is-untitled {
+    margin-top: 8px;
+  }
+
+  .dd-section.is-untitled .dd-section-body {
+    font-size: 1.05em;
+    color: var(--dd-ink-muted);
+  }
+
+  /* Mid-switch (core/glide sets the height): only the bottom edge clips, so
+     sidenotes in the margin still show. Opening, the edge fades rather than
+     cuts, and the fade closes to nothing as the box lands. Folding, it cuts
+     clean: the shallower text is already all there. */
+  .dd-section.is-gliding {
+    clip-path: inset(-100vmax -100vmax 0 -100vmax);
+  }
+
+  .dd-section.is-gliding[data-glide="open"] {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--dd-glide-fade, 0px)), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--dd-glide-fade, 0px)), transparent);
+  }
+
+  .dd-section-heading {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 0 0 14px;
+    font-family: var(--dd-font-display);
+    font-size: var(--dd-heading-size);
+    font-weight: var(--dd-display-weight);
+    line-height: 1.3;
+    color: var(--dd-ink);
+  }
+
+  .dd-section[data-depth="0"]:not([data-deepest]) .dd-section-heading {
+    margin-bottom: 8px;
+  }
+
+  .dd-section-num {
+    min-width: 1.1em;
+    font-size: 14px;
+    color: var(--dd-accent);
+  }
+
+  /* The rest of the line after the number, wrapping inside itself (the #
+     rides at its end), so the number never sits on a line alone. */
+  .dd-section-title {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* It hangs past the line's end (the negative right margin), so the title
+     wraps as if it weren't there. */
+  .dd-section-link {
+    margin-left: 0.45em;
+    margin-right: -1.6em;
+    font-size: 15px;
+    color: var(--dd-ink-faint);
+    text-decoration: none;
+    opacity: 0;
+    transition: opacity 150ms, color 150ms;
+  }
+
+  .dd-section-heading:hover .dd-section-link,
+  .dd-section-link:focus-visible {
+    opacity: 1;
+  }
+
+  .dd-section-link:hover {
+    color: var(--dd-accent);
+  }
+
+  .dd-section-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  /* A titled section's tools sit at the right of the row its mark opens,
+     above the heading, so a long heading keeps the whole line and the tools
+     hold one place whatever the heading's length. Placed from the heading,
+     not the section: the heading moves as the section is revealed, and a
+     transformed box would take over as their anchor mid-rise. The row is
+     24px (the mark and its margin). When the tools don't fit beside the mark
+     (Section measures them against --dd-tools-reserve) they follow the
+     heading on a line of their own, from its left edge. */
+  .dd-section {
+    --dd-tools-reserve: 96px;
+  }
+
+  .dd-section-heading {
+    position: relative;
+  }
+
+  .dd-section-heading > .dd-section-tools {
+    position: absolute;
+    top: -31px;
+    right: 0;
+  }
+
+  .dd-section[data-tools="below"] > .dd-section-heading > .dd-section-tools {
+    position: static;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  /* A narrow column: the number moves up into the mark's row, before the
+     mark, so the heading starts at the left edge and keeps its whole width,
+     and the row has one less line under it. */
+  .dd-doc.is-snug .dd-section {
+    --dd-tools-reserve: 124px;
+  }
+
+  .dd-doc.is-snug .dd-section:not(.is-untitled) > .dd-section-mark {
+    margin-left: 28px;
+  }
+
+  .dd-doc.is-snug .dd-section-heading > .dd-section-num {
+    position: absolute;
+    top: calc(var(--dd-section-mark-h) / 2 - 24px - 0.65em);
+    left: 0;
+    line-height: 1.3;
+  }
+
+  @media (max-width: 640px) {
+    .dd-section {
+      --dd-tools-reserve: 124px;
+    }
+
+    .dd-section:not(.is-untitled) > .dd-section-mark {
+      margin-left: 28px;
+    }
+
+    .dd-section-heading > .dd-section-num {
+      position: absolute;
+      top: calc(var(--dd-section-mark-h) / 2 - 24px - 0.65em);
+      left: 0;
+      line-height: 1.3;
+    }
+  }
+
+  /* An untitled section's tools sit above it, where a heading would be:
+     the section holds its top still when it switches, so a switch below
+     the text would run away from the pointer. */
+  .dd-section-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 0 6px;
+  }
+
+  /* A text button the height and type of the section's switch beside it,
+     in the accent, tinted only when hovered or open. */
+  .dd-facet-btn {
+    flex-shrink: 0;
+    min-height: 24px;
+    margin: 0;
+    padding: 4px 8px;
+    font-family: var(--dd-font-mono);
+    font-size: 10.5px;
+    font-weight: 400;
+    line-height: 16px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    color: var(--dd-accent);
+    background: transparent;
+    border: 0;
+    border-radius: var(--dd-radius-sm);
+    cursor: pointer;
+    transition: background-color 150ms;
+  }
+
+  .dd-facet-btn:hover {
+    background: color-mix(in srgb, var(--dd-accent) 12%, transparent);
+  }
+
+  .dd-facet-btn[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--dd-accent) 16%, transparent);
+  }
+
+  .dd-facet-btn:focus-visible {
+    outline: 2px solid var(--dd-accent);
+    outline-offset: 1px;
+  }
+
+  /* A section's own switch: the page's, smaller. Every level stays in its
+     place, so the next click is where the last one was. */
+  .dd-depth.is-compact > :is(button, label) {
+    min-height: 24px;
+    padding: 4px 8px;
+    font-size: 10.5px;
+    font-weight: 400;
+  }
+
+  /* Segments are equal, each as wide as the longest name, so four or more
+     long names don't fit a phone at full padding: they tighten there. As a
+     last resort the switch keeps to its column and clips its labels, rather
+     than pushing the page sideways. */
+  .dd-depth {
+    max-width: 100%;
+    grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
+  }
+
+  .dd-depth > :is(button, label) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dd-section-tools {
+    max-width: 100%;
+  }
+
+  .dd-doc.is-snug .dd-depth:has(> :is(button, label):nth-of-type(4)) > :is(button, label) {
+    padding-inline: 4px;
+    letter-spacing: 0.01em;
+  }
+
+  .dd-doc.is-snug .dd-depth.is-compact:has(> :is(button, label):nth-of-type(4)) > :is(button, label) {
+    padding-inline: 5px;
+  }
+
+  @media (max-width: 640px) {
+    .dd-depth:has(> :is(button, label):nth-of-type(4)) > :is(button, label) {
+      padding-inline: 4px;
+      letter-spacing: 0.01em;
+    }
+
+    .dd-depth.is-compact:has(> :is(button, label):nth-of-type(4)) > :is(button, label) {
+      padding-inline: 5px;
+    }
+  }
+
+  /* A section's new layer, after its own switch or the page's: transforms
+     and opacity only, since the box is measured for the glide as it lands.
+     The body rises in a beat behind the rule's fill. */
+  .dd-section-body.is-swapped {
+    animation: ddSwapIn 560ms var(--dd-ease-out) 60ms backwards;
+  }
+
+  /* Folding, the shallower text is there at full strength from the first
+     frame and only settles; any fade would read as a dim. */
+  .dd-section-body.is-swapped[data-swap="fold"] {
+    animation: ddSwapSettle 420ms var(--dd-ease-out) backwards;
+  }
+
+  /* Every layer in the page (DimDoc's allLayers): the folded ones wait,
+     hidden until found, so find-in-page can open them. Until a script marks
+     them so, as in a server's HTML, they aren't shown at all. */
+  .dd-section-layer[data-folded]:not([hidden]) {
+    display: none;
+  }
+}

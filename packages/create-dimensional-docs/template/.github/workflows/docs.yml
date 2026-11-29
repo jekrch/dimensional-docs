@@ -1,0 +1,16 @@
+# Checks the pages on every pull request: lint, quoted code that no longer
+# matches the repo, and layers that changed out of step.
+name: Docs
+
+on: pull_request
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # drift compares with the base commit
+      - uses: jekrch/dimensional-docs@main
+        with:
+          files: docs

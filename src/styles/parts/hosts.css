@@ -1,0 +1,92 @@
+/* Dimensional Docs: framed, embedded mode, overlay mode. Part of dimensional.css, in its order. */
+
+@layer dd {
+  /* --- Framed -----------------------------------------------------------------
+     The masthead above a scroller of the document's own (.dd-scroll), so the
+     scrollbar starts under the bar instead of running beside it: overlay
+     mode, and page mode wherever scrollbars take room or the window is
+     desktop-wide. Nothing scrolls under the masthead, so
+     sticky columns measure from the scroller's top (--dd-scroll-top);
+     fixed things still clear the masthead (--dd-mast-h). */
+  .dd-doc.is-framed {
+    --dd-scroll-top: 0px;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dd-doc.is-page.is-framed {
+    position: fixed;
+    min-height: 0;
+  }
+
+  .dd-doc.is-framed > .dd-masthead {
+    flex: none;
+  }
+
+  .dd-doc.is-framed > .dd-scroll {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* --- Embedded mode ----------------------------------------------------------
+     Inline in a host's layout. The document sets --dd-mast-h to the host's
+     sticky chrome (the host's `top`) and --dd-view-h to the height of a scroller
+     shorter than the window, and narrows its columns by its own width
+     (.is-snug) as the other modes do by the window's.
+
+     Its width comes from the host, never from its content. Without inline-size
+     containment a long code line or a wide table in a deeper layer raises the
+     document's min-content width, and a host column that sizes to it (a 1fr
+     grid track, a flex item) grows past the window when the reader switches to
+     that layer. Size containment doesn't trap fixed-position descendants. */
+  .dd-doc.is-embedded {
+    contain: inline-size;
+  }
+
+  .dd-doc.is-embedded:focus {
+    outline: none;
+  }
+
+  .dd-doc.is-embedded .dd-section {
+    scroll-margin-top: calc(var(--dd-mast-h) + 16px);
+  }
+
+  .dd-doc.is-snug {
+    --dd-rail-w: 184px;
+    --dd-margin-w: 248px;
+    --dd-gap: 32px;
+  }
+
+  /* --- Overlay mode ---------------------------------------------------------- */
+  .dd-layer {
+    position: fixed;
+    inset: 0;
+  }
+
+  .dd-scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--dd-scrim);
+  }
+
+  .dd-sheet {
+    position: absolute;
+    inset: 0;
+    background: var(--dd-bg);
+    box-shadow: var(--dd-shadow-edge);
+    outline: none;
+  }
+
+  .dd-scroll {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    outline: none;
+  }
+}
