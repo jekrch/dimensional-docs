@@ -1,18 +1,46 @@
-# Dimensional Docs
+<h1 align="center">Dimensional Docs</h1>
 
-Markdown docs that read short and open deep. Every section opens with a few
-plain sentences and folds its detail underneath, so a document read closed is
-its own summary and any one section opens to the full story. A model writes
-the layers and you check them.
+<p align="center">
+  <strong>Markdown docs that read short and open deep.</strong>
+</p>
 
-People skim the first layers and open what matters to them.
+<p align="center">
+  <a href="https://www.npmjs.com/package/@jekrch/dimensional-docs"><img alt="npm: @jekrch/dimensional-docs" src="https://img.shields.io/npm/v/%40jekrch%2Fdimensional-docs?label=%40jekrch%2Fdimensional-docs&logo=npm&color=cb3837"></a>
+  <a href="https://www.npmjs.com/package/@jekrch/dmdoc"><img alt="npm: @jekrch/dmdoc" src="https://img.shields.io/npm/v/%40jekrch%2Fdmdoc?label=%40jekrch%2Fdmdoc&logo=npm&color=cb3837"></a>
+  <a href="https://github.com/jekrch/dimensional-docs/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/jekrch/dimensional-docs/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+</p>
 
-**See it running:** [jekrch.github.io/dimensional-docs](https://jekrch.github.io/dimensional-docs/).
+<p align="center">
+  <a href="https://jekrch.github.io/dimensional-docs/"><img alt="Live demo" src="https://img.shields.io/badge/Live%20demo-e85d3a?style=for-the-badge"></a>
+  <a href="https://jekrch.github.io/dimensional-docs/#/intro"><img alt="Start here" src="https://img.shields.io/badge/Start%20here-24292f?style=for-the-badge"></a>
+  <a href="https://jekrch.github.io/dimensional-docs/playground.html"><img alt="Playground" src="https://img.shields.io/badge/Playground-24292f?style=for-the-badge"></a>
+</p>
+
+Every section of a dimensional doc opens with a few plain sentences and
+folds its detail underneath, so a document read closed is its own summary
+and any one section opens to the full story. A model writes the layers and
+you check them. People skim the first layers and open what matters to them.
+
 [Start here](https://jekrch.github.io/dimensional-docs/#/intro) is itself a
 dimensional doc, with a small one running inside it. In
 [the playground](https://jekrch.github.io/dimensional-docs/playground.html),
 paste any Markdown, or open a file from GitHub, and see it in the reader
 with lint, its short version and its outline beside it.
+
+## Packages
+
+| Package | What it is |
+|---|---|
+| [`@jekrch/dimensional-docs`](https://www.npmjs.com/package/@jekrch/dimensional-docs) | The React reader, the Vite plugin and the `dmdoc` command. |
+| [`@jekrch/dmdoc`](https://www.npmjs.com/package/@jekrch/dmdoc) | The `dmdoc` command alone: one Node file with no dependencies, for `npx`. |
+| [Claude Code plugin](#write-your-first-one) | The writing skill: a model drafts the layers, `dmdoc` checks them. |
+| [GitHub Action](#check-documents-in-ci) | Lint, stale code snippets and layer drift on every pull request. |
+
+Both npm packages are published from CI with
+[provenance](https://docs.npmjs.com/generating-provenance-statements).
+
+## What it looks like
 
 Here is one section, as GitHub shows it. Open the blocks under it:
 
@@ -200,4 +228,4 @@ the browser tests and how the skills are built.
 
 ## License
 
-MIT
+[MIT](LICENSE)
