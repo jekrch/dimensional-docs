@@ -17,6 +17,8 @@
   <a href="https://jekrch.github.io/dimensional-docs/#/intro"><strong>Start here</strong></a>
   &nbsp;·&nbsp;
   <a href="https://jekrch.github.io/dimensional-docs/playground.html"><strong>Playground</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#start-in-claude-code"><strong>Claude Code skill</strong></a>
 </p>
 
 Every section of a dimensional doc opens with a few plain sentences and
@@ -30,13 +32,34 @@ dimensional doc, with a small one running inside it. In
 paste any Markdown, or open a file from GitHub, and see it in the reader
 with lint, its short version and its outline beside it.
 
+## Start in Claude Code
+
+The quickest way in is the writing skill. Install it once:
+
+```sh
+claude plugin marketplace add jekrch/dimensional-docs
+claude plugin install dimensional-docs@dimensional-docs
+```
+
+Then ask in plain words:
+
+- "Write a design doc for our webhook retries as a dimensional doc, from these notes."
+- "Turn docs/architecture.md into a dimensional doc."
+- "Make it one HTML page I can send."
+
+The skill picks the layers, drafts every section, lints the result and reads
+the short version back before it hands you the file. That file folds on
+GitHub as it is. The HTML page needs nothing else to open, and where Claude
+can publish artifacts, it comes back as a link. The skill carries its own copy of `dmdoc`, so Node 20 or
+later is all it needs.
+
 ## Packages
 
 | Package | What it is |
 |---|---|
+| [Claude Code plugin](#start-in-claude-code) | The writing skill: a model drafts the layers, `dmdoc` checks them. |
 | [`@jekrch/dimensional-docs`](https://www.npmjs.com/package/@jekrch/dimensional-docs) | The React reader, the Vite plugin and the `dmdoc` command. |
 | [`@jekrch/dmdoc`](https://www.npmjs.com/package/@jekrch/dmdoc) | The `dmdoc` command alone: one Node file with no dependencies, for `npx`. |
-| [Claude Code plugin](#write-your-first-one) | The writing skill: a model drafts the layers, `dmdoc` checks them. |
 | [GitHub Action](#check-documents-in-ci) | Lint, stale code snippets and layer drift on every pull request. |
 | [MCP server](#read-documents-from-any-agent) | `dmdoc mcp`: outline, find and open sections from any agent. |
 
@@ -112,18 +135,10 @@ and whoever writes the next client each have a block under it:
 >
 > </details>
 
-## Write your first one
+## Work from the command line
 
-Install the writing skill in Claude Code:
-
-```sh
-claude plugin marketplace add jekrch/dimensional-docs
-claude plugin install dimensional-docs@dimensional-docs
-```
-
-Ask for a document in plain words ("Write a design doc for our webhook
-retries as a dimensional doc, from these notes"), then check it and read
-the short version alone (Node 20 or later):
+Without Claude, or to check a document someone else wrote, lint it and
+read the short version alone (Node 20 or later):
 
 ```sh
 npx @jekrch/dmdoc lint docs/retries.md
