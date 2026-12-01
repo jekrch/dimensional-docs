@@ -45,34 +45,70 @@ Both npm packages are published from CI with
 
 ## What it looks like
 
-Here is one section, as GitHub shows it. Open the blocks under it:
+Here is one section of a calendar's design doc, as GitHub shows it. The
+first paragraph is all most readers need. The engineer, the support lead
+and whoever writes the next client each have a block under it:
 
-> **Failed deliveries retry for up to a day**
+> **Repeating events keep their local time when clocks change**
 >
-> A delivery that fails is retried after 30 seconds, then after twice as long
-> each time, until the gap reaches six hours. After 24 hours it stops and
-> marks the event failed.
+> A meeting set for 9:00 every Monday stays at 9:00 in the organizer's time
+> zone, through daylight saving and back. Attendees in other zones may see
+> it move by an hour for a few weeks a year, while their clocks and the
+> organizer's change on different dates.
 >
 > <details>
-> <summary>Explanation</summary>
+> <summary>How it works</summary>
 >
-> Doubling the gap retries quickly after a brief blip and backs off through a
-> long outage, so a receiver that comes back isn't flooded the moment it
-> recovers. The six-hour cap keeps the gap from outgrowing the day. Each gap
-> also gets up to 10% random jitter, so receivers that failed together aren't
-> all retried in the same second.
+> An event stores its start as a wall-clock time and a time zone name, 9:00
+> in America/Chicago, along with its repeat rule. Occurrences are worked out
+> when someone opens the calendar, each one in the organizer's zone first and
+> then in the viewer's.
+>
+> Storing each occurrence in UTC would be simpler, and wrong. 9:00 in Chicago
+> is 15:00 UTC in winter and 14:00 in summer, so a fixed UTC time drifts an
+> hour twice a year. Governments also change their rules, sometimes with only
+> days of notice. Occurrences worked out ahead of time keep the old rules;
+> ones worked out when viewed follow the new time zone database as soon as it
+> ships.
+>
+> The move attendees see comes from the calendar itself: the US changes its
+> clocks on the second Sunday of March and Europe on the last, so for two or
+> three weeks the Chicago meeting is at 14:00 in London instead of 15:00.
 >
 > </details>
 >
 > <details>
-> <summary>Reference</summary>
+> <summary>Edge cases</summary>
 >
-> | Setting | Value |
-> |---|---|
-> | First retry | 30 seconds after the failure |
-> | Growth | each gap twice the last, ±10% jitter |
-> | Longest gap | 6 hours |
-> | Gives up | 24 hours after the first attempt, 12 retries in all |
+> - **A time that doesn't exist.** When clocks spring forward, 2:30 is
+>   skipped. An event at 2:30 happens at 3:30 that day and is back at 2:30
+>   the next week.
+> - **A time that happens twice.** When clocks fall back, 1:30 comes round
+>   twice. The event takes the first.
+> - **The 31st of every month** happens seven times a year. Months without a
+>   31st are skipped, not moved to the 30th. For the last day of every month,
+>   the rule has to say so.
+> - **The organizer moves.** Their events stay in the zone they were made
+>   in, at the same local time, until someone edits them.
+>
+> </details>
+>
+> <details>
+> <summary>Spec</summary>
+>
+> | Field | Example | Notes |
+> |---|---|---|
+> | `start` | `2026-03-02T09:00` | wall-clock time, no offset |
+> | `zone` | `America/Chicago` | IANA name, never a fixed offset like `-06:00` |
+> | `rrule` | `FREQ=WEEKLY;BYDAY=MO` | RFC 5545 recurrence rule; last day of the month is `BYMONTHDAY=-1` |
+> | `exdates` | `2026-05-25T09:00` | cancelled occurrences, also in wall-clock time |
+>
+> A start time that doesn't exist takes the UTC offset from before the gap,
+> and one that happens twice means the first, as RFC 5545 §3.3.5 reads a
+> single date-time. RFC 5545 §3.3.10 drops recurring occurrences that fall in
+> a gap; this calendar moves them instead, and drops only invalid dates such
+> as February 30. Expansions are cached until the server's tzdata release
+> changes.
 >
 > </details>
 
