@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 // src/cli/main.ts
-import { existsSync as existsSync4, readFileSync as readFileSync4, writeFileSync } from "fs";
-import { basename as basename2, dirname as dirname4, join as join4, relative as relative4, resolve as resolve5 } from "path";
+import { existsSync as existsSync5, readFileSync as readFileSync5, writeFileSync as writeFileSync2 } from "fs";
+import { basename as basename3, dirname as dirname5, join as join5, relative as relative5, resolve as resolve6 } from "path";
 import { parseArgs } from "util";
 
 // src/node/files.ts
@@ -3498,11 +3498,70 @@ function serveMcp(opts, err) {
   return new Promise((done) => rl.on("close", () => done(0)));
 }
 
+// src/node/starter.ts
+import { existsSync as existsSync4, mkdirSync as mkdirSync2, readdirSync as readdirSync2, readFileSync as readFileSync4, statSync as statSync2, writeFileSync } from "fs";
+import { basename as basename2, dirname as dirname4, join as join4, relative as relative4, resolve as resolve5 } from "path";
+import { fileURLToPath as fileURLToPath2 } from "url";
+var FILLED = ["package.json", "index.html", "README.md", "src/main.tsx", "docs/collection.json", "docs/welcome.md"];
+function readStarter(dir) {
+  const files = {};
+  const walk = (d) => {
+    for (const f of readdirSync2(d).sort()) {
+      const p = join4(d, f);
+      if (statSync2(p).isDirectory()) walk(p);
+      else files[relative4(dir, p).split("\\").join("/")] = readFileSync4(p, "utf8");
+    }
+  };
+  walk(dir);
+  return files;
+}
+function starterFiles() {
+  if (true) return JSON.parse('{".github/workflows/docs.yml":"# Checks the pages on every pull request: lint, quoted code that no longer\\n# matches the repo, and layers that changed out of step.\\nname: Docs\\n\\non: pull_request\\n\\njobs:\\n  check:\\n    runs-on: ubuntu-latest\\n    steps:\\n      - uses: actions/checkout@v4\\n        with:\\n          fetch-depth: 0 # drift compares with the base commit\\n      - uses: jekrch/dimensional-docs@main\\n        with:\\n          files: docs\\n",".github/workflows/pages.yml":"# Builds the site and publishes it to GitHub Pages on every push to main.\\n# Turn Pages on first: Settings \u2192 Pages \u2192 Source: GitHub Actions.\\nname: Pages\\n\\non:\\n  push:\\n    branches: [main]\\n  workflow_dispatch:\\n\\npermissions:\\n  contents: read\\n  pages: write\\n  id-token: write\\n\\nconcurrency:\\n  group: pages\\n  cancel-in-progress: true\\n\\njobs:\\n  build:\\n    runs-on: ubuntu-latest\\n    steps:\\n      - uses: actions/checkout@v4\\n      - uses: actions/setup-node@v4\\n        with:\\n          node-version: 22\\n      - run: npm install\\n      - run: npm run build\\n        env:\\n          BASE: /${{ github.event.repository.name }}/\\n      - uses: actions/upload-pages-artifact@v3\\n        with:\\n          path: dist\\n\\n  deploy:\\n    needs: build\\n    runs-on: ubuntu-latest\\n    environment:\\n      name: github-pages\\n      url: ${{ steps.deployment.outputs.page_url }}\\n    steps:\\n      - id: deployment\\n        uses: actions/deploy-pages@v4\\n","README.md":"# {{title}}\\n\\nDocumentation as [dimensional docs](https://github.com/jekrch/dimensional-docs):\\nevery section reads short first and opens deeper on request.\\n\\n```sh\\nnpm install\\nnpm run dev      # the site, reloading as you edit docs/\\nnpm run check    # lint every page\\nnpm run build    # the static site, in dist/\\n```\\n\\nThe pages are in `docs/`, listed in `docs/collection.json`. The site\\nexplains how to add one; open it with `npm run dev`.\\n\\nPublishing: `.github/workflows/pages.yml` deploys to GitHub Pages on each\\npush to main (turn on Settings \u2192 Pages \u2192 Source: GitHub Actions), and\\n`.github/workflows/docs.yml` checks the pages on each pull request.\\n","_gitignore":"node_modules\\ndist\\n*.log\\n.DS_Store\\n","docs/collection.json":"{\\n  \\"title\\": \\"{{title}}\\",\\n  \\"glossary\\": \\"Glossary\\",\\n  \\"pages\\": [\\n    { \\"file\\": \\"welcome.md\\", \\"label\\": \\"Welcome\\" },\\n    { \\"file\\": \\"writing.md\\", \\"label\\": \\"Add a page\\", \\"buildsOn\\": [\\"welcome\\"] }\\n  ]\\n}\\n","docs/welcome.md":"---\\ndimensional: 0.5\\nlayers: explain\\n---\\n\\n# {{title}}\\n\\nGuide \xB7 Layers: overview \xB7 explanation \xB7 reference\\n\\nThis site is a starter: two pages, the reader that shows them, and the checks that keep them honest. Read each section\'s first paragraph, then open the ones you want with the switch by its heading, or press `D`.\\n\\n## Every section is short first and deep on request\\n\\nEach section opens with a paragraph that makes its point. The rest folds underneath it in named layers, so a reader who stops at the first paragraphs still has the whole document in brief.\\n\\n::: explanation\\nThe layers here are the `explain` model: an overview, then an explanation of why and how, then reference detail. Another model may suit your pages better: `procedure` for runbooks (steps, with reasons, troubleshooting) or `decision` for proposals (the decision, the case, the evidence). Front matter names the model, and the line under the title lists its layers.\\n\\nEach layer means the same thing in every section, so a reader who wants the reasons opens Explanation wherever they are. And each one stands alone: an opened section relies only on the first paragraphs before it.\\n:::\\n\\n::: reference\\n| Key | Does |\\n|---|---|\\n| `D` / `Shift+D` | every section one layer deeper / shallower |\\n| `/` | find in the page, deeper layers included |\\n| `G` | the contents |\\n:::\\n\\n## The pages are Markdown files in docs\\n\\nEach page is a file in `docs/`, and `docs/collection.json` lists them in order. Edit one while `npm run dev` is running and the page reloads.\\n\\n::: explanation\\nThis page is in the authoring form: each `:::` block is a layer. GitHub doesn\'t fold that form, so before you push a page people will read on GitHub, run `npx dmdoc format docs/welcome.md --write`. It turns each block into a `<details>` block, which GitHub folds and the reader reads the same way.\\n:::\\n\\n::: reference\\n```text\\ndocs/\\n  collection.json   the pages, their order, and what each builds on\\n  welcome.md        this page\\n  writing.md        how to add one\\nsrc/main.tsx        the reader: theme, routes, which features are on\\nvite.config.ts      the plugin that reads docs/ at build time\\n```\\n:::\\n\\n## Checks run before anything ships\\n\\n`npm run check` lints every page: structure, headings that state a point, and first paragraphs within their word budget. The included GitHub workflow runs the same checks on every pull request, and flags layers that fell out of step.\\n\\n::: explanation\\nLint catches what a script can: blocks that don\'t close, layers out of order, a first paragraph over 80 words, a heading over ten. The workflow in `.github/workflows/docs.yml` adds two checks that need history. Code quoted with `::: code path#symbol` must still match the file it came from, and a section where a deeper layer changed a number its first paragraph didn\'t follow gets a warning on the pull request.\\n\\nWhether each layer reads well is still a person\'s call. Read the short version through (`npm run short`) after any big change.\\n:::\\n","docs/writing.md":"---\\ndimensional: 0.5\\nlayers: procedure\\n---\\n\\n# Add a page\\n\\nGuide \xB7 Layers: steps \xB7 with reasons \xB7 troubleshooting\\n\\nThree steps: write the file, list it in the manifest, check it. An agent can do the first one for you.\\n\\n## Write the page, or have an agent write it\\n\\nCreate a Markdown file in `docs/` with front matter naming a layer model, a title, the legend line under it, and sections that each open with a short paragraph. Or ask an agent with the writing skill to write or convert it.\\n\\n::: with reasons\\nWriting the layers by hand works, but it\'s the part models do well and people tire of: keeping every section\'s first paragraph short and every deeper layer to what its name promises. The skill writes the whole short version first, then each section\'s other layers, then lints until it\'s clean, so you check its work rather than doing it.\\n\\n```sh\\nclaude plugin marketplace add jekrch/dimensional-docs\\nclaude plugin install dimensional-docs@dimensional-docs\\n```\\n\\nThen ask: \\"Write a dimensional doc in docs/ about how our deploys work, from these notes.\\"\\n:::\\n\\n::: troubleshooting\\nTo see a draft folded before it\'s in the site, paste it into the [playground](https://jekrch.github.io/dimensional-docs/playground.html), which shows lint beside it.\\n:::\\n\\n## List it in the manifest\\n\\nAdd the file to `pages` in `docs/collection.json`, where it should sit in the reading order. Name the pages it relies on in `buildsOn`.\\n\\n::: with reasons\\nThe manifest gives the reader its order, its contents rail and its pager. `buildsOn` tells readers what to read first, and lets a term defined on an earlier page be explained there rather than again.\\n:::\\n\\n::: troubleshooting\\nA page that isn\'t listed doesn\'t appear: the plugin builds only what the manifest names. To group pages under a heading, wrap them as `{ \\"group\\": \\"Guides\\", \\"dir\\": \\"guides\\", \\"pages\\": [...] }`.\\n:::\\n\\n## Check it, then read it closed\\n\\nRun `npm run check`, fix what it reports, then read the page with every section at its first layer. If the first paragraphs don\'t read as one piece, fix those before anything else.\\n\\n::: with reasons\\nThe first layers are the document most readers get, and the outline is how they find their way, so both have to stand alone. Lint can count words and check structure; only reading it tells you whether it flows.\\n:::\\n\\n::: troubleshooting\\nA word-budget warning usually means a section is doing two jobs: split it in two rather than trimming it to fit. A `legend` error means the line under the title must list the model\'s layers, as in `Guide \xB7 Layers: steps \xB7 with reasons \xB7 troubleshooting`.\\n:::\\n","index.html":"<!doctype html>\\n<html lang=\\"en\\">\\n  <head>\\n    <meta charset=\\"utf-8\\" />\\n    <meta name=\\"viewport\\" content=\\"width=device-width, initial-scale=1, viewport-fit=cover\\" />\\n    <title>{{title}}</title>\\n    <meta name=\\"description\\" content=\\"{{title}}: documentation that reads short and opens deep.\\" />\\n  </head>\\n  <body>\\n    <div id=\\"app\\"></div>\\n    <script type=\\"module\\" src=\\"/src/main.tsx\\"></script>\\n  </body>\\n</html>\\n","package.json":"{\\n  \\"name\\": \\"{{name}}\\",\\n  \\"private\\": true,\\n  \\"version\\": \\"0.0.0\\",\\n  \\"type\\": \\"module\\",\\n  \\"scripts\\": {\\n    \\"dev\\": \\"vite\\",\\n    \\"build\\": \\"vite build\\",\\n    \\"preview\\": \\"vite preview\\",\\n    \\"check\\": \\"dmdoc lint docs/collection.json --root .\\",\\n    \\"short\\": \\"dmdoc versions docs/welcome.md --short\\"\\n  },\\n  \\"dependencies\\": {\\n    \\"@jekrch/dimensional-docs\\": \\"{{range}}\\",\\n    \\"react\\": \\"^19.0.0\\",\\n    \\"react-dom\\": \\"^19.0.0\\"\\n  },\\n  \\"devDependencies\\": {\\n    \\"@jekrch/dmdoc\\": \\"{{range}}\\",\\n    \\"@types/node\\": \\"^22.0.0\\",\\n    \\"@types/react\\": \\"^19.0.0\\",\\n    \\"@types/react-dom\\": \\"^19.0.0\\",\\n    \\"@vitejs/plugin-react\\": \\"^6.0.0\\",\\n    \\"typescript\\": \\"^5.6.0\\",\\n    \\"vite\\": \\"^8.0.0\\"\\n  }\\n}\\n","src/main.tsx":"/// <reference types=\\"@jekrch/dimensional-docs/client\\" />\\nimport { StrictMode, useMemo, useState } from \\"react\\";\\nimport { createRoot } from \\"react-dom/client\\";\\nimport { COBALT, DimDoc, hashRoute, localStore, markdownCollection, type ColorMode } from \\"@jekrch/dimensional-docs\\";\\nimport \\"@jekrch/dimensional-docs/styles.css\\";\\nimport \\"./site.css\\";\\n// Every page in the manifest, parsed at build time by the Vite plugin.\\nimport docs from \\"../docs/collection.json?dimensional\\";\\n\\nfunction App() {\\n  const route = useMemo(() => hashRoute(), []);\\n  const storage = useMemo(() => localStore(\\"{{name}}\\"), []);\\n  const collection = useMemo(() => markdownCollection(docs), []);\\n  const [mode, setMode] = useState<ColorMode>(\\"auto\\");\\n  return (\\n    <DimDoc\\n      {...collection}\\n      route={route}\\n      storage={storage}\\n      theme={COBALT}\\n      colorMode={mode}\\n      onColorModeChange={setMode}\\n      colorModeSwitch\\n      // Every layer in the page\'s HTML, folded, so find-in-page reaches it.\\n      allLayers\\n      exportMarkdown\\n    />\\n  );\\n}\\n\\ncreateRoot(document.getElementById(\\"app\\")!).render(\\n  <StrictMode>\\n    <App />\\n  </StrictMode>,\\n);\\n","src/site.css":"/* The reader draws the pages; this only sets the page behind them.\\n   Swap COBALT in main.tsx for TEAL or EMBER, or see the Themes reference\\n   for your own tokens. */\\nhtml,\\nbody {\\n  margin: 0;\\n  background: #ffffff;\\n}\\n@media (prefers-color-scheme: dark) {\\n  html,\\n  body {\\n    background: #0e1014;\\n  }\\n}\\n","tsconfig.json":"{\\n  \\"compilerOptions\\": {\\n    \\"target\\": \\"ES2022\\",\\n    \\"lib\\": [\\"ES2022\\", \\"DOM\\", \\"DOM.Iterable\\"],\\n    \\"module\\": \\"ESNext\\",\\n    \\"moduleResolution\\": \\"Bundler\\",\\n    \\"jsx\\": \\"react-jsx\\",\\n    \\"strict\\": true,\\n    \\"noEmit\\": true,\\n    \\"isolatedModules\\": true,\\n    \\"skipLibCheck\\": true,\\n    \\"types\\": [\\"vite/client\\", \\"node\\"]\\n  },\\n  \\"include\\": [\\"src\\", \\"vite.config.ts\\"]\\n}\\n","vite.config.ts":"import react from \\"@vitejs/plugin-react\\";\\nimport { dimensional } from \\"@jekrch/dimensional-docs/vite\\";\\nimport { defineConfig } from \\"vite\\";\\n\\n// `dimensional()` reads docs/*.md and docs/collection.json at build time,\\n// so the browser gets parsed pages, not a Markdown parser. BASE is set by\\n// the Pages workflow to the repo\'s path (/<repo>/).\\nexport default defineConfig({\\n  base: process.env.BASE ?? \\"/\\",\\n  plugins: [react(), dimensional()],\\n});\\n"}');
+  return readStarter(resolve5(dirname4(fileURLToPath2(import.meta.url)), "../../starter"));
+}
+function packageName(folder) {
+  const n = basename2(resolve5(folder)).toLowerCase().replace(/[^a-z0-9._~-]+/g, "-").replace(/^[._-]+|-+$/g, "");
+  return n || "docs";
+}
+function titleOf(folder) {
+  const words = basename2(resolve5(folder)).replace(/[-_.]+/g, " ").trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : "Docs";
+}
+function rangeFor(version) {
+  const m = /^(\d+)\.(\d+)\.\d+$/.exec(version);
+  return m ? `^${m[1]}.${m[2]}.0` : "latest";
+}
+function isEmpty(dir) {
+  return !existsSync4(dir) || readdirSync2(dir).filter((f) => f !== ".git").length === 0;
+}
+function createSite(target, opts) {
+  const dir = resolve5(target);
+  if (!isEmpty(dir)) throw new Error(`new: ${basename2(dir)} isn't empty. Pick a new folder.`);
+  const values = { name: opts.name ?? packageName(dir), title: opts.title ?? titleOf(dir), range: opts.range };
+  for (const [path, text] of Object.entries(opts.files ?? starterFiles())) {
+    const out = join4(dir, path === "_gitignore" ? ".gitignore" : path);
+    const fill = (k) => path.endsWith(".json") ? JSON.stringify(values[k]).slice(1, -1) : values[k];
+    mkdirSync2(dirname4(out), { recursive: true });
+    writeFileSync(out, FILLED.includes(path) ? text.replace(/\{\{(name|title|range)\}\}/g, (_, k) => fill(k)) : text);
+  }
+  return { dir, name: values.name, title: values.title };
+}
+function manager(agent = process.env.npm_config_user_agent ?? "") {
+  for (const m of ["pnpm", "yarn", "bun"]) if (agent.startsWith(m)) return m;
+  return "npm";
+}
+
 // src/cli/main.ts
-var VERSION = true ? "0.3.0" : "dev";
+var VERSION = true ? "0.3.1" : "dev";
 var USAGE = `dmdoc: tools for dimensional documents
 
 Usage:
+  dmdoc new [<folder>] [--title <title>]
+      Start a docs site in a new folder (default: docs): Markdown pages in
+      docs/ shown in the dimensional-docs reader, a lint script, and
+      workflows for GitHub Pages and for checking pages on pull requests.
+      The title defaults to the folder's name.
+
   dmdoc lint <file>... [--root <dir>] [--json | --format github] [--errors-only]
       Check structure and the writing rules a script can check.
       Exits 1 on any error. --root checks code bindings against a repo.
@@ -3594,6 +3653,8 @@ function run(argv, io = defaultIo) {
   }
   try {
     switch (command) {
+      case "new":
+        return newSite(rest, io);
       case "lint":
         return lint(rest, io);
       case "init":
@@ -3629,8 +3690,8 @@ ${USAGE}`);
   }
 }
 function read(path) {
-  if (!existsSync4(path)) throw new Error(`No such file: ${path}`);
-  return readFileSync4(path, "utf8");
+  if (!existsSync5(path)) throw new Error(`No such file: ${path}`);
+  return readFileSync5(path, "utf8");
 }
 function styleOf(v) {
   if (v === void 0 || v === "text") return "text";
@@ -3661,15 +3722,15 @@ function lint(args, io) {
   let warnings = 0;
   const all = {};
   for (const file of positionals) {
-    const path = resolve5(io.cwd, file);
+    const path = resolve6(io.cwd, file);
     const withRoot = values.root !== void 0;
     const opts = withRoot ? { read: fileReader(repoRoot(file, values.root, io.cwd)) } : {};
     const byFile = {};
     if (/\.json$/i.test(file)) {
-      const base = dirname4(path);
-      const docs = (f) => existsSync4(resolve5(base, f)) ? readFileSync4(resolve5(base, f), "utf8") : null;
+      const base = dirname5(path);
+      const docs = (f) => existsSync5(resolve6(base, f)) ? readFileSync5(resolve6(base, f), "utf8") : null;
       for (const { file: f, ...d } of lintCollection(read(path), docs, opts)) {
-        const name = f ? relative4(io.cwd, resolve5(base, f)) : file;
+        const name = f ? relative5(io.cwd, resolve6(base, f)) : file;
         (byFile[name] ??= []).push(d);
       }
       byFile[file] ??= [];
@@ -3707,24 +3768,43 @@ function format(args, io) {
   if (!file || positionals.length > 1) throw new Error("format: name one file.");
   const blocks = values.blocks;
   if (blocks !== void 0 && blocks !== "quoted" && blocks !== "plain") throw new Error(`format: --blocks takes quoted or plain, not "${blocks}".`);
-  const path = resolve5(io.cwd, file);
+  const path = resolve6(io.cwd, file);
   const root = repoRoot(file, values.root, io.cwd);
   const { text, diagnostics } = formatDimensional(read(path), { read: fileReader(root), blocks });
   printDiagnostics(file, diagnostics, { ...io, out: io.err });
-  const target = values.write ? path : values.out ? resolve5(io.cwd, values.out) : null;
+  const target = values.write ? path : values.out ? resolve6(io.cwd, values.out) : null;
   if (values.check) {
     const checked = target ?? path;
-    const current = existsSync4(checked) ? readFileSync4(checked, "utf8") : null;
+    const current = existsSync5(checked) ? readFileSync5(checked, "utf8") : null;
     if (current !== text) {
-      io.err(`${relative4(io.cwd, checked)} isn't formatted. Run dmdoc format ${file}${values.out ? ` -o ${values.out}` : " --write"}.
+      io.err(`${relative5(io.cwd, checked)} isn't formatted. Run dmdoc format ${file}${values.out ? ` -o ${values.out}` : " --write"}.
 `);
       return 1;
     }
     return 0;
   }
-  if (target) writeFileSync(target, text);
+  if (target) writeFileSync2(target, text);
   else io.out(text);
   return diagnostics.some((d) => d.severity === "error") ? 1 : 0;
+}
+function newSite(args, io) {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { title: { type: "string" } } });
+  if (positionals.length > 1) throw new Error("new: name one folder.");
+  const made = createSite(resolve6(io.cwd, positionals[0] ?? "docs"), { title: values.title, range: rangeFor(VERSION) });
+  const m = manager();
+  const run2 = (s) => m === "npm" ? `npm run ${s}` : `${m} ${s}`;
+  const rel = relative5(io.cwd, made.dir) || ".";
+  const cd = rel.startsWith("..") ? made.dir : rel;
+  io.out(`Made "${made.title}" in ${cd}.
+
+  cd ${cd}
+  ${m} install
+  ${run2("dev")}
+
+The pages are in docs/. ${run2("check")} lints them; the site's own
+"Add a page" explains the rest, including the writing skill for agents.
+`);
+  return 0;
 }
 function init(args, io) {
   const { values, positionals } = parseArgs({
@@ -3736,14 +3816,14 @@ function init(args, io) {
   if (!file || positionals.length > 1) throw new Error("init: name one file.");
   const blocks = values.blocks;
   if (blocks !== void 0 && blocks !== "quoted" && blocks !== "plain") throw new Error(`init: --blocks takes quoted or plain, not "${blocks}".`);
-  const path = resolve5(io.cwd, file);
+  const path = resolve6(io.cwd, file);
   const text = initDimensional(read(path), { layers: values.layers, blocks });
-  const target = values.write ? path : values.out ? resolve5(io.cwd, values.out) : null;
+  const target = values.write ? path : values.out ? resolve6(io.cwd, values.out) : null;
   if (!target) {
     io.out(text);
     return 0;
   }
-  writeFileSync(target, text);
+  writeFileSync2(target, text);
   const shown = values.write ? file : values.out;
   io.err(`${shown}: started. Next: dmdoc lint ${shown}
 `);
@@ -3774,25 +3854,25 @@ function versions(args, io) {
   const [file] = positionals;
   if (!file || positionals.length > 1) throw new Error("versions: name one file.");
   if (values.check && !values.write) throw new Error("versions: --check goes with --write.");
-  const path = resolve5(io.cwd, file);
+  const path = resolve6(io.cwd, file);
   const src = read(path);
   const opts = { facets: values.facets };
   if (values.write) {
-    const stem = join4(dirname4(path), basename2(path).replace(/\.md$/i, ""));
+    const stem = join5(dirname5(path), basename3(path).replace(/\.md$/i, ""));
     let stale = 0;
     for (const [suffix, spec2] of [["short", "short"], ["full", "full"], ["outline", "outline"]]) {
       const target = `${stem}.${suffix}.md`;
       const text2 = cutVersion(src, spec2, opts);
       if (values.check) {
-        if (!existsSync4(target) || readFileSync4(target, "utf8") !== text2) {
-          io.err(`${relative4(io.cwd, target)} is out of date. Run dmdoc versions ${file} --write.
+        if (!existsSync5(target) || readFileSync5(target, "utf8") !== text2) {
+          io.err(`${relative5(io.cwd, target)} is out of date. Run dmdoc versions ${file} --write.
 `);
           stale++;
         }
         continue;
       }
-      writeFileSync(target, text2);
-      io.out(`${relative4(io.cwd, target)}
+      writeFileSync2(target, text2);
+      io.out(`${relative5(io.cwd, target)}
 `);
     }
     return stale ? 1 : 0;
@@ -3813,7 +3893,7 @@ function versions(args, io) {
     spec = { layer: Number.isInteger(n) ? n : layer };
   }
   const text = cutVersion(src, spec, opts);
-  if (values.out) writeFileSync(resolve5(io.cwd, values.out), text);
+  if (values.out) writeFileSync2(resolve6(io.cwd, values.out), text);
   else io.out(text);
   return 0;
 }
@@ -3827,7 +3907,7 @@ function find(args, io) {
   if (!query || !files.length) throw new Error("find: give a query, then at least one file.");
   const limit = values.limit === void 0 ? 10 : Number(values.limit);
   if (!Number.isInteger(limit) || limit < 1) throw new Error("find: --limit takes a whole number from 1.");
-  const docs = files.map((file) => ({ file, src: read(resolve5(io.cwd, file)) }));
+  const docs = files.map((file) => ({ file, src: read(resolve6(io.cwd, file)) }));
   const found = findInDocs(docs, query, { limit });
   if (values.json) io.out(JSON.stringify(found, null, 2) + "\n");
   else if (found.length) io.out(formatFind(found) + "\n");
@@ -3849,7 +3929,7 @@ function refresh(args, io) {
   let stale = false;
   const all = {};
   for (const file of positionals) {
-    const path = resolve5(io.cwd, file);
+    const path = resolve6(io.cwd, file);
     const src = read(path);
     const r = refreshSnippets(src, fileReader(repoRoot(file, values.root, io.cwd)));
     all[file] = { diagnostics: r.diagnostics, bindings: r.bindings };
@@ -3866,7 +3946,7 @@ function refresh(args, io) {
       }
       stale ||= updated.length > 0;
     } else if (r.text !== src) {
-      writeFileSync(path, r.text);
+      writeFileSync2(path, r.text);
       if (!quiet) io.out(`${file}: ${updated.length} snippet${updated.length === 1 ? "" : "s"} updated
 `);
     }
@@ -3903,14 +3983,14 @@ async function html(args, io) {
   if (positionals.length !== 1) throw new Error("html: name one document.");
   if (values.framework && !values.figures) throw new Error("html: --framework goes with --figures.");
   const file = positionals[0];
-  const path = resolve5(io.cwd, file);
+  const path = resolve6(io.cwd, file);
   read(path);
   const r = await buildHtml({
     file: path,
     repo: repoRoot(file, values.root, io.cwd),
-    figures: values.figures && resolve5(io.cwd, values.figures),
-    framework: values.framework && resolve5(io.cwd, values.framework),
-    css: values.css?.map((f) => resolve5(io.cwd, f)),
+    figures: values.figures && resolve6(io.cwd, values.figures),
+    framework: values.framework && resolve6(io.cwd, values.framework),
+    css: values.css?.map((f) => resolve6(io.cwd, f)),
     theme: values.theme,
     artifact: values.artifact,
     log: io.err
@@ -3925,7 +4005,7 @@ async function html(args, io) {
 `);
   }
   if (values.out) {
-    writeFileSync(resolve5(io.cwd, values.out), r.html);
+    writeFileSync2(resolve6(io.cwd, values.out), r.html);
     io.err(`${values.out}: ${(Buffer.byteLength(r.html) / 1024).toFixed(0)} KB${values.figures ? `, ${r.figureIds.length - r.missingFigures.length} live figure${r.figureIds.length - r.missingFigures.length === 1 ? "" : "s"}` : ""}
 `);
   } else {
@@ -3946,7 +4026,7 @@ function drift(args, io) {
   const all = {};
   const changedBy = /* @__PURE__ */ new Map();
   for (const file of positionals) {
-    const path = resolve5(io.cwd, file);
+    const path = resolve6(io.cwd, file);
     const now = read(path);
     const top = gitTop(path);
     if (!changedBy.has(top)) {
@@ -3954,7 +4034,7 @@ function drift(args, io) {
       changedBy.set(top, changedSince(top, since));
     }
     const root = repoRoot(file, values.root, io.cwd);
-    const changed = changedBy.get(top).map((p) => relative4(root, p).split("\\").join("/")).filter((p) => !p.startsWith(".."));
+    const changed = changedBy.get(top).map((p) => relative5(root, p).split("\\").join("/")).filter((p) => !p.startsWith(".."));
     const ds = driftDimensional(showAt(top, since, path), now, { changed, base: since });
     all[file] = ds;
     warnings += ds.length;

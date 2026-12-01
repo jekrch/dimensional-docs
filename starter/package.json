@@ -11,12 +11,12 @@
     "short": "dmdoc versions docs/welcome.md --short"
   },
   "dependencies": {
-    "@jekrch/dimensional-docs": "^0.3.0",
+    "@jekrch/dimensional-docs": "{{range}}",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@jekrch/dmdoc": "^0.3.0",
+    "@jekrch/dmdoc": "{{range}}",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

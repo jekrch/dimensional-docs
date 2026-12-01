@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { readStarter } from "./src/node/starter";
 import { defineConfig } from "tsup";
 
 export default defineConfig([
@@ -89,6 +90,10 @@ export default defineConfig([
     target: "node20",
     sourcemap: true,
     banner: { js: "#!/usr/bin/env node" },
-    define: { __DMDOC_VERSION__: JSON.stringify(createRequire(import.meta.url)("./package.json").version) },
+    define: {
+      __DMDOC_VERSION__: JSON.stringify(createRequire(import.meta.url)("./package.json").version),
+      // `dmdoc new`'s starter site, so the command needs no files beside it.
+      __DMDOC_STARTER__: JSON.stringify(JSON.stringify(readStarter("starter"))),
+    },
   },
 ]);

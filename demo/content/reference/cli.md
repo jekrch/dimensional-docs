@@ -15,9 +15,9 @@ Reference · Layers: overview · usage · details
 
 `dmdoc` lints, formats, cuts and searches dimensional documents in either form, and writes one as a web page. It comes with this package, and on its own as [`@jekrch/dmdoc`](https://github.com/jekrch/dimensional-docs/tree/main/packages/dmdoc): one Node file with no dependencies, so `npx @jekrch/dmdoc lint doc.md` runs it anywhere without pulling in React or Vite. The same tools are functions for build scripts.
 
-## Nine commands cover the toolchain
+## Ten commands cover the toolchain
 
-`init` starts a document from plain Markdown, `lint` checks a document or a collection, `format` writes the published form, `versions` cuts a document at one layer or to its outline, `find` says which sections mention something, `refresh` re-quotes code from the repo, and `drift` flags layers that changed out of step. Each exits 1 when something is off, so they can all run in CI. `html` writes a document as one web page, and `mcp` serves documents to any agent.
+`new` starts a docs site, `init` converts plain Markdown, `lint` checks a document or a collection, `format` writes the published form, `versions` cuts one layer or the outline, `find` says which sections mention something, `refresh` re-quotes code from the repo, and `drift` flags layers that changed out of step. The checks exit 1 when something is off, so they can run in CI. `html` writes a document as one web page, and `mcp` serves documents to any agent.
 
 <details>
 <summary>Usage</summary>
@@ -25,6 +25,7 @@ Reference · Layers: overview · usage · details
 > <br>
 >
 > ```sh
+> dmdoc new my-docs                   # a docs site: pages in docs/, lint, GitHub Pages
 > dmdoc init notes.md --write          # front matter, title and legend for a plain file
 > dmdoc lint docs/*.md --root .        # structure + writing rules; exits 1 on errors
 > dmdoc lint docs/collection.json      # a manifest, its documents, and what spans them
@@ -44,6 +45,27 @@ Reference · Layers: overview · usage · details
 > ```
 >
 > Without installing anything, put `npx @jekrch/dmdoc` in place of `dmdoc`.
+>
+> <br>
+
+</details>
+
+## new starts a docs site
+
+`new` makes a site in a new folder: a Vite app that shows the Markdown pages in its `docs/` in the reader, two starter pages that explain how to add more, a `check` script that lints them, and workflows that publish the site to GitHub Pages and lint pages on pull requests.
+
+<details>
+<summary>Usage</summary>
+
+> <br>
+>
+> ```sh
+> npx @jekrch/dmdoc new my-docs                      # title "My docs", from the folder
+> npx @jekrch/dmdoc new handbook --title "Team handbook"
+> cd my-docs && npm install && npm run dev
+> ```
+>
+> The folder defaults to `docs` and must be new or empty. The site depends on the minor version of `@jekrch/dimensional-docs` and `@jekrch/dmdoc` that made it (`^0.3.0` from dmdoc 0.3.x), and the next steps it prints use the package manager that ran it (npm, pnpm, yarn or bun).
 >
 > <br>
 

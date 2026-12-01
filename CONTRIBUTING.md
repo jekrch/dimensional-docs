@@ -36,8 +36,8 @@ Outside `src/`: `demo/` is the Pages site (its documents are in
 `demo/content/`, with the user-facing reference in `demo/content/reference/`,
 and `demo/playground.html` is the playground, a second entry with the parser
 and lint in its bundle), `packages/dmdoc/` is the standalone CLI package,
-`packages/create-dimensional-docs/` is `npm create dimensional-docs` (its
-`template/` is the starter site), `action.yml` and `action/check.mjs` are the
+`starter/` is the site `dmdoc new` writes (the build puts it into the CLI
+bundle; `_gitignore` becomes `.gitignore`), `action.yml` and `action/check.mjs` are the
 GitHub Action, which runs the CLI bundle committed in
 `skill/dimensional-docs/`, `skill/` holds the agent skills and `e2e/` the
 browser tests.
@@ -142,9 +142,8 @@ manifests' shape instead.
 
 `@jekrch/dimensional-docs` and `@jekrch/dmdoc` are released together, at
 the same version. Set `version` in `package.json` and
-`packages/dmdoc/package.json` (and the starter's dependency range in
-`packages/create-dimensional-docs/template/package.json` when the minor
-changes), commit, wait for CI to pass on `main` (and run the browser tests
+`packages/dmdoc/package.json` (the site `dmdoc new` writes takes its
+dependency range from dmdoc's version), commit, wait for CI to pass on `main` (and run the browser tests
 if the release changes what readers see), then tag and push:
 
 ```sh

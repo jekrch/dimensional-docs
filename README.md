@@ -96,7 +96,8 @@ npx @jekrch/dmdoc versions docs/retries.md
 
 To start from a Markdown file you already have, `npx @jekrch/dmdoc init
 README.md --write` adds the front matter and legend, and lint says what to
-write next.
+write next. To start a whole docs site, `npx @jekrch/dmdoc new my-docs`
+makes one: pages in `docs/`, the reader, lint, and a GitHub Pages workflow.
 
 The file folds on GitHub as it is. To read it in the reader, or send it to
 someone, write it as one web page that needs nothing else, with its figures

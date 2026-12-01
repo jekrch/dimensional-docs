@@ -3,6 +3,7 @@
 The `dmdoc` command for [dimensional documents](https://github.com/jekrch/dimensional-docs): Markdown where every section has a short first layer and deeper layers folded under it. This package is the command alone, one Node file with no dependencies (and the page runtime `dmdoc html` writes into a page). The React reader and Vite plugin are in [`@jekrch/dimensional-docs`](https://github.com/jekrch/dimensional-docs), which carries the same command.
 
 ```sh
+npx @jekrch/dmdoc new my-docs                   # a docs site: pages in docs/, lint, GitHub Pages
 npx @jekrch/dmdoc init notes.md --write          # front matter, title and legend for a plain file
 npx @jekrch/dmdoc lint docs/*.md --root .        # structure + writing rules; exits 1 on errors
 npx @jekrch/dmdoc format doc.src.md -o doc.md    # authoring form → published form

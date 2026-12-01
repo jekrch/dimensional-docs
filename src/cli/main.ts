@@ -14,6 +14,7 @@ import { changedSince, checkRef, gitTop, showAt } from "../node/git";
 import { buildHtml } from "../node/html";
 import { serveMcp } from "../node/mcp";
 import { initDimensional } from "../tools/init";
+import { createSite, manager, rangeFor } from "../node/starter";
 
 declare const __DMDOC_VERSION__: string | undefined;
 /** The package's version, put in by the build; "dev" when run from source. */
@@ -22,6 +23,12 @@ const VERSION = typeof __DMDOC_VERSION__ === "string" ? __DMDOC_VERSION__ : "dev
 const USAGE = `dmdoc: tools for dimensional documents
 
 Usage:
+  dmdoc new [<folder>] [--title <title>]
+      Start a docs site in a new folder (default: docs): Markdown pages in
+      docs/ shown in the dimensional-docs reader, a lint script, and
+      workflows for GitHub Pages and for checking pages on pull requests.
+      The title defaults to the folder's name.
+
   dmdoc lint <file>... [--root <dir>] [--json | --format github] [--errors-only]
       Check structure and the writing rules a script can check.
       Exits 1 on any error. --root checks code bindings against a repo.
@@ -121,6 +128,8 @@ export function run(argv: string[], io: Io = defaultIo): number | Promise<number
   }
   try {
     switch (command) {
+      case "new":
+        return newSite(rest, io);
       case "lint":
         return lint(rest, io);
       case "init":
@@ -254,6 +263,27 @@ function format(args: string[], io: Io): number {
   if (target) writeFileSync(target, text);
   else io.out(text);
   return diagnostics.some((d) => d.severity === "error") ? 1 : 0;
+}
+
+function newSite(args: string[], io: Io): number {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { title: { type: "string" } } });
+  if (positionals.length > 1) throw new Error("new: name one folder.");
+  const made = createSite(resolve(io.cwd, positionals[0] ?? "docs"), { title: values.title, range: rangeFor(VERSION) });
+  const m = manager();
+  const run = (s: string) => (m === "npm" ? `npm run ${s}` : `${m} ${s}`);
+  // Relative when it's under here; a folder elsewhere reads better as itself.
+  const rel = relative(io.cwd, made.dir) || ".";
+  const cd = rel.startsWith("..") ? made.dir : rel;
+  io.out(`Made "${made.title}" in ${cd}.
+
+  cd ${cd}
+  ${m} install
+  ${run("dev")}
+
+The pages are in docs/. ${run("check")} lints them; the site's own
+"Add a page" explains the rest, including the writing skill for agents.
+`);
+  return 0;
 }
 
 function init(args: string[], io: Io): number {
