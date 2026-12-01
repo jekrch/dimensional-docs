@@ -12,7 +12,16 @@ export interface ThemeValue {
   masthead?: Record<string, string>;
 }
 
-export const ThemeContext = createContext<ThemeValue>({ root: {} });
+/** Outside any document. */
+const NO_DOCUMENT: ThemeValue = { root: {} };
+
+export const ThemeContext = createContext<ThemeValue>(NO_DOCUMENT);
+
+/** The theme of the document this one is rendered inside (a figure's embedded reader), or null at the top. */
+export function useOuterTheme(): ThemeValue | null {
+  const t = useContext(ThemeContext);
+  return t === NO_DOCUMENT ? null : t;
+}
 
 /**
  * The document's theme as attributes for a `.dd-root` of the host's own

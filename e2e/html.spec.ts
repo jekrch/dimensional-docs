@@ -80,7 +80,7 @@ test("light or dark follows the page showing it, as an artifact's viewer sets it
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto(url);
   const root = page.locator("#dd-page > .dd-root");
-  await expect(root).toHaveAttribute("data-dd-theme", "ember");
+  await expect(root).toHaveAttribute("data-dd-theme", "cobalt-dark");
   await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
-  await expect(root).toHaveAttribute("data-dd-theme", "ember-light");
+  await expect(root).toHaveAttribute("data-dd-theme", "cobalt");
 });

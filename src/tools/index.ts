@@ -9,6 +9,8 @@ export type { LintOptions } from "./lint";
 export { formatDimensional } from "./format";
 export type { FormatOptions, FormatResult } from "./format";
 export { cutVersion } from "./versions";
+export { initDimensional, isDimensional } from "./init";
+export type { InitOptions } from "./init";
 export { findInDocs, formatFind, hitPlace } from "./find";
 export type { FindHit, FindOptions, FindSection } from "./find";
 export type { VersionOptions, VersionSpec } from "./versions";

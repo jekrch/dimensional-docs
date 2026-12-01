@@ -227,14 +227,14 @@ As a page it owns the window, as this site does. As an overlay it slides over a 
 
 ## Themes set the look and leave the motion alone
 
-Everything the document draws with is a `--dd-*` token: colours, type, radii, shadows, spacing and timing. Three theme families ship, ember, teal and cobalt, each with a light and a dark version, and a theme can follow the reader's system setting. A custom theme extends a built-in one with its own tokens. The styles sit in a cascade layer so host rules win, the host loads the fonts, and theme changes can animate.
+Everything the document draws with is a `--dd-*` token: colours, type, radii, shadows, spacing and timing. Five theme families ship, each light and dark, plus three editor palettes, and a theme can follow the reader's system setting. A custom theme extends a built-in one with its own tokens. The styles sit in a cascade layer so host rules win, the host loads the fonts, and theme changes can animate.
 
 <details>
 <summary>Explanation</summary>
 
 > <br>
 >
-> Tokens cover what a theme may change. What moves, in what order, and what stays still during a layer change are fixed, so a theme can't break the motion. Every text colour in ember-light, teal, teal-dark, cobalt and cobalt-dark holds at least 4.5:1 contrast against its surface; ember's faint text and quiet accent fall a little short.
+> Tokens cover what a theme may change. What moves, in what order, and what stays still during a layer change are fixed, so a theme can't break the motion. Every text colour in every theme but ember holds at least 4.5:1 contrast against its surface, and rfc holds 7:1; ember's faint text, quiet accent and text on its accent fill fall a little short.
 >
 > A theme can be a name, a theme object, or a light and dark pair of either. A theme object is written onto the document as custom properties. A CSS theme under `.dd-root[data-dd-theme="name"]` can go further and restyle a decoration outright. The framework loads no fonts; a theme names them and the host loads them.
 >

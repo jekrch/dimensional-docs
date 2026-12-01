@@ -7,7 +7,6 @@ import {
   memoryRoute,
   memoryStore,
   useDocState,
-  useThemeAttrs,
   type FigureRegistry,
   type RailState,
 } from "../src/index";
@@ -35,7 +34,6 @@ const PAGE = markdownPage(webhooks, { id: "webhooks" });
 const NO_RAIL = (_: RailState) => {};
 
 export function IntroLive() {
-  const theme = useThemeAttrs()["data-dd-theme"];
   const [view, setView] = useDocState<"page" | "file">("intro.live.view", "page");
   // Kept in the outer document, so the reader's choices survive the figure remounting.
   const [depths, setDepths] = useDocState<number[]>("intro.live.depths", SECTIONS.map(() => 0));
@@ -99,7 +97,6 @@ export function IntroLive() {
             route={route}
             storage={storage}
             host={{ mode: "embedded", sidebar: NO_RAIL }}
-            theme={theme}
             search={false}
             initialDepths={initial}
           >

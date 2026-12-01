@@ -166,11 +166,15 @@ export interface DimDocProps {
   storage?: StorageAdapter;
   host?: Host;
   /**
-   * How it looks: a theme's name (`"ember"`, the default, `"ember-light"`,
-   * `"teal"`, `"teal-dark"`, `"cobalt"`, `"cobalt-dark"`, or a host's own CSS theme under
+   * How it looks: a theme's name (`"cobalt"`, `"cobalt-dark"`, `"ember"`,
+   * `"ember-light"`, `"teal"`, `"teal-dark"`, `"rfc"`, `"rfc-dark"`,
+   * `"draft"`, `"draft-dark"`, or a host's own CSS theme under
    * `.dd-root[data-dd-theme="name"]`), a theme object
    * (`{ extends?, scheme?, tokens, masthead? }`), or a `{ light, dark }` pair
-   * of either that follows the reader's colour scheme (`EMBER`, `TEAL`, `COBALT`).
+   * of either that follows the reader's colour scheme (`COBALT`, `EMBER`,
+   * `TEAL`, `RFC`, `DRAFT`, or an editor palette from
+   * `@jekrch/dimensional-docs/themes`). `COBALT` by default, except inside
+   * another document (a figure's embedded reader), which it matches.
    */
   theme?: ThemeChoice;
   /** Terms for every page, by id; a page's own come first. */

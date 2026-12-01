@@ -75,6 +75,22 @@ jobs:
           publish .
           publish packages/dmdoc
 
+      # The starter keeps its own version, so a release publishes it only
+      # when that version is new. Its first publish is by hand (npm can't
+      # trust a workflow for a package it doesn't have yet), so until it's
+      # on npm with this workflow trusted, this step fails without failing
+      # the release.
+      - name: Publish create-dimensional-docs
+        continue-on-error: true
+        run: |
+          cd packages/create-dimensional-docs
+          version=$(node -p "require('./package.json').version")
+          if npm view "create-dimensional-docs@$version" version > /dev/null 2>&1; then
+            echo "create-dimensional-docs@$version is already on npm"
+            exit 0
+          fi
+          npm publish --access public --ignore-scripts
+
   # The GitHub Release for the tag, with notes from the commits since the
   # last one. A job of its own, so only this step can write to the repo, and
   # skipped when the Release exists (a rerun, or one written by hand).

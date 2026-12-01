@@ -65,6 +65,65 @@
   --sw-edge: #e3dfda;
   --sw-shadow: 0 4px 10px rgba(27, 25, 23, 0.08), 0 18px 44px -14px rgba(27, 25, 23, 0.28);
 }
+:root:is([data-look="rfc"], [data-look="rfc-dark"]) {
+  --sw-radius: 0;
+  --sw-font: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --sw-shadow: 0 0 #0000;
+}
+:root[data-look="rfc"] {
+  --sw-bg: #ffffff;
+  --sw-ink: #363636;
+  --sw-on: #ffffff;
+  --sw-fill: #000000;
+  --sw-edge: #000000;
+}
+:root[data-look="rfc-dark"] {
+  --sw-bg: #0b0b0b;
+  --sw-ink: #c2c2c2;
+  --sw-on: #0b0b0b;
+  --sw-fill: #ffffff;
+  --sw-edge: #ffffff;
+  color-scheme: dark;
+}
+:root:is([data-look="draft"], [data-look="draft-dark"]) {
+  --sw-radius: 0;
+  --sw-font: "IBM Plex Sans", system-ui, sans-serif;
+}
+:root[data-look="draft"] {
+  --sw-bg: #ffffff;
+  --sw-ink: #454c70;
+  --sw-on: #ffffff;
+  --sw-fill: #3140b4;
+  --sw-edge: #d9dcef;
+  --sw-shadow: 0 1px 2px rgba(20, 26, 60, 0.06), 0 6px 16px -4px rgba(20, 26, 60, 0.14);
+}
+:root[data-look="draft-dark"] {
+  --sw-bg: #164579;
+  --sw-ink: #bcd0e8;
+  --sw-on: #0f3563;
+  --sw-fill: #9fdcff;
+  --sw-edge: #2b5688;
+  --sw-shadow: 0 1px 2px rgba(2, 12, 28, 0.4), 0 8px 20px -6px rgba(2, 12, 28, 0.6);
+  color-scheme: dark;
+}
+/* The palettes keep cobalt's type; corners as each palette has them. */
+:root:is([data-look="solarized"], [data-look="solarized-dark"], [data-look="catppuccin"], [data-look="catppuccin-dark"], [data-look="nord"], [data-look="nord-dark"]) {
+  --sw-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sw-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 16px -4px rgba(0, 0, 0, 0.14);
+}
+:root:is([data-look="solarized"], [data-look="solarized-dark"]) { --sw-radius: 4px; }
+:root:is([data-look="catppuccin"], [data-look="catppuccin-dark"]) { --sw-radius: 10px; }
+:root:is([data-look="nord"], [data-look="nord-dark"]) { --sw-radius: 6px; }
+:root:is([data-look="solarized-dark"], [data-look="catppuccin-dark"], [data-look="nord-dark"]) {
+  --sw-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 20px -6px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+:root[data-look="solarized"] { --sw-bg: #fdf6e3; --sw-ink: #4e646b; --sw-on: #fdf6e3; --sw-fill: #1d6aa3; --sw-edge: #e2dcc6; }
+:root[data-look="solarized-dark"] { --sw-bg: #073642; --sw-ink: #97a5a5; --sw-on: #002b36; --sw-fill: #4aa3e6; --sw-edge: #0e4050; }
+:root[data-look="catppuccin"] { --sw-bg: #ffffff; --sw-ink: #5c5f77; --sw-on: #ffffff; --sw-fill: #7a2fdb; --sw-edge: #ccd0da; }
+:root[data-look="catppuccin-dark"] { --sw-bg: #313244; --sw-ink: #a6adc8; --sw-on: #1e1e2e; --sw-fill: #cba6f7; --sw-edge: #45475a; }
+:root[data-look="nord"] { --sw-bg: #ffffff; --sw-ink: #434c5e; --sw-on: #eceff4; --sw-fill: #3b6290; --sw-edge: #d8dee9; }
+:root[data-look="nord-dark"] { --sw-bg: #3b4252; --sw-ink: #c2cad8; --sw-on: #2e3440; --sw-fill: #88c0d0; --sw-edge: #4c566a; }
 html, body { margin: 0; background: var(--sw-bg); }
 /* Never floats over the page: it lives in the masthead menu or the
    contents sheet. */
@@ -168,6 +227,7 @@ html, body { margin: 0; background: var(--sw-bg); }
 }
 .look-thumb[data-ready] {
   transition:
+    opacity var(--sw-ms) var(--sw-ease),
     transform var(--sw-ms) var(--sw-ease),
     width var(--sw-ms) var(--sw-ease),
     background-color var(--sw-ms) var(--sw-ease),

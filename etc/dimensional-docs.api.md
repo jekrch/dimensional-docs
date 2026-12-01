@@ -86,7 +86,7 @@ export function Blocks(input: {
 export function blockWords(blocks: Block[]): number;
 
 // @public
-export type BuiltInTheme = "ember" | "ember-light" | "teal" | "teal-dark" | "cobalt" | "cobalt-dark";
+export type BuiltInTheme = "ember" | "ember-light" | "teal" | "teal-dark" | "cobalt" | "cobalt-dark" | "rfc" | "rfc-dark" | "draft" | "draft-dark";
 
 // @public
 export function Cite(input: {
@@ -325,6 +325,12 @@ export interface DocStore {
     // (undocumented)
     subscribe(key: string, fn: () => void): () => void;
 }
+
+// @public
+export const DRAFT: {
+    readonly light: "draft";
+    readonly dark: "draft-dark";
+};
 
 // @public
 export interface EmbeddedHost {
@@ -752,6 +758,12 @@ export interface ResolvedTheme {
 export function resolveTheme(theme: ThemeChoice | undefined, dark?: boolean): ResolvedTheme;
 
 // @public
+export const RFC: {
+    readonly light: "rfc";
+    readonly dark: "rfc-dark";
+};
+
+// @public
 export interface Route {
     page: string | null;
     // (undocumented)
@@ -1101,6 +1113,7 @@ export interface ThemeTokens {
     radiusSm?: TokenValue;
     // (undocumented)
     railW?: TokenValue;
+    rule?: TokenValue;
     scrim?: TokenValue;
     scrollbar?: TokenValue;
     scrollbarTrack?: TokenValue;

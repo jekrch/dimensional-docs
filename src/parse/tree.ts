@@ -50,6 +50,12 @@ export interface Fold {
   closeLine: number | null;
   /** The quote depth of its tags. */
   depth: number;
+  /**
+   * Whether its content lines carry a `>` (published form, `blocks: quoted`,
+   * the default) or are written as they are (`blocks: plain`). Always false
+   * for a colon fence.
+   */
+  quoted: boolean;
   /** An authoring fence's colon count. */
   colons: number;
   body: Node[];
@@ -148,6 +154,13 @@ export function buildTree(src: string): SrcDoc {
   const texts = lines;
   let ruleAt = -1;
   let seenSection = false;
+  // Inside a block whose lines aren't quoted (`blocks: plain`, or an
+  // authoring-form colon fence), a `---` is the block's rule and a
+  // footnote-like line its text. A `##` ends it either way, so a block that
+  // never closes can't swallow the sections after it.
+  let inBlock = false;
+  /** The open colon fences' colon counts. */
+  const colons: number[] = [];
   for (let i = start; i < lines.length; i++) {
     const l = lines[i];
     const fence = fenceOf(l);
@@ -155,6 +168,20 @@ export function buildTree(src: string): SrcDoc {
       const end = fenceEnd(texts, i + 1, fence);
       body.push(...all.slice(i, end + 1));
       i = end;
+      continue;
+    }
+    const t = l.trim();
+    const close = /^:{3,}$/.test(t);
+    const colon = close ? null : COLON.exec(t);
+    if (/^##\s/.test(l)) {
+      inBlock = false;
+      colons.length = 0;
+    } else if (t === "<details>") inBlock = plainBlockAt(lines, i);
+    else if (t === "</details>") inBlock = false;
+    else if (colon) colons.push(colon[1].length);
+    else if (close && colons[colons.length - 1] === t.length) colons.pop();
+    if (inBlock || colons.length) {
+      body.push(all[i]);
       continue;
     }
     const fn = FOOTNOTE.exec(l);
@@ -216,6 +243,17 @@ export function buildTree(src: string): SrcDoc {
   return { lines, front, meta, title, legend, levels, head: region(pre, 0, levels), sections, rule, trailer, footnotes };
 }
 
+/** Whether the `<details>` at `i` opens a block whose lines aren't quoted: its first line after the summary has no `>`. */
+function plainBlockAt(lines: string[], i: number): boolean {
+  let j = i + 1;
+  while (j < lines.length && !lines[j].trim()) j++;
+  if (!SUMMARY.test(lines[j]?.trim() ?? "")) return false;
+  j++;
+  while (j < lines.length && !lines[j].trim()) j++;
+  const t = lines[j]?.trim() ?? "";
+  return t !== "</details>" && !t.startsWith(">");
+}
+
 /** The layer names a legend line declares (`Layers: overview · explanation`), capitalised. */
 export function levelsFromLegend(legend: string): string[] | null {
   const m = LEGEND.exec(legend);
@@ -265,10 +303,20 @@ function region(lines: SrcLine[], depth: number, levels: string[]): Node[] {
       const sum = SUMMARY.exec(texts[j]?.trim() ?? "");
       if (sum) {
         const handle = sum[1].replace(/<\/?code>/g, "").trim();
-        // Everything inside is quoted, so the first bare close is ours.
+        // The first bare close outside a code fence is ours: a quoted block's
+        // own lines (and any block nested in it) all start with `>`, and a
+        // plain block holds no other block.
         let end = j + 1;
-        while (end < lines.length && texts[end].trim() !== "</details>") end++;
-        const inner = lines.slice(j + 1, end).map((x) => ({ ...x, text: dequote(x.text), depth: depth + 1 }));
+        while (end < lines.length && texts[end].trim() !== "</details>") {
+          const f = fenceOf(texts[end]);
+          end = f ? fenceEnd(texts, end + 1, f) + 1 : end + 1;
+        }
+        end = Math.min(end, lines.length);
+        const first = lines.slice(j + 1, end).find((x) => x.text.trim());
+        const quoted = !first || /^\s*>/.test(first.text);
+        const inner = lines
+          .slice(j + 1, end)
+          .map((x) => (quoted ? { ...x, text: dequote(x.text), depth: depth + 1 } : { ...x, depth }));
         out.push({
           kind: "fold",
           form: "details",
@@ -280,8 +328,9 @@ function region(lines: SrcLine[], depth: number, levels: string[]): Node[] {
           summaryLine: lines[j].line,
           closeLine: end < lines.length ? lines[end].line : null,
           depth,
+          quoted,
           colons: 0,
-          body: region(inner, depth + 1, levels),
+          body: region(inner, quoted ? depth + 1 : depth, levels),
         });
         i = end;
         continue;
@@ -318,6 +367,7 @@ function region(lines: SrcLine[], depth: number, levels: string[]): Node[] {
         summaryLine: null,
         closeLine: end < lines.length ? lines[end].line : null,
         depth,
+        quoted: false,
         colons: colon[1].length,
         body: region(lines.slice(i + 1, end), depth, levels),
       });

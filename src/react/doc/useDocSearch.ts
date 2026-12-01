@@ -70,6 +70,11 @@ export function useDocSearch(opts: {
   }, [needIndex, pages, allTerms, opts.glossary]);
 
   const recentSearches = useCallback(() => storage.get<string[]>("searches", []), [storage]);
+  /** Drops one recent search, or every one when given nothing. */
+  const forgetSearch = useCallback(
+    (q?: string) => storage.set("searches", q === undefined ? [] : recentSearches().filter((x) => x !== q)),
+    [storage, recentSearches],
+  );
   const openSearch = useCallback(() => setSearchOpen(true), []);
 
   /** Takes the reader to a hit: its page, its section opened to the hit's layer, the match marked. */
@@ -148,5 +153,5 @@ export function useDocSearch(opts: {
     return () => cancelAnimationFrame(raf);
   }, [find, rootEl, pageId, ready, overrides, pageDepth, facet, painted]);
   useEffect(() => clearHighlights, []);
-  return { searchOn, searchOpen, setSearchOpen, find, searchPages, index, recentSearches, openSearch, pickHit, stepFind, closeFind };
+  return { searchOn, searchOpen, setSearchOpen, find, searchPages, index, recentSearches, forgetSearch, openSearch, pickHit, stepFind, closeFind };
 }

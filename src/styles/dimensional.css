@@ -7,8 +7,9 @@
 
    Theming. A theme is a set of `--dd-*` tokens (below): palette, type,
    shape, elevation, spacing and timing. Every `.dd-root` declares the
-   defaults (the ember theme, from the first app built on it), and a theme
-   overrides them on the same element, in one of two ways:
+   base tokens (the ember theme, from the first app built on it), and a
+   theme overrides them on the same element, in one of two ways. Cobalt is
+   the default: a `.dd-root` that names no theme is drawn in it.
 
    - In CSS, under `.dd-root[data-dd-theme="name"]`, picked with
      `theme="name"`. A CSS theme can also scope tokens to a region (see the

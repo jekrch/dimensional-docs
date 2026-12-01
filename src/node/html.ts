@@ -4,7 +4,8 @@ import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { COBALT, EMBER, TEAL, type ThemeChoice } from "../core/theme";
+import { COBALT, DEFAULT_THEME, DRAFT, EMBER, RFC, TEAL, type ThemeChoice } from "../core/theme";
+import { PALETTES } from "../themes";
 import type { Collection } from "../collection";
 import type { ParsedDoc } from "../model";
 import { parseDimensional, slug } from "../parse/parse";
@@ -43,7 +44,7 @@ export interface HtmlOptions {
   framework?: string;
   /** Stylesheets of the host's own, after the framework's: figure styles kept outside the figures module. */
   css?: string[];
-  /** `ember`, `teal` or `cobalt` on the reader's colour scheme, or one theme by name. */
+  /** `cobalt` (the default), `ember` or `teal` on the reader's colour scheme, or one theme by name. */
   theme?: string;
   /**
    * For a host that never lets a page hand over a file (a Claude artifact):
@@ -67,7 +68,7 @@ export interface HtmlResult {
   figureIds: string[];
 }
 
-const PAIRS: Record<string, ThemeChoice> = { ember: EMBER, teal: TEAL, cobalt: COBALT };
+const PAIRS: Record<string, ThemeChoice> = { ember: EMBER, teal: TEAL, cobalt: COBALT, rfc: RFC, draft: DRAFT, ...PALETTES };
 
 /** The esbuild a figures build uses when the project has none: pinned, installed once into the cache. */
 const ESBUILD = "0.25.12";
@@ -114,7 +115,7 @@ export async function buildHtml(o: HtmlOptions): Promise<HtmlResult> {
   const missingFigures = figures ? figureIds.filter((id) => !figures!.js.includes(JSON.stringify(id)) && !new RegExp(`[{,]${id.replace(/[$]/g, "\\$")}:`).test(figures!.js)) : [];
 
   const id = slug(basename(path, extname(path))) || "doc";
-  const theme = !o.theme ? EMBER : (PAIRS[o.theme] ?? o.theme);
+  const theme = !o.theme ? DEFAULT_THEME : (PAIRS[o.theme] ?? o.theme);
   const data: StandalonePage = {
     version: 1,
     id,

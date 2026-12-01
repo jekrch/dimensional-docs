@@ -51,7 +51,7 @@ The order matters more than any single rule. Models that write the long version 
 
 ### The authoring form
 
-Write this; `dmdoc format` turns it into the published form, with `<details>` blocks and quoted lines, which renders folded on GitHub, GitLab and most site generators.
+Write this; `dmdoc format` turns it into the published form, with `<details>` blocks and quoted lines, which renders folded on GitHub, GitLab and most site generators. When people will edit the published file by hand, add `blocks: plain` to the front matter (or run `dmdoc format <file> --blocks plain --write`): each block's lines are then written as they are, with no `>` and no `<br>` spacers. It folds the same, without the quote bar. Keep a document's existing style when revising it.
 
 ````markdown
 ---
@@ -129,4 +129,4 @@ export const FIGURES: FigureRegistry = { "retry-gaps": RetryGaps };
 
 ## Revising or converting a document
 
-To convert an ordinary document, find the question its readers arrive with and pick the model first, then rewrite. Don't fold the existing text under new headings: write the first layer fresh from what the document says, then move the existing material into the layers it belongs to, cutting what restates the first layer. Keep the author's facts and voice; change the structure. For an existing dimensional document, keep its model and layer names, edit the layer that holds what's changing, and check the first layer still reads through.
+To convert an ordinary document, find the question its readers arrive with and pick the model first, then rewrite. `dmdoc init <file> --write --layers <model>` adds the front matter, a title if there's none, and the legend, so lint can coach the rest. Don't fold the existing text under new headings: write the first layer fresh from what the document says, then move the existing material into the layers it belongs to, cutting what restates the first layer. Keep the author's facts and voice; change the structure. For an existing dimensional document, keep its model and layer names, edit the layer that holds what's changing, and check the first layer still reads through.

@@ -2,8 +2,9 @@ import { STARTER_MODELS, blockWords, sectionLevel, type Block, type DocSection, 
 import { parseBlocks, tabsEnd } from "../parse/markdown";
 import { levelsFromLegend, parseDimensional, readSources, sourceKeyTable, splitRef } from "../parse/parse";
 import { checkSyntax, type Diagnostic } from "../parse/syntax";
-import { buildTree, walkTree, type SrcDoc } from "../parse/tree";
+import { buildTree, isBlank, walkTree, type SrcDoc } from "../parse/tree";
 import { quote, type SourceReader } from "./extract";
+import { isDimensional } from "./init";
 import { refreshSnippets } from "./refresh";
 
 export interface LintOptions {
@@ -32,6 +33,16 @@ const HEADING_WORDS = 10;
  * others (R3) is for a judge.
  */
 export function lintDimensional(src: string, opts: LintOptions = {}): Diagnostic[] {
+  // A plain Markdown file gets one message, not a diagnostic for every way it isn't a dimensional document yet.
+  if (!isDimensional(src))
+    return [
+      {
+        rule: "not-dimensional",
+        severity: "error",
+        line: 1,
+        message: "This isn't a dimensional document yet: no front matter names a layer model, and no block names a layer. `dmdoc init <file> --write` adds the front matter and a legend; lint it again after.",
+      },
+    ];
   const tree = buildTree(src);
   const doc = parseDimensional(src);
   const out: Diagnostic[] = [...checkSyntax(tree)];
@@ -49,6 +60,22 @@ export function lintDimensional(src: string, opts: LintOptions = {}): Diagnostic
   if (!tree.title) add("error", "title", tree.front ? tree.front[tree.front.length - 1].line + 1 : 1, "No `# Title`.");
   if (!tree.legend || !legendLevels)
     add("error", "legend", tree.legend?.line ?? tree.title?.line ?? 1, "The line under the title declares the layers: `Layers: overview · explanation · reference`.");
+
+  // The front matter's block style, against each block at the top of its section (one inside another is the older form, always quoted).
+  const style = tree.meta.blocks;
+  if (style !== undefined && style !== "plain" && style !== "quoted")
+    add("error", "block-style", tree.front?.find((l) => /^blocks\s*:/.test(l.text))?.line ?? 1, `\`blocks: ${String(style)}\` isn't a block style; it's \`quoted\` (the default) or \`plain\`.`);
+  else {
+    for (const r of [{ id: undefined as string | undefined, body: tree.head }, ...tree.sections.map((s) => ({ id: s.id, body: s.body }))]) {
+      for (const { node: f, parent } of walkTree(r.body)) {
+        if (f.kind !== "fold" || f.form !== "details" || parent || f.closeLine === null || f.body.every(isBlank)) continue;
+        if (style === "plain" && f.quoted)
+          add("warning", "block-style", f.line, "This block's lines are quoted, but the front matter says `blocks: plain`. `dmdoc format` takes the quotes off.", r.id);
+        else if (style !== "plain" && !f.quoted)
+          add("warning", "block-style", f.line, "This block's lines aren't quoted. Quote each with `>`, or add `blocks: plain` to the front matter to write every block unquoted; `dmdoc format` does either.", r.id);
+      }
+    }
+  }
 
   const declared = legendLevels?.length ?? custom ?? (typeof model === "string" ? STARTER_MODELS[model]?.length : undefined) ?? 3;
   const regions = [{ id: undefined as string | undefined, body: tree.head }, ...tree.sections.map((s) => ({ id: s.id, body: s.body }))];

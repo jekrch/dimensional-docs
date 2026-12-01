@@ -98,6 +98,8 @@ export interface SearchDialogProps {
   levels: string[];
   initialQuery: string;
   recent: string[];
+  /** Forgets one recent search, or all of them when called with nothing. */
+  onForget?: (query?: string) => void;
   zIndex: number;
   onPick: (pick: SearchPick) => void;
   onClose: () => void;
@@ -110,7 +112,13 @@ export interface SearchDialogProps {
  * Ctrl F again hands over to the browser's own find.
  */
 export function SearchDialog(props: SearchDialogProps) {
-  const { index, pages, page, levels, recent, zIndex, onPick, onClose } = props;
+  const { index, pages, page, levels, zIndex, onPick, onClose, onForget } = props;
+  const [recent, setRecent] = useState(props.recent);
+  const forget = (q?: string) => {
+    setRecent((r) => (q === undefined ? [] : r.filter((x) => x !== q)));
+    onForget?.(q);
+    input.current?.focus();
+  };
   const overlay = useOverlay(true, "search");
   const themeAttrs = useThemeAttrs();
   const reduced = prefersReducedMotion();
@@ -316,7 +324,14 @@ export function SearchDialog(props: SearchDialogProps) {
             <div className="dd-search-empty">
               {recent.length > 0 && (
                 <>
-                  <p className="dd-search-group-title">Recent</p>
+                  <p className="dd-search-group-title">
+                    Recent
+                    {onForget && (
+                      <button type="button" className="dd-search-recent-clear" onClick={() => forget()}>
+                        Clear
+                      </button>
+                    )}
+                  </p>
                   <ul className="dd-search-recent">
                     {recent.map((q) => (
                       <li key={q}>
@@ -330,6 +345,17 @@ export function SearchDialog(props: SearchDialogProps) {
                           <SearchIcon size={13} />
                           <span>{q}</span>
                         </button>
+                        {onForget && (
+                          <button
+                            type="button"
+                            className="dd-search-recent-x"
+                            aria-label={`Forget "${q}"`}
+                            title="Remove from recent"
+                            onClick={() => forget(q)}
+                          >
+                            <Close size={12} />
+                          </button>
+                        )}
                       </li>
                     ))}
                   </ul>

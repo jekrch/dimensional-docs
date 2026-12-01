@@ -5,14 +5,18 @@ import { createRoot } from "react-dom/client";
 import {
   DimDoc,
   COBALT,
+  DRAFT,
   EMBER,
+  RFC,
   TEAL,
   hashRoute,
   localStore,
   markdownCollection,
   transitionTheme,
   usePrefersDark,
+  type ThemeInput,
 } from "../src/index";
+import { CATPPUCCIN, NORD, SOLARIZED } from "../src/themes";
 import "../src/styles/dimensional.css";
 import "./demo.css";
 import { FIGURES } from "./figures";
@@ -20,11 +24,57 @@ import { FIGURES } from "./figures";
 // code facet filled from demo/bloom.ts, at build time.
 import docs from "./content/collection.json?dimensional";
 
-type Family = "teal" | "ember" | "cobalt";
+/** The stylesheet's families, then the editor palettes (theme objects). */
+const THEMES = ["cobalt", "teal", "ember", "rfc", "draft"] as const;
+const PALETTES = ["solarized", "catppuccin", "nord"] as const;
+type Family = (typeof THEMES)[number] | (typeof PALETTES)[number];
 type Mode = "light" | "dark" | "auto";
-const VARIANT: Record<Family, { light: string; dark: string }> = { teal: TEAL, ember: EMBER, cobalt: COBALT };
-const NAME: Record<Family | Mode, string> = { cobalt: "Cobalt", teal: "Teal", ember: "Ember", light: "Light", dark: "Dark", auto: "Auto" };
-const BG: Record<string, string> = { teal: "#ffffff", "teal-dark": "#0e1416", ember: "#0a0a0a", "ember-light": "#fbfaf8", cobalt: "#ffffff", "cobalt-dark": "#0e1014" };
+const VARIANT: Record<Family, { light: ThemeInput; dark: ThemeInput }> = {
+  cobalt: COBALT,
+  teal: TEAL,
+  ember: EMBER,
+  rfc: RFC,
+  draft: DRAFT,
+  solarized: SOLARIZED,
+  catppuccin: CATPPUCCIN,
+  nord: NORD,
+};
+const NAME: Record<Family | Mode, string> = {
+  cobalt: "Cobalt",
+  teal: "Teal",
+  ember: "Ember",
+  rfc: "RFC",
+  draft: "Draft",
+  solarized: "Solarized",
+  catppuccin: "Catppuccin",
+  nord: "Nord",
+  light: "Light",
+  dark: "Dark",
+  auto: "Auto",
+};
+/** The look in force, for the page's background and the switcher's colours: a stylesheet theme's name, or a palette's family and side. */
+function lookOf(family: Family, dark: boolean): string {
+  const t = VARIANT[family][dark ? "dark" : "light"];
+  return typeof t === "string" ? t : dark ? `${family}-dark` : family;
+}
+const BG: Record<string, string> = {
+  teal: "#ffffff",
+  "teal-dark": "#0e1416",
+  ember: "#0a0a0a",
+  "ember-light": "#fbfaf8",
+  cobalt: "#ffffff",
+  "cobalt-dark": "#0e1014",
+  rfc: "#ffffff",
+  "rfc-dark": "#0b0b0b",
+  draft: "#ffffff",
+  "draft-dark": "#0f3563",
+  solarized: "#fdf6e3",
+  "solarized-dark": "#002b36",
+  catppuccin: "#eff1f5",
+  "catppuccin-dark": "#1e1e2e",
+  nord: "#eceff4",
+  "nord-dark": "#2e3440",
+};
 
 function read<T extends string>(key: string, ok: readonly T[], fallback: T): T {
   try {
@@ -64,6 +114,8 @@ function Segmented<T extends string>(props: {
     if (!g || !t) return;
     const place = () => {
       const on = g.querySelector<HTMLElement>('button[aria-pressed="true"]');
+      // The look is in another group (a palette, not a theme): no fill here.
+      t.style.opacity = on ? "" : "0";
       if (!on) return;
       t.style.width = `${on.offsetWidth}px`;
       t.style.transform = `translateX(${on.offsetLeft}px)`;
@@ -154,14 +206,14 @@ function LookMenu({ name, children }: { name: string; children: ReactNode }) {
 }
 
 function App() {
-  const [family, setFamily] = useState<Family>(() => read("dd-demo.family", ["teal", "ember", "cobalt"] as const, "cobalt"));
+  const [family, setFamily] = useState<Family>(() => read<Family>("dd-demo.family", [...THEMES, ...PALETTES], "cobalt"));
   const [mode, setMode] = useState<Mode>(() => read("dd-demo.mode", ["light", "dark", "auto"] as const, "dark"));
   const osDark = usePrefersDark();
   const route = useMemo(() => hashRoute(), []);
   const storage = useMemo(() => localStore("dd-demo"), []);
   const collection = useMemo(() => markdownCollection(docs), []);
   const pair = VARIANT[family];
-  const shown = mode === "auto" ? (osDark ? pair.dark : pair.light) : pair[mode];
+  const shown = lookOf(family, mode === "auto" ? osDark : mode === "dark");
 
   useLayoutEffect(() => {
     document.documentElement.dataset.look = shown;
@@ -180,7 +232,8 @@ function App() {
   // page.
   const looks = (inSheet: boolean) => (
     <div className={`look-switch${inSheet ? " is-sheet" : " is-menu"}`}>
-      <Segmented label="Theme" items={[["cobalt", "Cobalt"], ["teal", "Teal"], ["ember", "Ember"]]} value={family} onChange={pick<Family>("family", setFamily)} />
+      <Segmented label="Theme" items={THEMES.map((f): [Family, string] => [f, NAME[f]])} value={family} onChange={pick<Family>("family", setFamily)} />
+      <Segmented label="Palette" items={PALETTES.map((f): [Family, string] => [f, NAME[f]])} value={family} onChange={pick<Family>("family", setFamily)} />
       <Segmented
         label="Mode"
         items={[["light", "Light"], ["dark", "Dark"], ["auto", "Auto"]]}

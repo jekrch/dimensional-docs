@@ -1,3 +1,4 @@
+import { HTML_DROPPED, HTML_READ, HTML_TRANSPARENT } from "./markdown";
 import { LEVEL, folds, isBlank, layerBodies, markFences, ownLines, quoteCount, type Fold, type Node, type SrcDoc, type SrcLine } from "./tree";
 
 /** Something a check found, at a line of the source. */
@@ -25,10 +26,13 @@ export class DimensionalSyntaxError extends Error {
   }
 }
 
-/** Inline HTML the prose parser drops, keeping only its text. */
-const DROPPED_TAG = /<(span|kbd|small|u|b|i|em|strong|a|mark|abbr|del|ins|s)\b[^>]*>/i;
+/** Inline HTML the prose parser drops, keeping only its text: what the tag meant is lost. */
+const DROPPED_TAG = new RegExp(`<(${HTML_DROPPED.join("|")})\\b[^>]*>`, "i");
 /** A line that opens with HTML the prose parser doesn't read: it would show as text. */
-const HTML_BLOCK = /^<(?!\/?(details|summary|code|br|img|sup|sub)\b|!--)[a-z][\w-]*\b[^>]*>/i;
+const HTML_BLOCK = new RegExp(
+  `^<(?!/?(${["details", "summary", "h[1-6]", ...HTML_READ, ...HTML_TRANSPARENT, ...HTML_DROPPED].join("|")})\\b|!--)[a-z][\\w-]*\\b[^>]*>`,
+  "i",
+);
 const STRUCTURE_TAG = /<\/?(details|summary)\b/i;
 
 /**
@@ -45,11 +49,14 @@ export function checkSyntax(doc: SrcDoc): Diagnostic[] {
   let section: string | undefined;
   const report = (severity: Diagnostic["severity"], rule: string, line: number, message: string) =>
     out.push({ rule, severity, message, line, ...(section ? { section } : {}) });
+  const plain = doc.meta.blocks === "plain";
 
   /** A region: a section's own text (layer 1), or a block's body, inside `fold`. */
   const checkRegion = (nodes: Node[], layer: number, fold: Fold | null) => {
     const lines = ownLines(nodes);
     let quoteRun = false;
+    /** The line of the last blockquote line reported, so a run of them is reported once. */
+    let lastQuote = -2;
     // Open \`::: figure\` fences, by colon count: their closes are prose lines too.
     const figures: number[] = [];
     for (const { l, code } of markFences(lines, (open) =>
@@ -76,7 +83,10 @@ export function checkSyntax(doc: SrcDoc): Diagnostic[] {
       // Code spans can show any tag without being one.
       const prose = t.replace(/(`+)[\s\S]*?\1/g, "``");
 
-      if (STRUCTURE_TAG.test(prose) && !/^<details>$|^<\/details>$/.test(t))
+      // A blockquote's lines show as text, tags and all: its own warning covers them.
+      if (/^>/.test(t)) {
+        /* reported as a blockquote below */
+      } else if (STRUCTURE_TAG.test(prose) && !/^<details>$|^<\/details>$/.test(t))
         report("error", "tags", l.line, "`<details>`, `<summary>…</summary>` and `</details>` each go on a line of their own, and a `<details>` needs its summary on the next line.");
       else if (t === "</details>") report("error", "tags", l.line, "This `</details>` closes nothing.");
       else if (t === "<details>") report("error", "tags", l.line, "This `<details>` has no `<summary>` after it, so it isn't read as a block.");
@@ -87,11 +97,24 @@ export function checkSyntax(doc: SrcDoc): Diagnostic[] {
 
       // Indented four or more, a `#` line is code (a YAML or shell comment), as CommonMark reads it.
       if (layer > 1 && /^ {0,3}#{1,6}(\s|$)/.test(l.text)) report("error", "heading-in-block", l.line, "No headings inside a block; headings belong to the section's first layer.");
-      if (/^>/.test(t))
-        report("warning", "blockquote", l.line, layer > 1 ? "A blockquote inside a block reads as another block. Quote in running text instead." : "A blockquote reads as a layer; quote in running text instead.");
-      if (HTML_BLOCK.test(prose)) report("warning", "unsupported", l.line, `\`${HTML_BLOCK.exec(prose)![0]}\` isn't read; it shows as text.`);
+      if (/^>/.test(t)) {
+        if (l.line !== lastQuote + 1)
+          report(
+            "warning",
+            "blockquote",
+            l.line,
+            plain
+              ? "A blockquote isn't read; its `>` shows as text. Quote in running text instead."
+              : layer > 1
+                ? "A blockquote inside a block reads as another block. Quote in running text instead."
+                : "A blockquote reads as a layer; quote in running text instead.",
+          );
+        lastQuote = l.line;
+      }
+      const block = HTML_BLOCK.exec(prose);
       const dropped = DROPPED_TAG.exec(prose);
-      if (dropped) report("warning", "unsupported", l.line, `\`<${dropped[1]}>\` is dropped and only its text kept. Use Markdown emphasis, links or code instead.`);
+      if (block) report("warning", "unsupported", l.line, `\`${block[0]}\` isn't read; it shows as text.`);
+      else if (dropped) report("warning", "unsupported", l.line, `\`<${dropped[1]}>\` is dropped and only its text kept. Use Markdown emphasis, links or code instead.`);
       if (/^( {2,}|\t)([-*+]|\d+[.)])\s/.test(l.text)) report("warning", "unsupported", l.line, "Nested lists are flattened into their parent list.");
     }
 
@@ -173,7 +196,8 @@ export function checkSyntax(doc: SrcDoc): Diagnostic[] {
     const firstLine = content.find((l) => l.text.trim());
     const lastLine = [...content].reverse().find((l) => l.text.trim());
     const spacer = (l?: SrcLine) => !!l && /^<br\s*\/?>$/i.test(l.text.trim());
-    if (firstLine && (!spacer(firstLine) || !spacer(lastLine) || content.filter((l) => l.text.trim()).length < 2))
+    // A plain block has no quote bar to keep its text off its name, so no spacers.
+    if (f.quoted && firstLine && (!spacer(firstLine) || !spacer(lastLine) || content.filter((l) => l.text.trim()).length < 2))
       report("warning", "spacer", f.summaryLine + 1, "A block's content opens and closes with a quoted `<br>`, apart from the text by a quoted blank line.");
   };
 

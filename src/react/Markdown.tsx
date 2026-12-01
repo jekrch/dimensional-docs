@@ -44,17 +44,24 @@ export interface MarkdownOptions {
   /** Turns an image's `src`, as written in the file, into an address the page can load. */
   resolveUrl?: (src: string) => string;
   /**
-   * Where a link goes. By default: `#id` stays on the page, an absolute URL
-   * opens as itself, and anything else (a path in a repository) is shown
-   * as text.
+   * Where a link goes. By default: `#id` stays on the page, an http(s),
+   * `mailto:` or `tel:` address opens as itself, and anything else (a path
+   * in a repository, another scheme) is shown as text. Whatever this
+   * returns, a `javascript:`, `vbscript:`, `data:` or `file:` address never
+   * becomes a link.
    */
   resolveLink?: (href: string) => LinkTarget;
 }
 
 const MarkdownContext = createContext<MarkdownOptions>({});
 
+/** Schemes a document's own links may open: the rest (`javascript:`, `data:`, `file:`…) show as text. */
+const SAFE_SCHEME = /^(https?|mailto|tel):/i;
+/** Schemes no link opens, even one a host's `resolveLink` returns. */
+const UNSAFE_SCHEME = /^\s*(javascript|vbscript|data|file):/i;
+
 function defaultLink(href: string): LinkTarget {
-  if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return { href };
+  if (SAFE_SCHEME.test(href.trim())) return { href: href.trim() };
   return null;
 }
 
@@ -62,7 +69,7 @@ function ResolvedLink({ href, children }: { href: string; children: ReactNode })
   const opts = useContext(MarkdownContext);
   const { page, goTo } = useDoc();
   const target = href.startsWith("#") ? { page, step: href.slice(1) } : (opts.resolveLink ?? defaultLink)(href);
-  if (!target) {
+  if (!target || ("href" in target && UNSAFE_SCHEME.test(target.href.replace(/[\u0000-\u001f]/g, "")))) {
     return (
       <span className="dd-path" title={href}>
         {children}

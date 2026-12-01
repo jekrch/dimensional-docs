@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 // src/cli/main.ts
-import { existsSync as existsSync3, readFileSync as readFileSync3, writeFileSync } from "fs";
-import { basename as basename2, dirname as dirname4, join as join3, relative as relative3, resolve as resolve4 } from "path";
+import { existsSync as existsSync4, readFileSync as readFileSync4, writeFileSync } from "fs";
+import { basename as basename2, dirname as dirname4, join as join4, relative as relative4, resolve as resolve5 } from "path";
 import { parseArgs } from "util";
 
 // src/node/files.ts
@@ -25,6 +25,45 @@ function fileReader(root, onRead) {
 }
 
 // src/parse/markdown.ts
+var HTML_READ = ["a", "strong", "b", "em", "i", "kbd", "code", "sup", "sub", "br", "img"];
+var HTML_TRANSPARENT = ["p", "div", "center", "span", "small", "picture"];
+var HTML_DROPPED = ["u", "mark", "abbr", "del", "ins", "s"];
+var HEADING_TAG = /^<h([1-6])\b[^>]*>(.*)<\/h\1>$/i;
+var WRAPPER_LINE = /^<\/?(p|div|center|picture|h[1-6])\b[^>]*>$/i;
+var ENTITIES = {
+  nbsp: "\xA0",
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  middot: "\xB7",
+  bull: "\u2022",
+  mdash: "\u2014",
+  ndash: "\u2013",
+  hellip: "\u2026",
+  copy: "\xA9",
+  reg: "\xAE",
+  trade: "\u2122",
+  times: "\xD7",
+  rarr: "\u2192",
+  larr: "\u2190",
+  ensp: "\u2002",
+  emsp: "\u2003",
+  thinsp: "\u2009"
+};
+var ENTITY = /^&(#\d{1,7}|#x[0-9a-f]{1,6}|[a-z]{2,8});/i;
+function readEntity(s, i) {
+  const m = ENTITY.exec(s.slice(i));
+  if (!m) return null;
+  const name = m[1];
+  let v;
+  if (name[0] === "#") {
+    const code2 = name[1] === "x" || name[1] === "X" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+    if (code2 > 0 && code2 <= 1114111 && !(code2 >= 55296 && code2 <= 57343)) v = String.fromCodePoint(code2);
+  } else v = ENTITIES[name.toLowerCase()];
+  return v === void 0 ? null : { v, end: i + m[0].length };
+}
 var ESCAPABLE = /[\\`*_{}[\]()#+\-.!|<>~]/;
 var WORD = /[\p{L}\p{N}]/u;
 function parseInline(src) {
@@ -91,6 +130,14 @@ function inlineRaw(s) {
       if (link) {
         push({ t: "link", href: link.href, c: inlineRaw(link.label) });
         i = link.end;
+        continue;
+      }
+    }
+    if (ch === "&") {
+      const ent = readEntity(s, i);
+      if (ent) {
+        text += ent.v;
+        i = ent.end;
         continue;
       }
     }
@@ -176,11 +223,35 @@ function readTag(s, i) {
     if (stop > 0) return { node: { t: "code", v: decodeEntities(s.slice(end, stop)) }, end: stop + 7 };
   }
   if ((tag === "sup" || tag === "sub") && !closing) {
-    const stop = s.indexOf(`</${tag}>`, end);
+    const stop = closeOf(s, end, tag);
     if (stop > 0) return { node: { t: tag, c: inlineRaw(s.slice(end, stop)) }, end: stop + tag.length + 3 };
   }
-  if (["sup", "sub", "span", "kbd", "small", "em", "strong", "b", "i", "u", "a"].includes(tag)) return { node: null, end };
+  if (tag === "kbd" && !closing) {
+    const stop = closeOf(s, end, tag);
+    if (stop > 0) return { node: { t: "code", v: decodeEntities(s.slice(end, stop).replace(/<[^>]*>/g, "")) }, end: stop + 6 };
+  }
+  const as = tag === "b" ? "strong" : tag === "i" ? "em" : tag;
+  if ((as === "strong" || as === "em") && !closing) {
+    const stop = closeOf(s, end, tag);
+    if (stop > 0) return { node: { t: as, c: inlineRaw(s.slice(end, stop)) }, end: stop + tag.length + 3 };
+  }
+  if (tag === "a" && !closing) {
+    const stop = closeOf(s, end, tag);
+    const href = attrs(m[3]).href;
+    if (stop > 0 && href) return { node: { t: "link", href: decodeEntities(href), c: inlineRaw(s.slice(end, stop)) }, end: stop + 4 };
+  }
+  if ([...HTML_READ, ...HTML_TRANSPARENT, ...HTML_DROPPED].includes(tag) || /^h[1-6]$/.test(tag)) return { node: null, end };
   return null;
+}
+function closeOf(s, from, tag) {
+  const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, "gi");
+  re.lastIndex = from;
+  let depth = 1;
+  for (let m = re.exec(s); m; m = re.exec(s)) {
+    depth += m[1] ? -1 : 1;
+    if (depth === 0) return m.index;
+  }
+  return -1;
 }
 function decodeEntities(s) {
   return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
@@ -192,7 +263,7 @@ function readEmphasis(s, i) {
   const start = i + delim.length;
   if (!s[start] || /\s/.test(s[start])) return null;
   if (ch === "_" && i > 0 && WORD.test(s[i - 1])) return null;
-  for (let j = start + 1; j <= s.length - delim.length; j++) {
+  for (let j = start; j <= s.length - delim.length; j++) {
     if (s[j] === "`") {
       const end = s.indexOf("`", j + 1);
       if (end > 0) j = end;
@@ -202,7 +273,7 @@ function readEmphasis(s, i) {
       j++;
       continue;
     }
-    if (s.startsWith(delim, j) && !/\s/.test(s[j - 1])) {
+    if (j > start && s.startsWith(delim, j) && !/\s/.test(s[j - 1])) {
       if (!strong && s[j + 1] === ch) {
         j++;
         continue;
@@ -298,15 +369,22 @@ function parseBlocks(lines) {
   const out = [];
   let para = [];
   const flush = () => {
-    if (para.length) out.push({ t: "p", c: parseInline(para.join("\n")) });
+    if (para.length) out.push({ t: "p", c: parseInline(para.join("\n").replace(/^ {1,3}/, "")) });
     para = [];
   };
   let i = 0;
   while (i < lines.length) {
     const line2 = lines[i];
     const t = line2.trim();
-    if (!t || /^<br\s*\/?>$/i.test(t)) {
+    if (!t || /^<br\s*\/?>$/i.test(t) || WRAPPER_LINE.test(t)) {
       flush();
+      i++;
+      continue;
+    }
+    const hTag = HEADING_TAG.exec(t);
+    if (hTag) {
+      flush();
+      out.push({ t: "h", level: Number(hTag[1]), c: parseInline(hTag[2]) });
       i++;
       continue;
     }
@@ -570,6 +648,8 @@ function buildTree(src) {
   const texts = lines;
   let ruleAt = -1;
   let seenSection = false;
+  let inBlock = false;
+  const colons = [];
   for (let i = start; i < lines.length; i++) {
     const l = lines[i];
     const fence = fenceOf(l);
@@ -577,6 +657,20 @@ function buildTree(src) {
       const end = fenceEnd(texts, i + 1, fence);
       body.push(...all.slice(i, end + 1));
       i = end;
+      continue;
+    }
+    const t = l.trim();
+    const close = /^:{3,}$/.test(t);
+    const colon = close ? null : COLON.exec(t);
+    if (/^##\s/.test(l)) {
+      inBlock = false;
+      colons.length = 0;
+    } else if (t === "<details>") inBlock = plainBlockAt(lines, i);
+    else if (t === "</details>") inBlock = false;
+    else if (colon) colons.push(colon[1].length);
+    else if (close && colons[colons.length - 1] === t.length) colons.pop();
+    if (inBlock || colons.length) {
+      body.push(all[i]);
       continue;
     }
     const fn = FOOTNOTE.exec(l);
@@ -633,6 +727,15 @@ function buildTree(src) {
   }));
   return { lines, front, meta, title, legend, levels, head: region(pre, 0, levels), sections, rule, trailer, footnotes };
 }
+function plainBlockAt(lines, i) {
+  let j = i + 1;
+  while (j < lines.length && !lines[j].trim()) j++;
+  if (!SUMMARY.test(lines[j]?.trim() ?? "")) return false;
+  j++;
+  while (j < lines.length && !lines[j].trim()) j++;
+  const t = lines[j]?.trim() ?? "";
+  return t !== "</details>" && !t.startsWith(">");
+}
 function levelsFromLegend(legend) {
   const m = LEGEND.exec(legend);
   if (!m) return null;
@@ -670,8 +773,14 @@ function region(lines, depth, levels) {
       if (sum) {
         const handle = sum[1].replace(/<\/?code>/g, "").trim();
         let end = j + 1;
-        while (end < lines.length && texts[end].trim() !== "</details>") end++;
-        const inner = lines.slice(j + 1, end).map((x) => ({ ...x, text: dequote(x.text), depth: depth + 1 }));
+        while (end < lines.length && texts[end].trim() !== "</details>") {
+          const f = fenceOf(texts[end]);
+          end = f ? fenceEnd(texts, end + 1, f) + 1 : end + 1;
+        }
+        end = Math.min(end, lines.length);
+        const first = lines.slice(j + 1, end).find((x) => x.text.trim());
+        const quoted2 = !first || /^\s*>/.test(first.text);
+        const inner = lines.slice(j + 1, end).map((x) => quoted2 ? { ...x, text: dequote(x.text), depth: depth + 1 } : { ...x, depth });
         out.push({
           kind: "fold",
           form: "details",
@@ -683,8 +792,9 @@ function region(lines, depth, levels) {
           summaryLine: lines[j].line,
           closeLine: end < lines.length ? lines[end].line : null,
           depth,
+          quoted: quoted2,
           colons: 0,
-          body: region(inner, depth + 1, levels)
+          body: region(inner, quoted2 ? depth + 1 : depth, levels)
         });
         i = end;
         continue;
@@ -716,6 +826,7 @@ function region(lines, depth, levels) {
         summaryLine: null,
         closeLine: end < lines.length ? lines[end].line : null,
         depth,
+        quoted: false,
         colons: colon[1].length,
         body: region(lines.slice(i + 1, end), depth, levels)
       });
@@ -784,16 +895,21 @@ var DimensionalSyntaxError = class extends Error {
     this.diagnostics = diagnostics;
   }
 };
-var DROPPED_TAG = /<(span|kbd|small|u|b|i|em|strong|a|mark|abbr|del|ins|s)\b[^>]*>/i;
-var HTML_BLOCK = /^<(?!\/?(details|summary|code|br|img|sup|sub)\b|!--)[a-z][\w-]*\b[^>]*>/i;
+var DROPPED_TAG = new RegExp(`<(${HTML_DROPPED.join("|")})\\b[^>]*>`, "i");
+var HTML_BLOCK = new RegExp(
+  `^<(?!/?(${["details", "summary", "h[1-6]", ...HTML_READ, ...HTML_TRANSPARENT, ...HTML_DROPPED].join("|")})\\b|!--)[a-z][\\w-]*\\b[^>]*>`,
+  "i"
+);
 var STRUCTURE_TAG = /<\/?(details|summary)\b/i;
 function checkSyntax(doc) {
   const out = [];
   let section;
   const report = (severity, rule, line2, message) => out.push({ rule, severity, message, line: line2, ...section ? { section } : {} });
+  const plain = doc.meta.blocks === "plain";
   const checkRegion = (nodes, layer, fold4) => {
     const lines = ownLines(nodes);
     let quoteRun = false;
+    let lastQuote = -2;
     const figures2 = [];
     for (const { l, code: code2 } of markFences(
       lines,
@@ -816,7 +932,8 @@ function checkSyntax(doc) {
       const t = l.text.trim();
       if (!t) continue;
       const prose = t.replace(/(`+)[\s\S]*?\1/g, "``");
-      if (STRUCTURE_TAG.test(prose) && !/^<details>$|^<\/details>$/.test(t))
+      if (/^>/.test(t)) {
+      } else if (STRUCTURE_TAG.test(prose) && !/^<details>$|^<\/details>$/.test(t))
         report("error", "tags", l.line, "`<details>`, `<summary>\u2026</summary>` and `</details>` each go on a line of their own, and a `<details>` needs its summary on the next line.");
       else if (t === "</details>") report("error", "tags", l.line, "This `</details>` closes nothing.");
       else if (t === "<details>") report("error", "tags", l.line, "This `<details>` has no `<summary>` after it, so it isn't read as a block.");
@@ -825,11 +942,20 @@ function checkSyntax(doc) {
       else if (/^:{3,}\s*$/.test(t) && figures2[figures2.length - 1] === t.trim().length) figures2.pop();
       else if (/^:{3,}\s*$/.test(t)) report("error", "unclosed", l.line, "This fence closes nothing. A fence nested in another needs fewer colons than the one around it.");
       if (layer > 1 && /^ {0,3}#{1,6}(\s|$)/.test(l.text)) report("error", "heading-in-block", l.line, "No headings inside a block; headings belong to the section's first layer.");
-      if (/^>/.test(t))
-        report("warning", "blockquote", l.line, layer > 1 ? "A blockquote inside a block reads as another block. Quote in running text instead." : "A blockquote reads as a layer; quote in running text instead.");
-      if (HTML_BLOCK.test(prose)) report("warning", "unsupported", l.line, `\`${HTML_BLOCK.exec(prose)[0]}\` isn't read; it shows as text.`);
+      if (/^>/.test(t)) {
+        if (l.line !== lastQuote + 1)
+          report(
+            "warning",
+            "blockquote",
+            l.line,
+            plain ? "A blockquote isn't read; its `>` shows as text. Quote in running text instead." : layer > 1 ? "A blockquote inside a block reads as another block. Quote in running text instead." : "A blockquote reads as a layer; quote in running text instead."
+          );
+        lastQuote = l.line;
+      }
+      const block = HTML_BLOCK.exec(prose);
       const dropped = DROPPED_TAG.exec(prose);
-      if (dropped) report("warning", "unsupported", l.line, `\`<${dropped[1]}>\` is dropped and only its text kept. Use Markdown emphasis, links or code instead.`);
+      if (block) report("warning", "unsupported", l.line, `\`${block[0]}\` isn't read; it shows as text.`);
+      else if (dropped) report("warning", "unsupported", l.line, `\`<${dropped[1]}>\` is dropped and only its text kept. Use Markdown emphasis, links or code instead.`);
       if (/^( {2,}|\t)([-*+]|\d+[.)])\s/.test(l.text)) report("warning", "unsupported", l.line, "Nested lists are flattened into their parent list.");
     }
     const kids = folds(nodes);
@@ -900,7 +1026,7 @@ function checkSyntax(doc) {
     const firstLine = content.find((l) => l.text.trim());
     const lastLine = [...content].reverse().find((l) => l.text.trim());
     const spacer2 = (l) => !!l && /^<br\s*\/?>$/i.test(l.text.trim());
-    if (firstLine && (!spacer2(firstLine) || !spacer2(lastLine) || content.filter((l) => l.text.trim()).length < 2))
+    if (f.quoted && firstLine && (!spacer2(firstLine) || !spacer2(lastLine) || content.filter((l) => l.text.trim()).length < 2))
       report("warning", "spacer", f.summaryLine + 1, "A block's content opens and closes with a quoted `<br>`, apart from the text by a quoted blank line.");
   };
   checkRegion(doc.head, 1, null);
@@ -1250,6 +1376,11 @@ var CLOSE = /^<!--\s*\/dd:code\s*-->$/;
 function bare(raw) {
   return raw.replace(/^(\s*>\s?)+/, "");
 }
+function unquote(raw, q) {
+  let s = raw;
+  for (let k = 0; k < q; k++) s = s.replace(/^\s*>\s?/, "");
+  return s;
+}
 function quoted(text, q) {
   if (q === 0) return text;
   return text.trim() === "" ? Array(q).fill(">").join(" ") : "> ".repeat(q) + text;
@@ -1294,7 +1425,7 @@ function refreshSnippets(src, read2) {
       continue;
     }
     const fresh = fenceSnippet(r.snippet);
-    const old = bares.slice(i + 1, close);
+    const old = lines.slice(i + 1, close).map((l) => unquote(l, q));
     const same = old.length === fresh.length && old.every((l, k) => l.trimEnd() === fresh[k].trimEnd());
     bindings.push(same ? { line: i + 1, ref, status: "current" } : { line: i + 1, ref, status: "updated", before: old, after: fresh });
     out.push(lines[i], ...same ? lines.slice(i + 1, close) : fresh.map((l) => quoted(l, q)), lines[close]);
@@ -1310,8 +1441,11 @@ function formatDimensional(src, opts = {}) {
   const tree = buildTree(src);
   const diagnostics = [];
   const out = [];
-  const ctx = { opts, diagnostics, levels: tree.levels };
-  if (tree.front) for (const l of tree.front) out.push({ text: l.text, q: 0 });
+  const declared = tree.meta.blocks === "plain" ? "plain" : "quoted";
+  const blocks = opts.blocks ?? declared;
+  const ctx = { opts, diagnostics, levels: tree.levels, plain: blocks === "plain" };
+  for (const text2 of frontMatter(tree.front?.map((l) => l.text) ?? null, opts.blocks && opts.blocks !== tree.meta.blocks ? opts.blocks : null))
+    out.push({ text: text2, q: 0 });
   const head = [];
   if (tree.title) head.push({ text: tree.title.text, q: 0 });
   if (tree.legend) pushBlock(head, [{ text: modernLegend(tree.legend.text), q: 0 }]);
@@ -1330,6 +1464,11 @@ function formatDimensional(src, opts = {}) {
   if (tree.footnotes.length) pushBlock(out, tree.footnotes.flatMap((f) => f.lines.map((l) => ({ text: l.text, q: 0 }))));
   const text = out.map((l) => quoted(l.text, l.q)).join("\n") + "\n";
   return { text: crlf ? text.replace(/\n/g, "\r\n") : text, diagnostics };
+}
+function frontMatter(lines, style) {
+  if (!style || style === "quoted" && !lines) return lines ?? [];
+  const own = (lines ?? ["---", "---"]).filter((l) => !/^blocks\s*:/.test(l));
+  return style === "plain" ? [...own.slice(0, -1), "blocks: plain", own[own.length - 1]] : own;
 }
 function modernLegend(legend) {
   return legend.replace(
@@ -1414,30 +1553,34 @@ function hoist(f) {
 }
 function fold2(f, q, ctx) {
   const { opts, diagnostics } = ctx;
+  const cq = ctx.plain ? q : q + 1;
   const summary = f.level !== null ? `<summary>${ctx.levels[f.level - 1] ?? `L${f.level}`}</summary>` : `<summary><code>${f.handle}</code></summary>`;
   const inner = [];
   if (f.level === null && f.args) {
     const { ref, attrs: attrs2 } = splitRef(f.args);
     const rest = f.args.trim().slice(ref.length).trim();
-    inner.push({ text: `<!-- dd:code ${ref}${rest ? " " + rest : ""} -->`, q: q + 1 });
+    inner.push({ text: `<!-- dd:code ${ref}${rest ? " " + rest : ""} -->`, q: cq });
     if (opts.read) {
       const r = quote(opts.read, ref, attrs2);
-      if (r.ok) inner.push(...fenceSnippet(r.snippet).map((text) => ({ text, q: q + 1 })));
+      if (r.ok) inner.push(...fenceSnippet(r.snippet).map((text) => ({ text, q: cq })));
       else diagnostics.push({ rule: "binding", severity: "error", line: f.line, message: `\`${ref}\`: ${r.reason}.` });
     } else {
       diagnostics.push({ rule: "binding", severity: "warning", line: f.line, message: `\`${ref}\` was left empty; give a repo root to fill it.` });
     }
-    inner.push({ text: "<!-- /dd:code -->", q: q + 1 });
+    inner.push({ text: "<!-- /dd:code -->", q: cq });
   }
-  pushBlock(inner, region2(f.body, q + 1, ctx, true));
-  const content = [{ text: "<br>", q: q + 1 }];
-  if (inner.length) content.push({ text: "", q: q + 1 }, ...inner, { text: "", q: q + 1 }, { text: "<br>", q: q + 1 });
+  pushBlock(inner, region2(f.body, cq, ctx, true));
+  let content;
+  if (ctx.plain) content = inner;
+  else {
+    content = [{ text: "<br>", q: cq }];
+    if (inner.length) content.push({ text: "", q: cq }, ...inner, { text: "", q: cq }, { text: "<br>", q: cq });
+  }
   return [
     { text: "<details>", q },
     { text: summary, q },
     { text: "", q },
-    ...content,
-    { text: "", q },
+    ...content.length ? [...content, { text: "", q }] : [],
     { text: "</details>", q }
   ];
 }
@@ -1473,10 +1616,69 @@ function joinPath(dir, path) {
   return out.join("/");
 }
 
+// src/tools/init.ts
+function isDimensional(src) {
+  const tree = buildTree(src);
+  if (tree.meta.dimensional !== void 0 || tree.meta.layers !== void 0) return true;
+  return [tree.head, ...tree.sections.map((s) => s.body)].some((body) => {
+    for (const { node } of walkTree(body)) if (node.kind === "fold" && node.level !== null && node.level > 1) return true;
+    return false;
+  });
+}
+var FRONT = /^---\r?\n[\s\S]*?\n---\r?\n/;
+var H1_TAG = /^[ \t]*<h1\b[^>]*>(.*?)<\/h1>[ \t]*$/i;
+function initDimensional(src, opts = {}) {
+  const model = opts.layers ?? "explain";
+  const names = STARTER_MODELS[model];
+  if (!names) throw new Error(`\`${model}\` isn't a starter model (${Object.keys(STARTER_MODELS).join(", ")}).`);
+  const eol = /\r\n/.test(src) ? "\r\n" : "\n";
+  let out = src.replace(/\r\n?/g, "\n");
+  const want = ["dimensional: 0.5", `layers: ${model}`, ...opts.blocks === "plain" ? ["blocks: plain"] : []];
+  const front = FRONT.exec(out);
+  if (!front) out = `---
+${want.join("\n")}
+---
+
+${out.replace(/^\s+/, "")}`;
+  else {
+    const has = (key) => new RegExp(`^${key}\\s*:`, "m").test(front[0]);
+    const missing = want.filter((l) => !has(l.split(":")[0]));
+    if (missing.length) out = out.replace(/^---\n/, `---
+${missing.join("\n")}
+`);
+  }
+  let tree = buildTree(out);
+  let lines = out.split("\n");
+  if (!tree.title) {
+    const at = (tree.front?.length ?? 0) + lines.slice(tree.front?.length ?? 0).findIndex((l) => H1_TAG.test(l));
+    const h1 = at >= (tree.front?.length ?? 0) ? H1_TAG.exec(lines[at]) : null;
+    const title = h1 ? h1[1].replace(/<[^>]+>/g, "").trim() : "";
+    if (h1 && title) lines[at] = `# ${title}`;
+    else lines.splice(tree.front?.length ?? 0, 0, "", `# ${opts.title ?? "Untitled"}`);
+    out = lines.join("\n");
+    tree = buildTree(out);
+    lines = out.split("\n");
+  }
+  if (tree.title && !(tree.legend && levelsFromLegend(tree.legend.text))) {
+    lines.splice(tree.title.line, 0, "", `Guide \xB7 Layers: ${names.map((n) => n.toLowerCase()).join(" \xB7 ")}`);
+    out = lines.join("\n");
+  }
+  return eol === "\n" ? out : out.replace(/\n/g, eol);
+}
+
 // src/tools/lint.ts
 var DEFAULT_BUDGETS = [80, 400];
 var HEADING_WORDS = 10;
 function lintDimensional(src, opts = {}) {
+  if (!isDimensional(src))
+    return [
+      {
+        rule: "not-dimensional",
+        severity: "error",
+        line: 1,
+        message: "This isn't a dimensional document yet: no front matter names a layer model, and no block names a layer. `dmdoc init <file> --write` adds the front matter and a legend; lint it again after."
+      }
+    ];
   const tree = buildTree(src);
   const doc = parseDimensional(src);
   const out = [...checkSyntax(tree)];
@@ -1491,6 +1693,20 @@ function lintDimensional(src, opts = {}) {
   if (!tree.title) add("error", "title", tree.front ? tree.front[tree.front.length - 1].line + 1 : 1, "No `# Title`.");
   if (!tree.legend || !legendLevels)
     add("error", "legend", tree.legend?.line ?? tree.title?.line ?? 1, "The line under the title declares the layers: `Layers: overview \xB7 explanation \xB7 reference`.");
+  const style = tree.meta.blocks;
+  if (style !== void 0 && style !== "plain" && style !== "quoted")
+    add("error", "block-style", tree.front?.find((l) => /^blocks\s*:/.test(l.text))?.line ?? 1, `\`blocks: ${String(style)}\` isn't a block style; it's \`quoted\` (the default) or \`plain\`.`);
+  else {
+    for (const r of [{ id: void 0, body: tree.head }, ...tree.sections.map((s) => ({ id: s.id, body: s.body }))]) {
+      for (const { node: f, parent } of walkTree(r.body)) {
+        if (f.kind !== "fold" || f.form !== "details" || parent || f.closeLine === null || f.body.every(isBlank)) continue;
+        if (style === "plain" && f.quoted)
+          add("warning", "block-style", f.line, "This block's lines are quoted, but the front matter says `blocks: plain`. `dmdoc format` takes the quotes off.", r.id);
+        else if (style !== "plain" && !f.quoted)
+          add("warning", "block-style", f.line, "This block's lines aren't quoted. Quote each with `>`, or add `blocks: plain` to the front matter to write every block unquoted; `dmdoc format` does either.", r.id);
+      }
+    }
+  }
   const declared = legendLevels?.length ?? custom ?? (typeof model === "string" ? STARTER_MODELS[model]?.length : void 0) ?? 3;
   const regions = [{ id: void 0, body: tree.head }, ...tree.sections.map((s) => ({ id: s.id, body: s.body }))];
   let deepest = 1;
@@ -2457,6 +2673,231 @@ import { fileURLToPath, pathToFileURL } from "url";
 var EMBER = { light: "ember-light", dark: "ember" };
 var TEAL = { light: "teal", dark: "teal-dark" };
 var COBALT = { light: "cobalt", dark: "cobalt-dark" };
+var RFC = { light: "rfc", dark: "rfc-dark" };
+var DRAFT = { light: "draft", dark: "draft-dark" };
+var DEFAULT_THEME = COBALT;
+
+// src/themes/index.ts
+var SCROLLBAR = "color-mix(in srgb, var(--dd-ink-faint) 55%, var(--dd-bg))";
+function side(scheme, tokens, masthead, radius) {
+  return {
+    extends: scheme === "light" ? "cobalt" : "cobalt-dark",
+    scheme,
+    tokens: { scrollbar: SCROLLBAR, ...tokens, radiusMd: radius, radiusPop: radius },
+    masthead
+  };
+}
+var SOLARIZED = {
+  light: side(
+    "light",
+    {
+      bg: "#fdf6e3",
+      surface: "#eee8d5",
+      popBg: "#fdf6e3",
+      popFootBg: "#f5efdc",
+      ink: "#073642",
+      inkProse: "#3f565e",
+      inkMuted: "#485e65",
+      inkFaint: "#55696f",
+      accent: "#1d6aa3",
+      quietAccent: "#5b5fa8",
+      quietRule: "#c9c4a8",
+      onAccent: "#fdf6e3",
+      border: "#e2dcc6",
+      line: "#d8d1b8",
+      tint: "#073642",
+      scrim: "#073642",
+      rule: "#55696f",
+      codeBg: "#eee8d5",
+      codeInk: "#3f565e",
+      codeKeyword: "#5a6600",
+      codeString: "#1b7069",
+      codeFunction: "#1d6aa3",
+      codeConstant: "#a8312a",
+      codeComment: "#55696f",
+      codePunct: "#55696f",
+      monoBg: "#eee8d5",
+      monoInk: "#073642"
+    },
+    { bg: "#eee8d5", ink: "#073642" },
+    4
+  ),
+  dark: side(
+    "dark",
+    {
+      bg: "#002b36",
+      surface: "#073642",
+      popBg: "#073642",
+      popFootBg: "#0b3d4a",
+      ink: "#eee8d5",
+      inkProse: "#a7b3b3",
+      inkMuted: "#9aa8a8",
+      inkFaint: "#8d9d9e",
+      accent: "#4aa3e6",
+      quietAccent: "#9093d8",
+      quietRule: "#2a5560",
+      onAccent: "#002b36",
+      border: "#0e4050",
+      line: "#164b59",
+      tint: "#fdf6e3",
+      scrim: "#00151b",
+      rule: "#839496",
+      codeBg: "#00222b",
+      codeInk: "#93a1a1",
+      codeKeyword: "#a3b318",
+      codeString: "#2aa198",
+      codeFunction: "#4aa3e6",
+      codeConstant: "#e0645f",
+      codeComment: "#839496",
+      codePunct: "#839496",
+      monoBg: "#073642",
+      monoInk: "#eee8d5"
+    },
+    { bg: "#002b36", ink: "#eee8d5" },
+    4
+  )
+};
+var CATPPUCCIN = {
+  light: side(
+    "light",
+    {
+      bg: "#eff1f5",
+      surface: "#e6e9ef",
+      popBg: "#ffffff",
+      popFootBg: "#e6e9ef",
+      ink: "#4c4f69",
+      inkProse: "#4c4f69",
+      inkMuted: "#5c5f77",
+      inkFaint: "#5f6278",
+      accent: "#7a2fdb",
+      quietAccent: "#5157bf",
+      quietRule: "#c6c9f5",
+      onAccent: "#ffffff",
+      border: "#ccd0da",
+      line: "#ccd0da",
+      tint: "#4c4f69",
+      scrim: "#4c4f69",
+      rule: "#5f6278",
+      codeBg: "#e6e9ef",
+      codeInk: "#4c4f69",
+      codeKeyword: "#7a2fdb",
+      codeString: "#2a6c1b",
+      codeFunction: "#1957d6",
+      codeConstant: "#b0420b",
+      codeComment: "#5f6278",
+      codePunct: "#5f6278",
+      monoBg: "#dce0e8",
+      monoInk: "#4c4f69"
+    },
+    { bg: "#e6e9ef", ink: "#4c4f69" },
+    10
+  ),
+  dark: side(
+    "dark",
+    {
+      bg: "#1e1e2e",
+      surface: "#181825",
+      popBg: "#313244",
+      popFootBg: "#292a3c",
+      ink: "#cdd6f4",
+      inkProse: "#bac2de",
+      inkMuted: "#a6adc8",
+      inkFaint: "#9399b2",
+      accent: "#cba6f7",
+      quietAccent: "#b4befe",
+      quietRule: "#45475a",
+      onAccent: "#1e1e2e",
+      border: "#313244",
+      line: "#45475a",
+      tint: "#cdd6f4",
+      scrim: "#11111b",
+      rule: "#9399b2",
+      codeBg: "#181825",
+      codeInk: "#cdd6f4",
+      codeKeyword: "#cba6f7",
+      codeString: "#a6e3a1",
+      codeFunction: "#89b4fa",
+      codeConstant: "#fab387",
+      codeComment: "#9399b2",
+      codePunct: "#9399b2",
+      monoBg: "#313244",
+      monoInk: "#cdd6f4"
+    },
+    { bg: "#181825", ink: "#cdd6f4" },
+    10
+  )
+};
+var NORD = {
+  light: side(
+    "light",
+    {
+      bg: "#eceff4",
+      surface: "#e5e9f0",
+      popBg: "#ffffff",
+      popFootBg: "#e5e9f0",
+      ink: "#2e3440",
+      inkProse: "#3b4252",
+      inkMuted: "#434c5e",
+      inkFaint: "#4c566a",
+      accent: "#3b6290",
+      quietAccent: "#4f5f7a",
+      quietRule: "#b9c7d8",
+      onAccent: "#eceff4",
+      border: "#d8dee9",
+      line: "#d8dee9",
+      tint: "#2e3440",
+      scrim: "#2e3440",
+      rule: "#4c566a",
+      codeBg: "#e5e9f0",
+      codeInk: "#2e3440",
+      codeKeyword: "#3b6290",
+      codeString: "#4e6b31",
+      codeFunction: "#2d6b78",
+      codeConstant: "#8a4f6d",
+      codeComment: "#4c566a",
+      codePunct: "#4c566a",
+      monoBg: "#d8dee9",
+      monoInk: "#2e3440"
+    },
+    { bg: "#e5e9f0", ink: "#2e3440" },
+    6
+  ),
+  dark: side(
+    "dark",
+    {
+      bg: "#2e3440",
+      surface: "#3b4252",
+      popBg: "#3b4252",
+      popFootBg: "#434c5e",
+      ink: "#eceff4",
+      inkProse: "#d8dee9",
+      inkMuted: "#c2cad8",
+      inkFaint: "#aeb7c7",
+      accent: "#88c0d0",
+      quietAccent: "#a6c8de",
+      quietRule: "#4c566a",
+      onAccent: "#2e3440",
+      border: "#3b4252",
+      line: "#4c566a",
+      tint: "#eceff4",
+      scrim: "#1c2028",
+      rule: "#aeb7c7",
+      codeBg: "#272c36",
+      codeInk: "#d8dee9",
+      codeKeyword: "#81a1c1",
+      codeString: "#a3be8c",
+      codeFunction: "#88c0d0",
+      codeConstant: "#d8a0c8",
+      codeComment: "#a0aab9",
+      codePunct: "#aeb7c7",
+      monoBg: "#3b4252",
+      monoInk: "#eceff4"
+    },
+    { bg: "#3b4252", ink: "#eceff4" },
+    6
+  )
+};
+var PALETTES = { solarized: SOLARIZED, catppuccin: CATPPUCCIN, nord: NORD };
 
 // src/vite/highlight.ts
 var THEME = "dd";
@@ -2550,7 +2991,7 @@ function scriptText(code2) {
 }
 
 // src/node/html.ts
-var PAIRS = { ember: EMBER, teal: TEAL, cobalt: COBALT };
+var PAIRS = { ember: EMBER, teal: TEAL, cobalt: COBALT, rfc: RFC, draft: DRAFT, ...PALETTES };
 var ESBUILD = "0.25.12";
 var GLOBALS = {
   react: "React",
@@ -2588,7 +3029,7 @@ async function buildHtml(o) {
   }
   const missingFigures = figures2 ? figureIds.filter((id2) => !figures2.js.includes(JSON.stringify(id2)) && !new RegExp(`[{,]${id2.replace(/[$]/g, "\\$")}:`).test(figures2.js)) : [];
   const id = slug(basename(path, extname(path))) || "doc";
-  const theme = !o.theme ? EMBER : PAIRS[o.theme] ?? o.theme;
+  const theme = !o.theme ? DEFAULT_THEME : PAIRS[o.theme] ?? o.theme;
   const data = {
     version: 1,
     id,
@@ -2840,7 +3281,225 @@ async function importFrom(name, dirs) {
   throw new Error(`${name} isn't installed in ${dirs.join(" or ")}.`);
 }
 
+// src/node/mcp.ts
+import { existsSync as existsSync3, readFileSync as readFileSync3, readdirSync, statSync } from "fs";
+import { join as join3, relative as relative3, resolve as resolve4, sep as sep2 } from "path";
+import { createInterface } from "readline";
+var PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+var SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", "dist", "build", "coverage", "out", "vendor"]);
+var MAX_FILES = 5e3;
+var INSTRUCTIONS = `These are dimensional documents: every section opens with a short first layer, and its other layers (named in each document's legend, such as Explanation and Reference) tell the same section in more depth or for another reader. Read them in this order, and stop as soon as you can answer:
+1. outline: every document's title, layers and numbered section headings. Headings are statements, so the outline alone says what each document claims.
+2. find: which sections, and which layer of each, mention some words.
+3. open: one section, with all its layers or only the ones named.
+read gives a whole document at one layer: the first layer by default, which is the document in brief.`;
+var TOOLS = [
+  {
+    name: "outline",
+    description: "List the dimensional documents served, each with its title, its layers, and its sections numbered for `open`. Start here.",
+    inputSchema: {
+      type: "object",
+      properties: { file: { type: "string", description: "One document, by its path or file name. All of them when left out." } }
+    }
+  },
+  {
+    name: "find",
+    description: "Find which sections mention a query, best first, with the layer each hit is in and the section's number for `open`. Every word must appear in one block; put a phrase in double quotes to keep it together.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string" },
+        limit: { type: "integer", minimum: 1, description: "At most this many sections (8 by default)." }
+      },
+      required: ["query"]
+    }
+  },
+  {
+    name: "open",
+    description: "Open one section of a document with each of its layers in turn and its code, or only the layers named. Use after `outline` or `find`; a reader who has the first layer usually wants one deeper layer, not all of them.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        file: { type: "string", description: "The document, by its path or file name." },
+        section: { type: "string", description: "The section's number from `outline` or `find` (0 for the intro), its id, or its heading." },
+        layers: { type: "array", items: { type: "string" }, description: "Only these layers, by name (`Reference`) or number (`2`)." }
+      },
+      required: ["file", "section"]
+    }
+  },
+  {
+    name: "read",
+    description: "Read a whole document at one layer: the first layer by default, which is the whole document in brief, or every section at the layer named.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        file: { type: "string", description: "The document, by its path or file name." },
+        layer: { type: "string", description: "A layer's name (`Explanation`) or number; `full` for every section at its last layer." }
+      },
+      required: ["file"]
+    }
+  }
+];
+function discoverDocs(paths, cwd) {
+  const out = /* @__PURE__ */ new Map();
+  const add = (path) => {
+    if (out.size >= MAX_FILES) return;
+    const name = relative3(cwd, path).split(sep2).join("/") || path;
+    out.set(path, { name, path });
+  };
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      const p = join3(dir, e.name);
+      if (e.isDirectory()) {
+        if (!e.name.startsWith(".") && !SKIP_DIRS.has(e.name)) walk(p);
+      } else if (e.isFile() && /\.md$/i.test(e.name) && !/\.(short|full|outline)\.md$/i.test(e.name)) {
+        try {
+          if (isDimensional(readFileSync3(p, "utf8"))) add(p);
+        } catch {
+        }
+      }
+    }
+  };
+  for (const given of paths.length ? paths : ["."]) {
+    const p = resolve4(cwd, given);
+    if (!existsSync3(p)) throw new Error(`mcp: no such file or directory: ${given}`);
+    if (statSync(p).isDirectory()) walk(p);
+    else add(p);
+  }
+  return [...out.values()];
+}
+var ToolError = class extends Error {
+};
+function mcpTools(docs) {
+  const pick = (file) => {
+    const all = docs();
+    if (typeof file !== "string" || !file.trim()) throw new ToolError("Name a document: `file`, as `outline` lists it.");
+    const want = file.trim().replace(/\\/g, "/").replace(/^\.\//, "");
+    const exact = all.find((d) => d.name === want);
+    if (exact) return exact;
+    const hits = all.filter((d) => d.name.endsWith("/" + want));
+    if (hits.length === 1) return hits[0];
+    if (hits.length) throw new ToolError(`\`${file}\` matches several documents: ${hits.map((d) => d.name).join(", ")}.`);
+    throw new ToolError(`No document \`${file}\`. Served: ${all.map((d) => d.name).join(", ") || "none"}.`);
+  };
+  const text = (d) => readFileSync3(d.path, "utf8");
+  const outline = (args) => {
+    const list = args.file !== void 0 ? [pick(args.file)] : docs();
+    if (!list.length) return "No dimensional documents are served.";
+    return list.map((d) => {
+      const doc = parseDimensional(text(d));
+      const lines = [`${d.name}: ${doc.title || "(untitled)"}`, `Layers: ${doc.levels.join(" \xB7 ")}`];
+      if (doc.intro) lines.push("  0. (intro)");
+      doc.sections.forEach((s, i) => lines.push(`  ${i + 1}. ${s.heading}`));
+      return lines.join("\n");
+    }).join("\n\n");
+  };
+  const find2 = (args) => {
+    if (typeof args.query !== "string" || !args.query.trim()) throw new ToolError("Give a `query`.");
+    const limit = args.limit === void 0 ? 8 : Number(args.limit);
+    if (!Number.isInteger(limit) || limit < 1) throw new ToolError("`limit` is a whole number from 1.");
+    const found = findInDocs(
+      docs().map((d) => ({ file: d.name, src: text(d) })),
+      args.query,
+      { limit }
+    );
+    return found.length ? formatFind(found) : `No section mentions "${args.query}".`;
+  };
+  const open = (args) => {
+    const d = pick(args.file);
+    const section = args.section === void 0 ? "" : String(args.section);
+    if (!section.trim()) throw new ToolError("Name a `section`: its number from `outline`, its id or its heading.");
+    const layers = Array.isArray(args.layers) ? args.layers.map(String).filter((l) => l.trim()) : void 0;
+    return cutVersion(text(d), layers?.length ? { path: section, layers } : { path: section });
+  };
+  const read2 = (args) => {
+    const d = pick(args.file);
+    const layer = args.layer === void 0 ? "" : String(args.layer).trim();
+    if (!layer) return cutVersion(text(d), "short");
+    if (layer.toLowerCase() === "full") return cutVersion(text(d), "full");
+    const n = Number(layer);
+    return cutVersion(text(d), { layer: Number.isInteger(n) && n > 0 ? n : layer });
+  };
+  const byName = { outline, find: find2, open, read: read2 };
+  return (name, args) => {
+    const tool = byName[name];
+    if (!tool) return { content: [{ type: "text", text: `No tool \`${name}\`.` }], isError: true };
+    try {
+      return { content: [{ type: "text", text: tool(args ?? {}) }] };
+    } catch (e) {
+      return { content: [{ type: "text", text: e instanceof Error ? e.message : String(e) }], isError: true };
+    }
+  };
+}
+function mcpHandler(opts) {
+  const call = mcpTools(() => discoverDocs(opts.paths, opts.cwd));
+  const ok = (id, result) => ({ jsonrpc: "2.0", id, result });
+  const fail = (id, code2, message) => ({ jsonrpc: "2.0", id: id ?? null, error: { code: code2, message } });
+  return (msg) => {
+    if (!msg || typeof msg !== "object" || typeof msg.method !== "string") {
+      return msg && typeof msg === "object" && "id" in msg ? fail(msg.id, -32600, "Invalid request") : null;
+    }
+    const isRequest = msg.id !== void 0 && msg.id !== null;
+    if (!isRequest) return null;
+    switch (msg.method) {
+      case "initialize": {
+        const asked = typeof msg.params?.protocolVersion === "string" ? msg.params.protocolVersion : "";
+        return ok(msg.id, {
+          protocolVersion: PROTOCOLS.includes(asked) ? asked : PROTOCOLS[0],
+          capabilities: { tools: { listChanged: false } },
+          serverInfo: { name: "dmdoc", version: opts.version },
+          instructions: INSTRUCTIONS
+        });
+      }
+      case "ping":
+        return ok(msg.id, {});
+      case "tools/list":
+        return ok(msg.id, { tools: TOOLS });
+      case "tools/call": {
+        const name = msg.params?.name;
+        if (typeof name !== "string") return fail(msg.id, -32602, "tools/call needs a tool `name`.");
+        return ok(msg.id, call(name, msg.params?.arguments ?? {}));
+      }
+      default:
+        return fail(msg.id, -32601, `Method not found: ${msg.method}`);
+    }
+  };
+}
+function serveMcp(opts, err) {
+  const found = discoverDocs(opts.paths, opts.cwd);
+  err(`dmdoc mcp: serving ${found.length} document${found.length === 1 ? "" : "s"} from ${opts.paths.join(", ") || "."}
+`);
+  const handle = mcpHandler(opts);
+  const send = (m) => process.stdout.write(JSON.stringify(m) + "\n");
+  const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  rl.on("line", (line2) => {
+    if (!line2.trim()) return;
+    let msg;
+    try {
+      msg = JSON.parse(line2);
+    } catch {
+      send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
+      return;
+    }
+    if (Array.isArray(msg)) {
+      const out = msg.map((m) => handle(m)).filter((r) => r !== null);
+      if (out.length) send(out);
+    } else {
+      const r = handle(msg);
+      if (r) send(r);
+    }
+  });
+  return new Promise((done) => rl.on("close", () => done(0)));
+}
+
 // src/cli/main.ts
+var VERSION = true ? "0.3.0" : "dev";
 var USAGE = `dmdoc: tools for dimensional documents
 
 Usage:
@@ -2850,11 +3509,20 @@ Usage:
       A .json file is a collection manifest: lints it, each of its
       documents, and what spans them (terms, links between pages).
 
-  dmdoc format <file> [-o <out>] [--write] [--check] [--root <dir>]
+  dmdoc init <file> [-o <out>] [--write] [--layers <model>] [--blocks plain]
+      Start a dimensional document from a Markdown file: front matter
+      naming the model (explain by default; procedure, decision, report,
+      audience, scope, teach), a title if it has none, and the legend
+      under it. Keeps what's there. Prints it, writes <out>, or rewrites
+      <file> (--write). Lint it after: it says what to write.
+
+  dmdoc format <file> [-o <out>] [--write] [--check] [--root <dir>] [--blocks quoted|plain]
       Write the published form of a document in either form. Prints it,
       writes it to <out>, or rewrites <file> (--write). --check writes
       nothing and exits 1 when <out>, or else <file>, differs from it.
-      --root fills code facets from a repo.
+      --root fills code facets from a repo. --blocks rewrites every block
+      quoted (each line under a >, the default) or plain (as written,
+      easier to edit by hand), and the front matter's blocks: to match.
 
   dmdoc versions <file> [--short | --full | --layer <name|n> | --outline | --path <section>]
                               [--facets] [-o <out>] [--write [--check]]
@@ -2890,11 +3558,21 @@ Usage:
       ~/.cache/dmdoc. --framework is the path the figures import the
       framework by, when not @jekrch/dimensional-docs. CSS the figures
       import comes along; --css adds a stylesheet of your own (repeatable).
-      --theme is ember,
-      teal or cobalt (following the reader's colour scheme), or one theme
-      by name (teal-dark). --artifact leaves out the download control, for
-      hosts that never let a page save a file, such as a Claude artifact.
+      --theme is a family following the reader's colour scheme: cobalt
+      (the default), ember, teal, rfc or draft, or an editor palette:
+      solarized, catppuccin or nord. Or one theme by name (teal-dark).
+      --artifact leaves out the download control, for hosts that never let
+      a page save a file, such as a Claude artifact.
       Code is coloured when the project has Shiki.
+
+  dmdoc mcp [<file|dir>...]
+      Serve documents to any agent over the Model Context Protocol
+      (stdio). Its tools follow the reading path: outline, find, open one
+      section at the layers it needs, and read a whole document at one
+      layer. Directories (default: .) are searched for dimensional .md
+      files. Read-only. Add it to a client as: npx -y @jekrch/dmdoc mcp docs
+
+  dmdoc --version
 
 The repo root defaults to the nearest directory above the file with a .git.
 `;
@@ -2909,12 +3587,21 @@ function run(argv, io = defaultIo) {
     io.out(USAGE);
     return command ? 0 : 2;
   }
+  if (command === "--version" || command === "-v" || command === "version") {
+    io.out(`${VERSION}
+`);
+    return 0;
+  }
   try {
     switch (command) {
       case "lint":
         return lint(rest, io);
+      case "init":
+        return init(rest, io);
       case "format":
         return format(rest, io);
+      case "mcp":
+        return mcp(rest, io);
       case "versions":
         return versions(rest, io);
       case "find":
@@ -2942,8 +3629,8 @@ ${USAGE}`);
   }
 }
 function read(path) {
-  if (!existsSync3(path)) throw new Error(`No such file: ${path}`);
-  return readFileSync3(path, "utf8");
+  if (!existsSync4(path)) throw new Error(`No such file: ${path}`);
+  return readFileSync4(path, "utf8");
 }
 function styleOf(v) {
   if (v === void 0 || v === "text") return "text";
@@ -2974,15 +3661,15 @@ function lint(args, io) {
   let warnings = 0;
   const all = {};
   for (const file of positionals) {
-    const path = resolve4(io.cwd, file);
+    const path = resolve5(io.cwd, file);
     const withRoot = values.root !== void 0;
     const opts = withRoot ? { read: fileReader(repoRoot(file, values.root, io.cwd)) } : {};
     const byFile = {};
     if (/\.json$/i.test(file)) {
       const base = dirname4(path);
-      const docs = (f) => existsSync3(resolve4(base, f)) ? readFileSync3(resolve4(base, f), "utf8") : null;
+      const docs = (f) => existsSync4(resolve5(base, f)) ? readFileSync4(resolve5(base, f), "utf8") : null;
       for (const { file: f, ...d } of lintCollection(read(path), docs, opts)) {
-        const name = f ? relative3(io.cwd, resolve4(base, f)) : file;
+        const name = f ? relative4(io.cwd, resolve5(base, f)) : file;
         (byFile[name] ??= []).push(d);
       }
       byFile[file] ??= [];
@@ -3012,21 +3699,24 @@ function format(args, io) {
       out: { type: "string", short: "o" },
       write: { type: "boolean" },
       check: { type: "boolean" },
-      root: { type: "string" }
+      root: { type: "string" },
+      blocks: { type: "string" }
     }
   });
   const [file] = positionals;
   if (!file || positionals.length > 1) throw new Error("format: name one file.");
-  const path = resolve4(io.cwd, file);
+  const blocks = values.blocks;
+  if (blocks !== void 0 && blocks !== "quoted" && blocks !== "plain") throw new Error(`format: --blocks takes quoted or plain, not "${blocks}".`);
+  const path = resolve5(io.cwd, file);
   const root = repoRoot(file, values.root, io.cwd);
-  const { text, diagnostics } = formatDimensional(read(path), { read: fileReader(root) });
+  const { text, diagnostics } = formatDimensional(read(path), { read: fileReader(root), blocks });
   printDiagnostics(file, diagnostics, { ...io, out: io.err });
-  const target = values.write ? path : values.out ? resolve4(io.cwd, values.out) : null;
+  const target = values.write ? path : values.out ? resolve5(io.cwd, values.out) : null;
   if (values.check) {
     const checked = target ?? path;
-    const current = existsSync3(checked) ? readFileSync3(checked, "utf8") : null;
+    const current = existsSync4(checked) ? readFileSync4(checked, "utf8") : null;
     if (current !== text) {
-      io.err(`${relative3(io.cwd, checked)} isn't formatted. Run dmdoc format ${file}${values.out ? ` -o ${values.out}` : " --write"}.
+      io.err(`${relative4(io.cwd, checked)} isn't formatted. Run dmdoc format ${file}${values.out ? ` -o ${values.out}` : " --write"}.
 `);
       return 1;
     }
@@ -3035,6 +3725,33 @@ function format(args, io) {
   if (target) writeFileSync(target, text);
   else io.out(text);
   return diagnostics.some((d) => d.severity === "error") ? 1 : 0;
+}
+function init(args, io) {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { out: { type: "string", short: "o" }, write: { type: "boolean" }, layers: { type: "string" }, blocks: { type: "string" } }
+  });
+  const [file] = positionals;
+  if (!file || positionals.length > 1) throw new Error("init: name one file.");
+  const blocks = values.blocks;
+  if (blocks !== void 0 && blocks !== "quoted" && blocks !== "plain") throw new Error(`init: --blocks takes quoted or plain, not "${blocks}".`);
+  const path = resolve5(io.cwd, file);
+  const text = initDimensional(read(path), { layers: values.layers, blocks });
+  const target = values.write ? path : values.out ? resolve5(io.cwd, values.out) : null;
+  if (!target) {
+    io.out(text);
+    return 0;
+  }
+  writeFileSync(target, text);
+  const shown = values.write ? file : values.out;
+  io.err(`${shown}: started. Next: dmdoc lint ${shown}
+`);
+  return 0;
+}
+function mcp(args, io) {
+  const { positionals } = parseArgs({ args, allowPositionals: true, options: {} });
+  return serveMcp({ paths: positionals, cwd: io.cwd, version: VERSION }, io.err);
 }
 function versions(args, io) {
   const { values, positionals } = parseArgs({
@@ -3057,25 +3774,25 @@ function versions(args, io) {
   const [file] = positionals;
   if (!file || positionals.length > 1) throw new Error("versions: name one file.");
   if (values.check && !values.write) throw new Error("versions: --check goes with --write.");
-  const path = resolve4(io.cwd, file);
+  const path = resolve5(io.cwd, file);
   const src = read(path);
   const opts = { facets: values.facets };
   if (values.write) {
-    const stem = join3(dirname4(path), basename2(path).replace(/\.md$/i, ""));
+    const stem = join4(dirname4(path), basename2(path).replace(/\.md$/i, ""));
     let stale = 0;
     for (const [suffix, spec2] of [["short", "short"], ["full", "full"], ["outline", "outline"]]) {
       const target = `${stem}.${suffix}.md`;
       const text2 = cutVersion(src, spec2, opts);
       if (values.check) {
-        if (!existsSync3(target) || readFileSync3(target, "utf8") !== text2) {
-          io.err(`${relative3(io.cwd, target)} is out of date. Run dmdoc versions ${file} --write.
+        if (!existsSync4(target) || readFileSync4(target, "utf8") !== text2) {
+          io.err(`${relative4(io.cwd, target)} is out of date. Run dmdoc versions ${file} --write.
 `);
           stale++;
         }
         continue;
       }
       writeFileSync(target, text2);
-      io.out(`${relative3(io.cwd, target)}
+      io.out(`${relative4(io.cwd, target)}
 `);
     }
     return stale ? 1 : 0;
@@ -3096,7 +3813,7 @@ function versions(args, io) {
     spec = { layer: Number.isInteger(n) ? n : layer };
   }
   const text = cutVersion(src, spec, opts);
-  if (values.out) writeFileSync(resolve4(io.cwd, values.out), text);
+  if (values.out) writeFileSync(resolve5(io.cwd, values.out), text);
   else io.out(text);
   return 0;
 }
@@ -3110,7 +3827,7 @@ function find(args, io) {
   if (!query || !files.length) throw new Error("find: give a query, then at least one file.");
   const limit = values.limit === void 0 ? 10 : Number(values.limit);
   if (!Number.isInteger(limit) || limit < 1) throw new Error("find: --limit takes a whole number from 1.");
-  const docs = files.map((file) => ({ file, src: read(resolve4(io.cwd, file)) }));
+  const docs = files.map((file) => ({ file, src: read(resolve5(io.cwd, file)) }));
   const found = findInDocs(docs, query, { limit });
   if (values.json) io.out(JSON.stringify(found, null, 2) + "\n");
   else if (found.length) io.out(formatFind(found) + "\n");
@@ -3132,7 +3849,7 @@ function refresh(args, io) {
   let stale = false;
   const all = {};
   for (const file of positionals) {
-    const path = resolve4(io.cwd, file);
+    const path = resolve5(io.cwd, file);
     const src = read(path);
     const r = refreshSnippets(src, fileReader(repoRoot(file, values.root, io.cwd)));
     all[file] = { diagnostics: r.diagnostics, bindings: r.bindings };
@@ -3186,14 +3903,14 @@ async function html(args, io) {
   if (positionals.length !== 1) throw new Error("html: name one document.");
   if (values.framework && !values.figures) throw new Error("html: --framework goes with --figures.");
   const file = positionals[0];
-  const path = resolve4(io.cwd, file);
+  const path = resolve5(io.cwd, file);
   read(path);
   const r = await buildHtml({
     file: path,
     repo: repoRoot(file, values.root, io.cwd),
-    figures: values.figures && resolve4(io.cwd, values.figures),
-    framework: values.framework && resolve4(io.cwd, values.framework),
-    css: values.css?.map((f) => resolve4(io.cwd, f)),
+    figures: values.figures && resolve5(io.cwd, values.figures),
+    framework: values.framework && resolve5(io.cwd, values.framework),
+    css: values.css?.map((f) => resolve5(io.cwd, f)),
     theme: values.theme,
     artifact: values.artifact,
     log: io.err
@@ -3208,7 +3925,7 @@ async function html(args, io) {
 `);
   }
   if (values.out) {
-    writeFileSync(resolve4(io.cwd, values.out), r.html);
+    writeFileSync(resolve5(io.cwd, values.out), r.html);
     io.err(`${values.out}: ${(Buffer.byteLength(r.html) / 1024).toFixed(0)} KB${values.figures ? `, ${r.figureIds.length - r.missingFigures.length} live figure${r.figureIds.length - r.missingFigures.length === 1 ? "" : "s"}` : ""}
 `);
   } else {
@@ -3229,7 +3946,7 @@ function drift(args, io) {
   const all = {};
   const changedBy = /* @__PURE__ */ new Map();
   for (const file of positionals) {
-    const path = resolve4(io.cwd, file);
+    const path = resolve5(io.cwd, file);
     const now = read(path);
     const top = gitTop(path);
     if (!changedBy.has(top)) {
@@ -3237,7 +3954,7 @@ function drift(args, io) {
       changedBy.set(top, changedSince(top, since));
     }
     const root = repoRoot(file, values.root, io.cwd);
-    const changed = changedBy.get(top).map((p) => relative3(root, p).split("\\").join("/")).filter((p) => !p.startsWith(".."));
+    const changed = changedBy.get(top).map((p) => relative4(root, p).split("\\").join("/")).filter((p) => !p.startsWith(".."));
     const ds = driftDimensional(showAt(top, since, path), now, { changed, base: since });
     all[file] = ds;
     warnings += ds.length;

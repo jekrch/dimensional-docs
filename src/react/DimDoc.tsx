@@ -173,7 +173,7 @@ export function DimDoc(props: DimDocProps) {
 
   const { allTerms, term } = useTerms(pages, props.terms, page);
   const { cites, cite } = useCites(page.sources);
-  const { searchOn, searchOpen, setSearchOpen, find, searchPages, index, recentSearches, openSearch, pickHit, stepFind, closeFind } =
+  const { searchOn, searchOpen, setSearchOpen, find, searchPages, index, recentSearches, forgetSearch, openSearch, pickHit, stepFind, closeFind } =
     useDocSearch({
       search: props.search,
       pages,
@@ -446,13 +446,15 @@ export function DimDoc(props: DimDocProps) {
               </>
             )}
           </p>
-          {pageLevels.length > 1 && <DepthSwitch levels={pageLevels} pressed={pressed} spread={spread} onChange={(d) => setPageDepth(d)} />}
+          {pageLevels.length > 1 && (
+            <div className="dd-page-switch">
+              <DepthSwitch levels={pageLevels} pressed={pressed} spread={spread} onChange={(d) => setPageDepth(d)} />
+            </div>
+          )}
         </div>
-        {/* The page switch's rule ends the head, or the glossary's letter row
-            under it; without either, the divider does. */}
-        {pageLevels.length <= 1 && !(isGlossary && allTerms.length >= GLOSSARY_INDEX_AT) && (
-          <div className="dd-divider" aria-hidden="true" />
-        )}
+        {/* The divider ends the head, so the page's switch sits apart from
+            the first section's, or the glossary's letter row does. */}
+        {!(isGlossary && allTerms.length >= GLOSSARY_INDEX_AT) && <div className="dd-divider" aria-hidden="true" />}
       </header>
 
       <div
@@ -584,6 +586,7 @@ export function DimDoc(props: DimDocProps) {
           levels={levels}
           initialQuery={find?.query ?? ""}
           recent={recentSearches()}
+          onForget={forgetSearch}
           zIndex={zIndex + 20}
           onPick={pickHit}
           onClose={() => setSearchOpen(false)}

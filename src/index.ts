@@ -10,8 +10,9 @@
  *   them.
  * - `styles/dimensional.css`: the stylesheet, in `@layer dd`, importing its
  *   parts from `styles/parts/` in cascade order: tokens, the built-in
- *   themes (ember, teal and cobalt, each light and dark), then one file per
- *   component. `core/theme` writes a theme object as tokens.
+ *   themes (ember, teal, cobalt, rfc and draft, each light and dark), then
+ *   one file per component. `core/theme` writes a theme object as tokens;
+ *   the editor palettes are theme objects in `themes/`, a subpath of their own.
  *
  * Imports nothing from the app it lives in; React and React DOM only.
  */
@@ -37,7 +38,7 @@ export type { IdleCache } from "./core/idleCache";
 // returns an AppBehind.
 export type { SpyOptions, SpyState } from "./core/scroll";
 export type { AppBehind } from "./core/layers";
-export { COBALT, EMBER, TEAL, defineTheme, resolveTheme, themeAttrs, tokenProperty } from "./core/theme";
+export { COBALT, DRAFT, EMBER, RFC, TEAL, defineTheme, resolveTheme, themeAttrs, tokenProperty } from "./core/theme";
 export { createSearchIndex, parsedDocRecords, queryTerms, snippet } from "./core/search";
 export type { SearchHit, SearchIndex, SearchKind, SearchOptions, SearchRecord, Snippet } from "./core/search";
 export { THEME_TRANSITION_CLASS, transitionTheme } from "./core/themeTransition";

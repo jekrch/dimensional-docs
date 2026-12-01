@@ -13,7 +13,7 @@ layers:
 
 Reference · Layers: overview · usage · details
 
-A dimensional document is a Markdown file. Published, it folds on GitHub with no build step and parses into the model the reader renders. While drafting, colon fences are quicker to write, and `dmdoc format` turns them into the published form. Press `D` for the Markdown to copy, and again for every rule. The format itself is defined in the [spec](https://github.com/jekrch/dimensional-docs/blob/main/docs/dimensional-docs.md).
+A dimensional document is a Markdown file. Published, it folds on GitHub with no build step and parses into the model the reader renders. While drafting, colon fences are quicker to write, and `dmdoc format` turns them into the published form, quoted or plain. Press `D` for the Markdown to copy, and again for every rule. The format itself is defined in the [spec](https://github.com/jekrch/dimensional-docs/blob/main/docs/dimensional-docs.md).
 
 ## A section's own prose is its first layer
 
@@ -85,6 +85,8 @@ A legend under the title names the document's layers. Each section's own prose i
 >
 > The older form, with `L2` and `L3` summaries and each layer nested inside the one before, still parses. `dmdoc lint` warns about it and `dmdoc format` brings it up to date.
 >
+> Prose can use the inline HTML a GitHub README does. `<a href>`, `<strong>`, `<b>`, `<em>`, `<i>` and `<kbd>` read as their Markdown, wrappers such as `<p align="center">` and `<div>` as if they weren't there, a one-line `<h1>` to `<h6>` as a heading, and common character references (`&nbsp;`, `&middot;`) as their characters. Tags whose meaning would be lost (`<u>`, `<del>`, `<mark>`) keep their text, and lint warns. A link opens only when it's an http(s), `mailto:` or `tel:` address, or a page in the document; any other address shows as text.
+>
 > <br>
 
 </details>
@@ -128,6 +130,61 @@ The authoring form writes the same blocks as colon fences: `::: in depth` opens 
 > <br>
 >
 > Code facets written as `::: code path#symbol` are filled at build time, by the Vite plugin or by `dmdoc format`. A document parsed at runtime with `parseDimensional` shows the reference only, since the browser can't read the repo.
+>
+> <br>
+
+</details>
+
+## Plain blocks trade the quote bar for easy editing
+
+Quoting every line of a block greys it on GitHub, but makes the file awkward to edit by hand: reflowing a paragraph or fixing a typo means keeping each `>` in place. With `blocks: plain` in the front matter, a document writes its blocks' lines as they are. It folds the same everywhere, reads into the same model, and `dmdoc format --blocks` converts between the two.
+
+<details>
+<summary>Usage</summary>
+
+> <br>
+>
+> ```markdown
+> ---
+> dimensional: 0.5
+> layers: explain
+> blocks: plain
+> ---
+>
+> # Webhooks
+>
+> Guide · Layers: overview · explanation · reference
+>
+> ## Failed webhooks retry for up to a day
+>
+> A failed delivery is retried after 30 seconds, then after twice as
+> long each time, until the gap reaches six hours.
+>
+> <details>
+> <summary>Explanation</summary>
+>
+> Doubling the gap keeps a receiver that is down from being flooded…
+>
+> </details>
+> ```
+>
+> ```sh
+> dmdoc format doc.md --blocks plain --write    # quoted to plain, front matter included
+> dmdoc format doc.md --blocks quoted --write   # and back
+> ```
+>
+> <br>
+
+</details>
+
+<details>
+<summary>Details</summary>
+
+> <br>
+>
+> A plain block still needs a blank line after `</summary>` and before `</details>`, or GitHub shows its Markdown as raw text. It needs no `<br>` spacers, since without a quote bar there is nothing to set the text off from. A `---` rule, a footnote-like line and a code sample that shows `</details>` all stay inside the block that holds them.
+>
+> Lint warns about a block whose style doesn't match the front matter's, and `format` rewrites it to match. Quoted is the default, so a document without `blocks:` reads as it always has. Every tool, the reader and the Vite plugin read both styles.
 >
 > <br>
 

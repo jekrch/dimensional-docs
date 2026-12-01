@@ -1,10 +1,10 @@
 import { useCallback, useState } from "react";
 import { flushSync } from "react-dom";
 import type { StorageAdapter } from "../../core/adapters";
-import { isSchemePair, type ColorMode } from "../../core/theme";
+import { DEFAULT_THEME, isSchemePair, type ColorMode } from "../../core/theme";
 import { transitionTheme } from "../../core/themeTransition";
 import { isColorMode } from "../ColorModeSwitch";
-import { usePrefersDark, useTheme } from "../theme";
+import { useOuterTheme, usePrefersDark, useTheme } from "../theme";
 import type { DimDocProps } from "./types";
 
 /**
@@ -21,9 +21,15 @@ export function useColorMode(
     return isColorMode(m) ? m : "auto";
   });
   const colorMode = props.colorMode ?? ownColorMode;
-  const theme = useTheme(props.theme, colorMode);
+  // A document inside another with no theme of its own wears the outer one's,
+  // tokens and all, and flips with it.
+  const outer = useOuterTheme();
+  const inherits = props.theme === undefined && outer !== null;
+  const choice = props.theme ?? DEFAULT_THEME;
+  const own = useTheme(inherits ? undefined : choice, colorMode);
+  const theme = inherits ? outer : own;
   const prefersDark = usePrefersDark();
-  const colorModeSwitch = !!props.colorModeSwitch && isSchemePair(props.theme);
+  const colorModeSwitch = !inherits && !!props.colorModeSwitch && isSchemePair(choice);
   const { onColorModeChange } = props;
   const controlledColorMode = props.colorMode !== undefined;
   const changeColorMode = useCallback(

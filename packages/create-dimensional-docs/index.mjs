@@ -89,7 +89,9 @@ async function main() {
   const made = create(folder, { title });
   const m = manager();
   const run = (s) => (m === "npm" ? `npm run ${s}` : `${m} ${s}`);
-  const cd = relative(process.cwd(), made.dir) || ".";
+  // Relative when it's under here; a folder elsewhere reads better as itself.
+  const rel = relative(process.cwd(), made.dir) || ".";
+  const cd = rel.startsWith("..") ? made.dir : rel;
   process.stdout.write(`
 Made "${made.title}" in ${cd}.
 

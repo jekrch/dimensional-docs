@@ -30,6 +30,13 @@ function bare(raw: string): string {
   return raw.replace(/^(\s*>\s?)+/, "");
 }
 
+/** A line with `q` quote levels taken off. */
+function unquote(raw: string, q: number): string {
+  let s = raw;
+  for (let k = 0; k < q; k++) s = s.replace(/^\s*>\s?/, "");
+  return s;
+}
+
 /** The prefix that puts a line at quote depth `q`. */
 export function quoted(text: string, q: number): string {
   if (q === 0) return text;
@@ -83,7 +90,8 @@ export function refreshSnippets(src: string, read: SourceReader): RefreshResult 
       continue;
     }
     const fresh = fenceSnippet(r.snippet);
-    const old = bares.slice(i + 1, close);
+    // Only the binding's own quote levels come off: a snippet can have `>` of its own (Markdown, a shell prompt).
+    const old = lines.slice(i + 1, close).map((l) => unquote(l, q));
     const same = old.length === fresh.length && old.every((l, k) => l.trimEnd() === fresh[k].trimEnd());
     bindings.push(same ? { line: i + 1, ref, status: "current" } : { line: i + 1, ref, status: "updated", before: old, after: fresh });
     out.push(lines[i], ...(same ? lines.slice(i + 1, close) : fresh.map((l) => quoted(l, q))), lines[close]);

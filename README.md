@@ -38,6 +38,7 @@ with lint, its short version and its outline beside it.
 | [`@jekrch/dmdoc`](https://www.npmjs.com/package/@jekrch/dmdoc) | The `dmdoc` command alone: one Node file with no dependencies, for `npx`. |
 | [Claude Code plugin](#write-your-first-one) | The writing skill: a model drafts the layers, `dmdoc` checks them. |
 | [GitHub Action](#check-documents-in-ci) | Lint, stale code snippets and layer drift on every pull request. |
+| [MCP server](#read-documents-from-any-agent) | `dmdoc mcp`: outline, find and open sections from any agent. |
 
 Both npm packages are published from CI with
 [provenance](https://docs.npmjs.com/generating-provenance-statements).
@@ -93,6 +94,10 @@ npx @jekrch/dmdoc lint docs/retries.md
 npx @jekrch/dmdoc versions docs/retries.md
 ```
 
+To start from a Markdown file you already have, `npx @jekrch/dmdoc init
+README.md --write` adds the front matter and legend, and lint says what to
+write next.
+
 The file folds on GitHub as it is. To read it in the reader, or send it to
 someone, write it as one web page that needs nothing else, with its figures
 live:
@@ -120,6 +125,19 @@ unchanged first layer:
 
 [The dmdoc command](demo/content/reference/cli.md) lists its inputs, and
 the `dmdoc drift` command it runs.
+
+## Read documents from any agent
+
+`dmdoc mcp` serves a folder of documents over the Model Context Protocol,
+so any agent that speaks it reads the outline first, finds a section, and
+opens just that section at the layer it needs:
+
+```sh
+claude mcp add docs -- npx -y @jekrch/dmdoc mcp docs
+```
+
+[The dmdoc command](demo/content/reference/cli.md) has the JSON for other
+clients and what each tool returns.
 
 The rest of this README is the React reader, for showing documents as a
 docs site, as help over an app, or embedded in another page.
@@ -174,6 +192,10 @@ long each time, until the gap reaches six hours.
 Doubling the gap keeps a receiver that is down from being flooded…
 :::
 ```
+
+The published form quotes each block's lines with `>`. For a file people
+will edit by hand, `blocks: plain` in the front matter writes them as they
+are; `dmdoc format --blocks plain` converts one.
 
 Publish it, which also fills any code facets from the repo, and check it:
 

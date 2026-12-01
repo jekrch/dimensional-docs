@@ -12,6 +12,12 @@ import { cutVersion, type VersionSpec } from "../tools/versions";
 import { driftDimensional } from "../tools/drift";
 import { changedSince, checkRef, gitTop, showAt } from "../node/git";
 import { buildHtml } from "../node/html";
+import { serveMcp } from "../node/mcp";
+import { initDimensional } from "../tools/init";
+
+declare const __DMDOC_VERSION__: string | undefined;
+/** The package's version, put in by the build; "dev" when run from source. */
+const VERSION = typeof __DMDOC_VERSION__ === "string" ? __DMDOC_VERSION__ : "dev";
 
 const USAGE = `dmdoc: tools for dimensional documents
 
@@ -22,11 +28,20 @@ Usage:
       A .json file is a collection manifest: lints it, each of its
       documents, and what spans them (terms, links between pages).
 
-  dmdoc format <file> [-o <out>] [--write] [--check] [--root <dir>]
+  dmdoc init <file> [-o <out>] [--write] [--layers <model>] [--blocks plain]
+      Start a dimensional document from a Markdown file: front matter
+      naming the model (explain by default; procedure, decision, report,
+      audience, scope, teach), a title if it has none, and the legend
+      under it. Keeps what's there. Prints it, writes <out>, or rewrites
+      <file> (--write). Lint it after: it says what to write.
+
+  dmdoc format <file> [-o <out>] [--write] [--check] [--root <dir>] [--blocks quoted|plain]
       Write the published form of a document in either form. Prints it,
       writes it to <out>, or rewrites <file> (--write). --check writes
       nothing and exits 1 when <out>, or else <file>, differs from it.
-      --root fills code facets from a repo.
+      --root fills code facets from a repo. --blocks rewrites every block
+      quoted (each line under a >, the default) or plain (as written,
+      easier to edit by hand), and the front matter's blocks: to match.
 
   dmdoc versions <file> [--short | --full | --layer <name|n> | --outline | --path <section>]
                               [--facets] [-o <out>] [--write [--check]]
@@ -62,11 +77,21 @@ Usage:
       ~/.cache/dmdoc. --framework is the path the figures import the
       framework by, when not @jekrch/dimensional-docs. CSS the figures
       import comes along; --css adds a stylesheet of your own (repeatable).
-      --theme is ember,
-      teal or cobalt (following the reader's colour scheme), or one theme
-      by name (teal-dark). --artifact leaves out the download control, for
-      hosts that never let a page save a file, such as a Claude artifact.
+      --theme is a family following the reader's colour scheme: cobalt
+      (the default), ember, teal, rfc or draft, or an editor palette:
+      solarized, catppuccin or nord. Or one theme by name (teal-dark).
+      --artifact leaves out the download control, for hosts that never let
+      a page save a file, such as a Claude artifact.
       Code is coloured when the project has Shiki.
+
+  dmdoc mcp [<file|dir>...]
+      Serve documents to any agent over the Model Context Protocol
+      (stdio). Its tools follow the reading path: outline, find, open one
+      section at the layers it needs, and read a whole document at one
+      layer. Directories (default: .) are searched for dimensional .md
+      files. Read-only. Add it to a client as: npx -y @jekrch/dmdoc mcp docs
+
+  dmdoc --version
 
 The repo root defaults to the nearest directory above the file with a .git.
 `;
@@ -90,12 +115,20 @@ export function run(argv: string[], io: Io = defaultIo): number | Promise<number
     io.out(USAGE);
     return command ? 0 : 2;
   }
+  if (command === "--version" || command === "-v" || command === "version") {
+    io.out(`${VERSION}\n`);
+    return 0;
+  }
   try {
     switch (command) {
       case "lint":
         return lint(rest, io);
+      case "init":
+        return init(rest, io);
       case "format":
         return format(rest, io);
+      case "mcp":
+        return mcp(rest, io);
       case "versions":
         return versions(rest, io);
       case "find":
@@ -196,13 +229,16 @@ function format(args: string[], io: Io): number {
       write: { type: "boolean" },
       check: { type: "boolean" },
       root: { type: "string" },
+      blocks: { type: "string" },
     },
   });
   const [file] = positionals;
   if (!file || positionals.length > 1) throw new Error("format: name one file.");
+  const blocks = values.blocks;
+  if (blocks !== undefined && blocks !== "quoted" && blocks !== "plain") throw new Error(`format: --blocks takes quoted or plain, not "${blocks}".`);
   const path = resolve(io.cwd, file);
   const root = repoRoot(file, values.root, io.cwd);
-  const { text, diagnostics } = formatDimensional(read(path), { read: reader(root) });
+  const { text, diagnostics } = formatDimensional(read(path), { read: reader(root), blocks });
   printDiagnostics(file, diagnostics, { ...io, out: io.err });
   const target = values.write ? path : values.out ? resolve(io.cwd, values.out) : null;
   if (values.check) {
@@ -218,6 +254,34 @@ function format(args: string[], io: Io): number {
   if (target) writeFileSync(target, text);
   else io.out(text);
   return diagnostics.some((d) => d.severity === "error") ? 1 : 0;
+}
+
+function init(args: string[], io: Io): number {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { out: { type: "string", short: "o" }, write: { type: "boolean" }, layers: { type: "string" }, blocks: { type: "string" } },
+  });
+  const [file] = positionals;
+  if (!file || positionals.length > 1) throw new Error("init: name one file.");
+  const blocks = values.blocks;
+  if (blocks !== undefined && blocks !== "quoted" && blocks !== "plain") throw new Error(`init: --blocks takes quoted or plain, not "${blocks}".`);
+  const path = resolve(io.cwd, file);
+  const text = initDimensional(read(path), { layers: values.layers, blocks });
+  const target = values.write ? path : values.out ? resolve(io.cwd, values.out) : null;
+  if (!target) {
+    io.out(text);
+    return 0;
+  }
+  writeFileSync(target, text);
+  const shown = values.write ? file : values.out!;
+  io.err(`${shown}: started. Next: dmdoc lint ${shown}\n`);
+  return 0;
+}
+
+function mcp(args: string[], io: Io): Promise<number> {
+  const { positionals } = parseArgs({ args, allowPositionals: true, options: {} });
+  return serveMcp({ paths: positionals, cwd: io.cwd, version: VERSION }, io.err);
 }
 
 function versions(args: string[], io: Io): number {

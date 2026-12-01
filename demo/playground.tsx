@@ -1,7 +1,8 @@
 import { Component, StrictMode, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { COBALT, DimDoc, EMBER, TEAL, markdownPage, memoryRoute, memoryStore, parseDimensional, themeAttrs, usePrefersDark, type RailState } from "../src/index";
-import { cutVersion, formatDimensional, lintDimensional, type Diagnostic, type SourceReader } from "../src/tools/index";
+import { COBALT, DRAFT, DimDoc, EMBER, RFC, TEAL, markdownPage, memoryRoute, memoryStore, parseDimensional, themeAttrs, usePrefersDark, type RailState } from "../src/index";
+import { CATPPUCCIN, NORD, SOLARIZED } from "../src/themes";
+import { cutVersion, formatDimensional, initDimensional, isDimensional, lintDimensional, type Diagnostic, type SourceReader } from "../src/tools/index";
 import "../src/styles/dimensional.css";
 import "./playground.css";
 import { openFromGitHub, parseGitHubUrl } from "./playground/github";
@@ -24,7 +25,8 @@ const EXAMPLES = [
 ] as const;
 
 const DRAFT_KEY = "dd-playground.draft";
-const VARIANT = { teal: TEAL, ember: EMBER, cobalt: COBALT } as const;
+// The docs site's families, by the names its switcher keeps.
+const VARIANT = { teal: TEAL, ember: EMBER, cobalt: COBALT, rfc: RFC, draft: DRAFT, solarized: SOLARIZED, catppuccin: CATPPUCCIN, nord: NORD } as const;
 type Family = keyof typeof VARIANT;
 
 function readStore(key: string): string | null {
@@ -42,21 +44,9 @@ function writeStore(key: string, v: string) {
   }
 }
 
-const hasFrontMatter = (s: string) => /^---\r?\n(?:(?!---)[^\n]*\n)*?dimensional:/.test(s);
 const words = (s: string) => (s.replace(/<[^>]+>|^[>#|\s-]+|[`*_[\]()]/gm, " ").match(/[\p{L}\p{N}][\p{L}\p{N}'’.,-]*/gu) ?? []).length;
 const fmt = (n: number) => n.toLocaleString("en");
 const FRONT = /^---\r?\n[\s\S]*?\n---\r?\n/;
-
-/** Adds front matter and a legend, so a plain file starts as a document lint can coach. */
-function startDocument(src: string): string {
-  let out = src;
-  if (!/^---\r?\n/.test(out)) out = `---\ndimensional: 0.5\nlayers: explain\n---\n\n${out.replace(/^\s+/, "")}`;
-  else if (!hasFrontMatter(out)) out = out.replace(/^---\r?\n/, "---\ndimensional: 0.5\nlayers: explain\n");
-  if (!/^(?:Layers|Levels):|·\s*(?:Layers|Levels):/m.test(out)) {
-    out = /^# .*$/m.test(out) ? out.replace(/^# .*$/m, (t) => `${t}\n\nGuide · Layers: overview · explanation · reference`) : out.replace(/^---\r?\n[\s\S]*?\n---\r?\n/, (fm) => `${fm}\n# Untitled\n\nGuide · Layers: overview · explanation · reference\n`);
-  }
-  return out;
-}
 
 class Boundary extends Component<{ children: ReactNode; resetKey: string }, { error: Error | null; key: string }> {
   state = { error: null as Error | null, key: this.props.resetKey };
@@ -348,7 +338,7 @@ function App() {
     history.replaceState(null, "", location.pathname);
   };
 
-  const plainFile = src !== null && !hasFrontMatter(src);
+  const plainFile = src !== null && !isDimensional(src);
 
   return (
     <div className="dd-root pg" {...themeAttrs(pair, dark)} data-pane={pane}>
@@ -423,7 +413,7 @@ function App() {
             placeholder="Paste Markdown here, or pick an example."
           />
           <div className="pg-under">
-            {plainFile && <ConvertCard name={name} onStart={() => setSrc((s) => startDocument(s ?? ""))} />}
+            {plainFile && <ConvertCard name={name} onStart={() => setSrc((s) => initDimensional(s ?? ""))} />}
             {out.ok ? <Problems list={out.diagnostics} onGo={goToLine} /> : <p className="pg-small">Lint stopped: {out.error}</p>}
           </div>
         </div>

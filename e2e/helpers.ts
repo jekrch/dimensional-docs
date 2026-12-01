@@ -5,7 +5,28 @@ export const DEMO = "http://localhost:4173/dimensional-docs/";
 /** The host fixture in e2e/app (overlay, embedded, and page mode without the demo's chrome). */
 export const HOSTS = "http://localhost:4174/";
 
-export const THEMES = ["ember", "ember-light", "teal", "teal-dark", "cobalt", "cobalt-dark"] as const;
+/**
+ * The stylesheet's themes by name, then the editor palettes (src/themes) by
+ * family and side: `solarized` is SOLARIZED.light, `solarized-dark` its dark.
+ */
+export const THEMES = [
+  "ember",
+  "ember-light",
+  "teal",
+  "teal-dark",
+  "cobalt",
+  "cobalt-dark",
+  "rfc",
+  "rfc-dark",
+  "draft",
+  "draft-dark",
+  "solarized",
+  "solarized-dark",
+  "catppuccin",
+  "catppuccin-dark",
+  "nord",
+  "nord-dark",
+] as const;
 export type ThemeName = (typeof THEMES)[number];
 
 /** The demo's switcher keeps its look in localStorage as a family and a mode. */
@@ -16,6 +37,16 @@ const DEMO_LOOK: Record<ThemeName, { family: string; mode: string }> = {
   "teal-dark": { family: "teal", mode: "dark" },
   cobalt: { family: "cobalt", mode: "light" },
   "cobalt-dark": { family: "cobalt", mode: "dark" },
+  rfc: { family: "rfc", mode: "light" },
+  "rfc-dark": { family: "rfc", mode: "dark" },
+  draft: { family: "draft", mode: "light" },
+  "draft-dark": { family: "draft", mode: "dark" },
+  solarized: { family: "solarized", mode: "light" },
+  "solarized-dark": { family: "solarized", mode: "dark" },
+  catppuccin: { family: "catppuccin", mode: "light" },
+  "catppuccin-dark": { family: "catppuccin", mode: "dark" },
+  nord: { family: "nord", mode: "light" },
+  "nord-dark": { family: "nord", mode: "dark" },
 };
 
 /** Section ids on the demo's pages, from their headings. */

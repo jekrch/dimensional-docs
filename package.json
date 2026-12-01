@@ -1,6 +1,6 @@
 {
   "name": "@jekrch/dimensional-docs",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "A React framework for reading dimensional documents: a depth switch on every section, a rail that tracks the reader, term sidenotes, code facets in the margin, and motion that never loses the reader's place.",
   "type": "module",
   "sideEffects": [
@@ -43,6 +43,17 @@
         "default": "./dist/tools.cjs"
       }
     },
+    "./themes": {
+      "dimensional-source": "./src/themes/index.ts",
+      "import": {
+        "types": "./dist/themes.d.ts",
+        "default": "./dist/themes.js"
+      },
+      "require": {
+        "types": "./dist/themes.d.cts",
+        "default": "./dist/themes.cjs"
+      }
+    },
     "./vite": {
       "dimensional-source": "./src/vite/index.ts",
       "import": {
@@ -70,6 +81,9 @@
       ],
       "tools": [
         "./dist/tools.d.ts"
+      ],
+      "themes": [
+        "./dist/themes.d.ts"
       ],
       "vite": [
         "./dist/vite.d.ts"
@@ -165,8 +179,8 @@
     "dimensional-docs"
   ],
   "sizeBudget": {
-    "dist/index.js": 55296,
-    "dist/styles.css": 13312,
+    "dist/index.js": 57344,
+    "dist/styles.css": 14848,
     "dist/runtime.js": 129024
   },
   "packageManager": "bun@1.3.10"

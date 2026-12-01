@@ -197,6 +197,14 @@ describe("inline Markdown", () => {
     expect(inlineText(c)).toContain("snake_case_word");
   });
 
+  it("reads emphasis that opens with a code span", () => {
+    const c = parseInline("- **`rfc`** and **`rfc-dark`**: a spec, see `x`; *`y`* too");
+    expect(c.map((n) => n.t)).toEqual(["text", "strong", "text", "strong", "text", "code", "text", "em", "text"]);
+    expect(c[1]).toEqual({ t: "strong", c: [{ t: "code", v: "rfc" }] });
+    // Nothing between the delimiters is still not emphasis.
+    expect(parseInline("a **** b").map((n) => n.t)).toEqual(["text"]);
+  });
+
   it("chooses the words a footnote names", () => {
     expect(splitTermWords("a fingerprint, its perceptual hash", "phash").words).toBe("perceptual hash");
     expect(splitTermWords("using a discrete cosine transform", "dct").words).toBe("discrete cosine transform");

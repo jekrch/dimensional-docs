@@ -13,7 +13,7 @@ layers:
 
 Reference · Layers: overview · usage · details
 
-Everything the document draws with is a `--dd-*` token: palette, type, shape (radii), elevation (shadows), the section mark and divider, layout and timing. `theme` picks a set of them. Three families ship with the stylesheet, a theme object can change any token, and a CSS theme can restyle a decoration outright. The framework doesn't load fonts: a theme names them and the host loads them.
+Everything the document draws with is a `--dd-*` token: palette, type, shape (radii), elevation (shadows), the section mark and divider, layout and timing. `theme` picks a set of them. Five families ship with the stylesheet, three editor palettes ship as theme objects, a theme object can change any token, and a CSS theme can restyle a decoration outright. The framework doesn't load fonts: a theme names them and the host loads them.
 
 ## The theme prop takes a name, object or pair
 
@@ -35,18 +35,20 @@ Everything the document draws with is a `--dd-*` token: palette, type, shape (ra
 
 </details>
 
-## Three theme families ship, each light and dark
+## Five theme families ship, each light and dark
 
-`ember` (the default) is warm greys with an orange-red accent. `teal` has a teal bar over a white page, after jacobkrch.com. `cobalt` reads like a reference manual, in cool greys with one blue. Each comes in light and dark, and `EMBER`, `TEAL` and `COBALT` pair them. Every text colour meets 4.5:1 on its surface, except in two places in dark `ember`.
+`cobalt`, the default, reads like a reference manual: cool greys and one blue. `ember` is warm greys with an orange-red accent; `teal` a teal bar over a white page, after jacobkrch.com; `rfc` a plain-text spec in black ink; `draft` an engineering drawing in blueprint blue. Each comes light and dark, paired as `COBALT`, `EMBER`, `TEAL`, `RFC` and `DRAFT`, and with no `theme` a document gets `COBALT`. Every text colour meets 4.5:1, except three in dark `ember`.
 
 <details>
 <summary>Usage</summary>
 
 > <br>
 >
-> - **`ember`** (the default) and **`ember-light`**: warm greys, an orange-red accent, DM Sans and Space Mono. `ember` is near-black and is what comic-snaps' Guide uses. `ember-light` is a warm white, with the accent darkened to `#bf4426` to hold contrast. `EMBER` pairs them.
+> - **`ember`** and **`ember-light`**: warm greys, an orange-red accent, DM Sans and Space Mono. `ember` is near-black and is what comic-snaps' Guide uses. `ember-light` is a warm white, with the accent darkened to `#bf4426` to hold contrast. `EMBER` pairs them.
 > - **`teal`** and **`teal-dark`**: after jacobkrch.com. A teal bar with white on top, Helvetica, teal-tinted greys, 2px corners, term notes with a shadow that falls down and to the right, and stepped diamonds over each section. `teal` is a white page with notes on paper. In `teal-dark` the page is a teal-tinted near-black, the bar and the layer switch stay solid teal, and the diamonds and bands turn pale teal. `TEAL` pairs them.
-> - **`cobalt`** and **`cobalt-dark`**: a reference manual. Neutral cool greys and one cobalt blue, the system's own fonts (nothing to load, and at home on any machine), 6px corners, hairline edges in place of most shadow, code a size up, and quicker motion. A ruler sits over each section, finer at the third level and deeper, and the page head's divider is a ticked hairline. `cobalt` is a white page; `cobalt-dark` is a cool near-black with the blue lifted to `#7ea6ff`. `COBALT` pairs them.
+> - **`cobalt`** and **`cobalt-dark`**, the default: a reference manual. Neutral cool greys and one cobalt blue, the system's own fonts (nothing to load, and at home on any machine), 6px corners, hairline edges in place of most shadow, code a size up, and quicker motion. A ruler sits over each section, finer at the third level and deeper, and the page head's divider is a ticked hairline. `cobalt` is a white page; `cobalt-dark` is a cool near-black with the blue lifted to `#7ea6ff`. `COBALT` pairs them.
+> - **`rfc`** and **`rfc-dark`**: a plain-text spec, for API references, RFCs and anything printed. No colour at all: the accent is ink, so links keep only their underline and the progress bar is black. Headings, labels and section numbers in mono (JetBrains Mono if the host loads it, else the system's), running text in the system sans. Dashes over each section, dots at the third level, a double rule for the divider, square corners, and no shadows: popovers and notes are edged in ink. Every text colour is at least 7:1 (WCAG AAA), so it's also the high-contrast choice. `rfc` is black on white, `rfc-dark` white on near-black. `RFC` pairs them.
+> - **`draft`** and **`draft-dark`**: an engineering drawing, for architecture docs and design records. `draft` is a whiteprint, indigo line work on white; `draft-dark` a cyanotype, white on blueprint blue, with the bar a step deeper. The mark over each section is a dimension line with an architect's oblique ticks, drawn dashed at the third level as a hidden line is, and the divider is a dimension line that keeps its ends. IBM Plex Sans, Plex Sans Condensed for headings and Plex Mono, which the host loads, and square corners. `DRAFT` pairs them.
 >
 > <br>
 
@@ -57,7 +59,51 @@ Everything the document draws with is a `--dd-*` token: palette, type, shape (ra
 
 > <br>
 >
-> In `ember-light`, `teal`, `teal-dark`, `cobalt` and `cobalt-dark`, every text colour is at least 4.5:1 on its surface. `ember` falls short in two places, both kept as comic-snaps' Guide has them: the faint text (`#686563`, 3.4:1), used for the unselected layer labels, rail numbers, counts and read times, and the quiet accent (`#af533c`, 3.9:1), used for eyebrows, the masthead's home link and term-note labels.
+> In every theme but `ember`, every text colour is at least 4.5:1 on its surface, and in `rfc` and `rfc-dark` at least 7:1. `ember` falls short in three places, all kept as comic-snaps' Guide has them: the faint text (`#686563`, 3.4:1), used for the unselected layer labels, rail numbers, counts and read times; the quiet accent (`#af533c`, 3.9:1), used for eyebrows, the masthead's home link and term-note labels; and white on a solid accent fill (3.5:1). The unit tests work these out from the stylesheet for every theme and palette, laying translucent colours over what they sit on, so a new shortfall fails the build.
+>
+> <br>
+
+</details>
+
+## Editor palettes ship as theme objects
+
+Solarized, Catppuccin and Nord come from `@jekrch/dimensional-docs/themes` as `SOLARIZED`, `CATPPUCCIN` and `NORD`, each a `{ light, dark }` pair. They're built on cobalt, its type, shape, ruler and motion, with the palette in place of cobalt's. They change colour only, so they're objects rather than stylesheet themes, and a site that doesn't import one carries none of it.
+
+<details>
+<summary>Usage</summary>
+
+> <br>
+>
+> ```tsx
+> import { CATPPUCCIN, SOLARIZED } from "@jekrch/dimensional-docs/themes";
+>
+> <DimDoc theme={SOLARIZED} …>                             // base3 by day, base03 by night
+> <DimDoc theme={SOLARIZED.dark} …>                        // one side only
+> <DimDoc theme={{ extends: CATPPUCCIN.dark, tokens: { accent: "#f5c2e7" } }} …>
+> ```
+>
+> `dmdoc html --theme solarized` (or `catppuccin`, `nord`) uses the same pairs. A palette is a theme object like any other, so `extends` can start from one side of it.
+>
+> - **`SOLARIZED`**: Ethan Schoonover's sixteen colours, one set of accents on two bases. Corners at 4px.
+> - **`CATPPUCCIN`**: Latte by day and Mocha by night, mauve leading. Corners at 10px, to match its soft look.
+> - **`NORD`**: Snow Storm by day and Polar Night by night, Frost leading. Nord is dark-first; its light side is Snow Storm with Polar Night ink.
+>
+> <br>
+
+</details>
+
+<details>
+<summary>Details</summary>
+
+> <br>
+>
+> The originals were made for code on a screen, not running text, and in places miss 4.5:1. The ports keep every hue and move lightness where they have to, so every text colour is at least 4.5:1 on its surface:
+>
+> - Solarized light sets running text a step past base01, since base00 is 4.1:1 on base3. Links (blue, 3.4:1), keywords (green, 2.6:1 on base2) and constants (red) darken; on the dark side, links lift to `#4aa3e6` and comments move from base01 to base0.
+> - Catppuccin Latte's green, peach and blue darken to read as text on Mantle, and its labels move from subtext0 (4.4:1) to `#5f6278`. Mocha's labels use overlay2 rather than overlay1.
+> - Nord's nord10 darkens to `#3b6290` for links on Snow Storm (3.5:1 as published), and comments lift from nord3's bright variant (2.4:1 on Polar Night) to `#a0aab9`.
+>
+> Each sets the whole palette, `rule` and the scrollbar included, so nothing of cobalt's colour shows through. The three are MIT-licensed: Solarized by Ethan Schoonover, Catppuccin by the Catppuccin org, Nord by Arctic Ice Studio and Sven Greb.
 >
 > <br>
 
@@ -76,7 +122,7 @@ A theme object starts from a named theme or another object and changes the token
 > import { defineTheme } from "@jekrch/dimensional-docs";
 >
 > export const plum = defineTheme({
->   extends: "teal",             // a named theme or another object; ember if left out
+>   extends: "teal",             // a named theme or another object; cobalt if left out
 >   scheme: "light",             // sets color-scheme
 >   tokens: {
 >     accent: "#7a4a8c",
@@ -168,6 +214,12 @@ A theme object starts from a named theme or another object and changes the token
 >   scrollbar?: TokenValue;
 >   /** Scrollbar tracks; by default transparent. */
 >   scrollbarTrack?: TokenValue;
+>   /**
+>    * The colour of the ruled marks: cobalt's ruler, rfc's dashes and draft's
+>    * dimension lines, over each section and (rfc) in the divider. Other
+>    * themes don't use it.
+>    */
+>   rule?: TokenValue;
 >   /** The page head's divider: a CSS background; by default an accent hatch. */
 >   divider?: TokenValue;
 >   /** The mark over each section heading: a CSS background, 72px wide (40px for a section folded short). */
@@ -249,7 +301,7 @@ A theme object starts from a named theme or another object and changes the token
 >
 > /** A theme as tokens, optionally on top of another. */
 > export interface DimTheme {
->   /** Where it starts: a named CSS theme, or another theme object. Ember by default. */
+>   /** Where it starts: a named CSS theme, or another theme object. Cobalt by default. */
 >   extends?: BuiltInTheme | (string & {}) | DimTheme;
 >   /** Sets `color-scheme`, so scrollbars and form controls match. */
 >   scheme?: "light" | "dark";
@@ -322,7 +374,7 @@ A theme object starts from a named theme or another object and changes the token
 > }
 >
 > /**
->  * Flattens a theme: follows `extends` down to a named theme (if any),
+>  * Flattens a theme: follows `extends` down to a named theme (cobalt if none),
 >  * merging tokens on the way, nearer ones winning. A pair picks the side for
 >  * `dark`.
 >  */
@@ -348,6 +400,9 @@ A theme object starts from a named theme or another object and changes the token
 >     Object.assign(out.root, properties(c.tokens));
 >     Object.assign(out.masthead, properties(c.masthead));
 >   }
+>   // Tokens with nothing named beneath them sit on the default, on the side
+>   // their scheme says (light unless it says dark).
+>   if (!out.name && chain.length > 0) out.name = out.scheme === "dark" ? DEFAULT_THEME.dark : DEFAULT_THEME.light;
 >   if (out.scheme) out.root["color-scheme"] = out.scheme;
 >   return out;
 > }
@@ -402,7 +457,7 @@ The mark over each section also says how deep the section is. Folded to the firs
 
 > <br>
 >
-> A mark that's a background image can't turn, so give it a second image for those levels with `sectionMarkDeep`.
+> A mark that's a background image can't turn, so give it a second image for those levels with `sectionMarkDeep`. Cobalt's ruler goes finer there, `rfc`'s dashes become dots, and `draft`'s dimension line is drawn dashed. All three are drawn in `rule`, which a theme object can set.
 >
 > <br>
 

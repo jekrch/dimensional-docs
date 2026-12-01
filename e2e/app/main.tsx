@@ -8,7 +8,8 @@
  *   the site's own nav; `&keys=window` listens for shortcuts everywhere.
  * - `page` (default): the document owning the window, as on the demo site.
  *
- * `?theme=` takes a built-in theme name (ember by default).
+ * `?theme=` takes a built-in theme name (ember by default), or an editor
+ * palette's family for its light side (`solarized`) and `-dark` for its dark.
  */
 import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -22,6 +23,7 @@ import {
   type DimDocProps,
   type RailState,
 } from "../../src/index";
+import { PALETTES } from "../../src/themes";
 import "../../src/styles/dimensional.css";
 import "./fixture.css";
 import { FIGURES } from "../../demo/figures";
@@ -31,7 +33,9 @@ import terms from "./terms.md?raw";
 
 const params = new URLSearchParams(location.search);
 const hostMode = params.get("host") ?? "page";
-const theme = params.get("theme") ?? "ember";
+const themeName = params.get("theme") ?? "ember";
+const palette = PALETTES[themeName.replace(/-dark$/, "") as keyof typeof PALETTES];
+const theme = palette ? (themeName.endsWith("-dark") ? palette.dark : palette.light) : themeName;
 
 const ORDER = [
   { id: "framework", label: "The framework", src: framework },

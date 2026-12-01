@@ -16,6 +16,8 @@ parse/        published form (<details> + quotes) and authoring form (::: fences
 collection.ts several documents as one: the manifest's shape, shared terms
 tools/        lint, format, versions, snippet refresh, code fill, collections
               (no React, no fs)
+themes/       the editor palettes (Solarized, Catppuccin, Nord) as theme
+              objects: the `/themes` subpath, plain data
 cli/          the `dmdoc` command over tools/
 vite/         the Vite plugin: `?dimensional` imports parsed at build time
 react/        DimDoc, Page, Section, Layer, Term, Figure, Wide, DepthSwitch, Rail,
@@ -25,7 +27,7 @@ react/doc/    DimDoc's parts: its state as hooks (route, sections, depth, facets
               scrolling, jumps, search, overlay host, keys, rail), the
               masthead, the end of a page, the HTML save
 styles/       dimensional.css imports parts/ in cascade order, each in @layer dd:
-              tokens.css (--dd-* tokens), themes.css (ember, teal, cobalt), then
+              tokens.css (--dd-* tokens), themes.css (ember, teal, cobalt, rfc, draft), then
               one file per component; motion.css ends with the @property
               registrations, outside any layer
 ```

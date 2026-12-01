@@ -1,17 +1,22 @@
 /**
  * Themes: the `--dd-*` tokens a document is drawn with.
  *
- * Every `.dd-root` carries the default tokens (the ember theme). A theme
- * changes some of them, in one of two ways:
+ * Cobalt is the default: `COBALT`, following the reader's colour scheme,
+ * when no theme is given, and `cobalt` on a `.dd-root` that names none. A
+ * theme changes the tokens in one of two ways:
  *
  * - **By name**: a theme written in CSS under `.dd-root[data-dd-theme="name"]`.
- *   Three families ship with the stylesheet, each light and dark: `ember` (the
- *   defaults, dark) with `ember-light`, `teal` (light) with `teal-dark`, and
- *   `cobalt` (light) with `cobalt-dark`.
- *   A host can write its own the same way.
+ *   Five families ship with the stylesheet, each light and dark: `cobalt`
+ *   (light) with `cobalt-dark`, `ember` (dark) with `ember-light`, `teal`
+ *   (light) with `teal-dark`, `rfc` (light) with `rfc-dark`, and `draft`
+ *   (light) with `draft-dark`. A host can write its own the same way; it
+ *   starts from the stylesheet's base tokens, which are ember's.
+ *   Editor palettes (Solarized, Catppuccin, Nord) ship as theme objects
+ *   from `@jekrch/dimensional-docs/themes`.
  * - **As tokens**: `{ tokens: { accent: "#486f7c", radiusSm: 2 } }`, written
  *   onto each `.dd-root` as inline custom properties. `extends` starts from a
- *   named theme or another object; `masthead` sets tokens for the bar alone.
+ *   named theme or another object (cobalt, if the chain names none);
+ *   `masthead` sets tokens for the bar alone.
  *
  * Either can be given as a `{ light, dark }` pair, which follows the
  * reader's colour scheme.
@@ -20,7 +25,17 @@
  */
 
 /** The themes that ship in the stylesheet. Any other name selects a host's own CSS theme. */
-export type BuiltInTheme = "ember" | "ember-light" | "teal" | "teal-dark" | "cobalt" | "cobalt-dark";
+export type BuiltInTheme =
+  | "ember"
+  | "ember-light"
+  | "teal"
+  | "teal-dark"
+  | "cobalt"
+  | "cobalt-dark"
+  | "rfc"
+  | "rfc-dark"
+  | "draft"
+  | "draft-dark";
 
 /** Ember on the reader's colour scheme: `theme={EMBER}`. */
 export const EMBER = { light: "ember-light", dark: "ember" } as const satisfies { light: BuiltInTheme; dark: BuiltInTheme };
@@ -30,6 +45,15 @@ export const TEAL = { light: "teal", dark: "teal-dark" } as const satisfies { li
 
 /** Cobalt on the reader's colour scheme: `theme={COBALT}`. */
 export const COBALT = { light: "cobalt", dark: "cobalt-dark" } as const satisfies { light: BuiltInTheme; dark: BuiltInTheme };
+
+/** RFC on the reader's colour scheme: `theme={RFC}`. */
+export const RFC = { light: "rfc", dark: "rfc-dark" } as const satisfies { light: BuiltInTheme; dark: BuiltInTheme };
+
+/** Draft on the reader's colour scheme: `theme={DRAFT}`. */
+export const DRAFT = { light: "draft", dark: "draft-dark" } as const satisfies { light: BuiltInTheme; dark: BuiltInTheme };
+
+/** The theme a document gets when it names none: cobalt, on the reader's colour scheme. */
+export const DEFAULT_THEME = COBALT;
 
 /** A token's value: CSS text, or a number (px for lengths; as-is for times, ratios and weights). */
 export type TokenValue = string | number;
@@ -92,6 +116,12 @@ export interface ThemeTokens {
   scrollbar?: TokenValue;
   /** Scrollbar tracks; by default transparent. */
   scrollbarTrack?: TokenValue;
+  /**
+   * The colour of the ruled marks: cobalt's ruler, rfc's dashes and draft's
+   * dimension lines, over each section and (rfc) in the divider. Other
+   * themes don't use it.
+   */
+  rule?: TokenValue;
   /** The page head's divider: a CSS background; by default an accent hatch. */
   divider?: TokenValue;
   /** The mark over each section heading: a CSS background, 72px wide (40px for a section folded short). */
@@ -173,7 +203,7 @@ export interface ThemeTokens {
 
 /** A theme as tokens, optionally on top of another. */
 export interface DimTheme {
-  /** Where it starts: a named CSS theme, or another theme object. Ember by default. */
+  /** Where it starts: a named CSS theme, or another theme object. Cobalt by default. */
   extends?: BuiltInTheme | (string & {}) | DimTheme;
   /** Sets `color-scheme`, so scrollbars and form controls match. */
   scheme?: "light" | "dark";
@@ -246,7 +276,7 @@ export function isSchemePair(t: ThemeChoice | undefined): t is { light: ThemeInp
 }
 
 /**
- * Flattens a theme: follows `extends` down to a named theme (if any),
+ * Flattens a theme: follows `extends` down to a named theme (cobalt if none),
  * merging tokens on the way, nearer ones winning. A pair picks the side for
  * `dark`.
  */
@@ -272,6 +302,9 @@ export function resolveTheme(theme: ThemeChoice | undefined, dark = false): Reso
     Object.assign(out.root, properties(c.tokens));
     Object.assign(out.masthead, properties(c.masthead));
   }
+  // Tokens with nothing named beneath them sit on the default, on the side
+  // their scheme says (light unless it says dark).
+  if (!out.name && chain.length > 0) out.name = out.scheme === "dark" ? DEFAULT_THEME.dark : DEFAULT_THEME.light;
   if (out.scheme) out.root["color-scheme"] = out.scheme;
   return out;
 }

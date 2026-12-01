@@ -8,6 +8,13 @@ import { quoted } from "./refresh";
 export interface FormatOptions {
   /** Reads a repo-relative path, to fill authoring-form code facets with their snippet. */
   read?: SourceReader;
+  /**
+   * How to write each block's lines: `quoted`, each with a `>` and the
+   * content between `<br>` spacers, or `plain`, as they are. Defaults to the
+   * front matter's `blocks:`, else `quoted`. A style other than the
+   * document's own rewrites its front matter to match.
+   */
+  blocks?: "quoted" | "plain";
 }
 
 export interface FormatResult {
@@ -37,9 +44,12 @@ export function formatDimensional(src: string, opts: FormatOptions = {}): Format
   const tree = buildTree(src);
   const diagnostics: Diagnostic[] = [];
   const out: Out = [];
-  const ctx: Ctx = { opts, diagnostics, levels: tree.levels };
+  const declared = tree.meta.blocks === "plain" ? "plain" : "quoted";
+  const blocks = opts.blocks ?? declared;
+  const ctx: Ctx = { opts, diagnostics, levels: tree.levels, plain: blocks === "plain" };
 
-  if (tree.front) for (const l of tree.front) out.push({ text: l.text, q: 0 });
+  for (const text of frontMatter(tree.front?.map((l) => l.text) ?? null, opts.blocks && opts.blocks !== tree.meta.blocks ? opts.blocks : null))
+    out.push({ text, q: 0 });
   const head: Out = [];
   if (tree.title) head.push({ text: tree.title.text, q: 0 });
   if (tree.legend) pushBlock(head, [{ text: modernLegend(tree.legend.text), q: 0 }]);
@@ -67,6 +77,19 @@ interface Ctx {
   opts: FormatOptions;
   diagnostics: Diagnostic[];
   levels: string[];
+  /** Write blocks unquoted, without spacers. */
+  plain: boolean;
+}
+
+/**
+ * The front matter's lines, with `blocks:` set to `style` when one is given:
+ * `blocks: plain` before the closing `---`, or no `blocks:` line for
+ * `quoted`, the default.
+ */
+function frontMatter(lines: string[] | null, style: "quoted" | "plain" | null): string[] {
+  if (!style || (style === "quoted" && !lines)) return lines ?? [];
+  const own = (lines ?? ["---", "---"]).filter((l) => !/^blocks\s*:/.test(l));
+  return style === "plain" ? [...own.slice(0, -1), "blocks: plain", own[own.length - 1]] : own;
 }
 
 /** An older legend's `Levels: L1 overview · L2 explanation` as `Layers: overview · explanation`. */
@@ -166,30 +189,35 @@ function hoist(f: Fold): Fold[] {
 
 function fold(f: Fold, q: number, ctx: Ctx): Out {
   const { opts, diagnostics } = ctx;
+  // A plain block's content sits at the block's own depth, with no spacers.
+  const cq = ctx.plain ? q : q + 1;
   const summary = f.level !== null ? `<summary>${ctx.levels[f.level - 1] ?? `L${f.level}`}</summary>` : `<summary><code>${f.handle}</code></summary>`;
   const inner: Out = [];
   if (f.level === null && f.args) {
     const { ref, attrs } = splitRef(f.args);
     const rest = f.args.trim().slice(ref.length).trim();
-    inner.push({ text: `<!-- dd:code ${ref}${rest ? " " + rest : ""} -->`, q: q + 1 });
+    inner.push({ text: `<!-- dd:code ${ref}${rest ? " " + rest : ""} -->`, q: cq });
     if (opts.read) {
       const r = quote(opts.read, ref, attrs);
-      if (r.ok) inner.push(...fenceSnippet(r.snippet).map((text) => ({ text, q: q + 1 })));
+      if (r.ok) inner.push(...fenceSnippet(r.snippet).map((text) => ({ text, q: cq })));
       else diagnostics.push({ rule: "binding", severity: "error", line: f.line, message: `\`${ref}\`: ${r.reason}.` });
     } else {
       diagnostics.push({ rule: "binding", severity: "warning", line: f.line, message: `\`${ref}\` was left empty; give a repo root to fill it.` });
     }
-    inner.push({ text: "<!-- /dd:code -->", q: q + 1 });
+    inner.push({ text: "<!-- /dd:code -->", q: cq });
   }
-  pushBlock(inner, region(f.body, q + 1, ctx, true));
-  const content: Out = [{ text: "<br>", q: q + 1 }];
-  if (inner.length) content.push({ text: "", q: q + 1 }, ...inner, { text: "", q: q + 1 }, { text: "<br>", q: q + 1 });
+  pushBlock(inner, region(f.body, cq, ctx, true));
+  let content: Out;
+  if (ctx.plain) content = inner;
+  else {
+    content = [{ text: "<br>", q: cq }];
+    if (inner.length) content.push({ text: "", q: cq }, ...inner, { text: "", q: cq }, { text: "<br>", q: cq });
+  }
   return [
     { text: "<details>", q },
     { text: summary, q },
     { text: "", q },
-    ...content,
-    { text: "", q },
+    ...(content.length ? [...content, { text: "", q }] : []),
     { text: "</details>", q },
   ];
 }

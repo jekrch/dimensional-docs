@@ -2,11 +2,13 @@
 
 @layer dd {
   /* --- Themes ------------------------------------------------------------------
-     Each family comes light and dark: ember (dark, the defaults above; naming
-     it does nothing) and ember-light; teal (light) and teal-dark; cobalt
-     (light) and cobalt-dark. Every text colour in ember-light, teal,
-     teal-dark, cobalt and cobalt-dark is at least 4.5:1 on the surface it's
-     set on. Ember keeps the Guide's faint ink (3.4:1) and quiet accent
+     Each family comes light and dark: cobalt (light), the default, and
+     cobalt-dark; ember (dark, the base tokens above; naming it does nothing)
+     and ember-light; teal (light) and teal-dark; rfc (light) and rfc-dark;
+     draft (light) and draft-dark. A .dd-root that names no theme is drawn
+     in cobalt. Every text colour in every theme but ember is at least 4.5:1
+     on the surface it's set on, and in rfc at least 7:1 (theme.test.ts
+     checks). Ember keeps the Guide's faint ink (3.4:1) and quiet accent
      (3.9:1), which are under it. */
 
   /* Ember, light: the same warm greys and orange-red, on a warm white. The
@@ -219,7 +221,7 @@
      code set a little larger, with a ruled edge; quicker motion. A ruler
      over each section, finer at the third level and deeper, and a ticked
      hairline for the page head's divider. What both sides share: */
-  .dd-root:is([data-dd-theme="cobalt"], [data-dd-theme="cobalt-dark"]) {
+  .dd-root:is(:not([data-dd-theme]), [data-dd-theme="cobalt"], [data-dd-theme="cobalt-dark"]) {
     /* Major ticks every 24px, full height; minor ticks every 6px, half. */
     --dd-section-mark-h: 8px;
     --dd-section-mark:
@@ -257,8 +259,9 @@
     --dd-fade-ms: 120;
   }
 
-  /* Cobalt, light: a white page and a white bar under a hairline. */
-  .dd-root[data-dd-theme="cobalt"] {
+  /* Cobalt, light: a white page and a white bar under a hairline. Also any
+     .dd-root without a theme. */
+  .dd-root:is(:not([data-dd-theme]), [data-dd-theme="cobalt"]) {
     color-scheme: light;
 
     --dd-bg: #ffffff;
@@ -341,9 +344,278 @@
   }
 
   /* Code a size up, edged like every other pane. */
-  .dd-root:is([data-dd-theme="cobalt"], [data-dd-theme="cobalt-dark"]) .dd-codeblock {
+  .dd-root:is(:not([data-dd-theme]), [data-dd-theme="cobalt"], [data-dd-theme="cobalt-dark"]) .dd-codeblock {
     font-size: 13px;
     border-color: var(--dd-border);
+  }
+
+  /* RFC: the plain-text spec. No colour at all: the accent is ink, so links
+     keep only their underline and the progress bar is black. Headings,
+     labels and section numbers in mono; running text in the system sans,
+     which reads better at length. Plain-text rules: dashes over a section,
+     dots at the third level, a double rule for the divider. Square corners,
+     and no shadows: popovers and notes are edged in ink. Every text colour
+     is at least 7:1 on its surface (WCAG AAA). Loads nothing: JetBrains
+     Mono if the host has it, the system's mono if not. What both sides
+     share: */
+  .dd-root:is([data-dd-theme="rfc"], [data-dd-theme="rfc-dark"]) {
+    --dd-section-mark-h: 6px;
+    --dd-section-mark: repeating-linear-gradient(90deg, var(--dd-rule) 0 7px, transparent 7px 11px) center / 100% 2px no-repeat;
+    --dd-section-mark-deep: repeating-linear-gradient(90deg, var(--dd-rule) 0 2px, transparent 2px 6px) center / 100% 2px no-repeat;
+    --dd-divider: linear-gradient(
+      transparent calc(50% - 2.5px),
+      var(--dd-rule) 0 calc(50% - 1.5px),
+      transparent 0 calc(50% + 1.5px),
+      var(--dd-rule) 0 calc(50% + 2.5px),
+      transparent 0
+    );
+
+    --dd-font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --dd-font-display: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    --dd-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    --dd-text-size: 16px;
+    --dd-text-size-desktop: 15px;
+    --dd-title-size: 24px;
+    --dd-title-size-desktop: 28px;
+    --dd-heading-size: 17px;
+    --dd-display-weight: 600;
+
+    --dd-radius-sm: 0;
+    --dd-radius-md: 0;
+    --dd-radius-pop: 0;
+    --dd-radius-sheet: 0;
+    --dd-radius-pill: 0;
+
+    /* Shadow tokens sit inside box-shadow lists, so "none" would void the
+       list: an empty shadow instead, and a hairline where a pane needs an
+       edge. */
+    --dd-shadow-pop: 0 0 #0000;
+    --dd-shadow-note: 0 0 #0000;
+    --dd-shadow-well: 0 0 #0000;
+
+    --dd-slide-ms: 260;
+    --dd-glide-min-ms: 220;
+    --dd-glide-max-ms: 420;
+    --dd-fade-ms: 120;
+  }
+
+  /* RFC, light: black on white. */
+  .dd-root[data-dd-theme="rfc"] {
+    color-scheme: light;
+
+    --dd-bg: #ffffff;
+    --dd-surface: #f5f5f5;
+    --dd-pop-bg: #ffffff;
+    --dd-pop-foot-bg: #f0f0f0;
+    --dd-ink: #000000;
+    --dd-ink-prose: #161616;
+    --dd-ink-muted: #363636;
+    --dd-ink-faint: #474747;
+    --dd-accent: #000000;
+    --dd-quiet-accent: #2a2a2a;
+    --dd-quiet-rule: #8a8a8a;
+    --dd-border: #cfcfcf;
+    --dd-line: #000000;
+    --dd-code-bg: #f5f5f5;
+    --dd-code-ink: #161616;
+    --dd-code-keyword: #000000;
+    --dd-code-string: #333333;
+    --dd-code-function: #000000;
+    --dd-code-constant: #2b2b2b;
+    --dd-code-comment: #4a4a4a;
+    --dd-code-punct: #474747;
+    --dd-mono-bg: #eeeeee;
+    --dd-mono-ink: #000000;
+    --dd-on-accent: #ffffff;
+    --dd-tint: #000000;
+    --dd-scrim: #000000;
+    --dd-scrollbar: #b0b0b0;
+    --dd-rule: #000000;
+
+    --dd-shadow-pop: 0 0 #0000;
+    --dd-shadow-note: 0 0 #0000;
+    --dd-shadow-float: 0 0 0 1px #000000;
+    --dd-shadow-edge: -1px 0 0 #000000;
+    --dd-shadow-rise: 0 -1px 0 #000000;
+    --dd-shadow-well: 0 0 #0000;
+  }
+
+  /* RFC, dark: white on near-black. */
+  .dd-root[data-dd-theme="rfc-dark"] {
+    color-scheme: dark;
+
+    --dd-bg: #0b0b0b;
+    --dd-surface: #141414;
+    --dd-pop-bg: #161616;
+    --dd-pop-foot-bg: #1c1c1c;
+    --dd-ink: #ffffff;
+    --dd-ink-prose: #e8e8e8;
+    --dd-ink-muted: #c2c2c2;
+    --dd-ink-faint: #a8a8a8;
+    --dd-accent: #ffffff;
+    --dd-quiet-accent: #d6d6d6;
+    --dd-quiet-rule: #5c5c5c;
+    --dd-border: #2e2e2e;
+    --dd-line: #ffffff;
+    --dd-code-bg: #141414;
+    --dd-code-ink: #e8e8e8;
+    --dd-code-keyword: #ffffff;
+    --dd-code-string: #c9c9c9;
+    --dd-code-function: #ffffff;
+    --dd-code-constant: #d9d9d9;
+    --dd-code-comment: #a0a0a0;
+    --dd-code-punct: #a8a8a8;
+    --dd-mono-bg: #1f1f1f;
+    --dd-mono-ink: #ffffff;
+    --dd-on-accent: #0b0b0b;
+    --dd-tint: #ffffff;
+    --dd-scrim: #000000;
+    --dd-scrollbar: #4a4a4a;
+    --dd-rule: #ffffff;
+
+    --dd-shadow-pop: 0 0 #0000;
+    --dd-shadow-note: 0 0 #0000;
+    --dd-shadow-float: 0 0 0 1px #ffffff;
+    --dd-shadow-edge: -1px 0 0 #ffffff;
+    --dd-shadow-rise: 0 -1px 0 #ffffff;
+    --dd-shadow-well: 0 0 #0000;
+  }
+
+  /* Draft: the engineering drawing. A diazo whiteprint by day, indigo line
+     work on white; a cyanotype by night, white on blueprint blue. The mark
+     over each section is a dimension line with an architect's oblique ticks,
+     drawn dashed at the third level as a hidden line is; the divider is one
+     across its width. IBM Plex, with Plex Sans Condensed for headings, if
+     the host loads it. Square corners. What both sides share: */
+  .dd-root:is([data-dd-theme="draft"], [data-dd-theme="draft-dark"]) {
+    --dd-section-mark-h: 9px;
+    --dd-section-mark:
+      linear-gradient(var(--dd-rule), var(--dd-rule)) center / 100% 1px no-repeat,
+      linear-gradient(var(--dd-rule), var(--dd-rule)) left / 1px 100% no-repeat,
+      linear-gradient(var(--dd-rule), var(--dd-rule)) right / 1px 100% no-repeat,
+      linear-gradient(45deg, transparent calc(50% - 0.8px), var(--dd-rule) 0 calc(50% + 0.8px), transparent 0) left center / 9px 9px no-repeat,
+      linear-gradient(45deg, transparent calc(50% - 0.8px), var(--dd-rule) 0 calc(50% + 0.8px), transparent 0) right center / 9px 9px no-repeat;
+    --dd-section-mark-deep:
+      repeating-linear-gradient(90deg, var(--dd-rule) 0 5px, transparent 5px 9px) center / 100% 1px no-repeat,
+      linear-gradient(var(--dd-rule), var(--dd-rule)) left / 1px 100% no-repeat,
+      linear-gradient(var(--dd-rule), var(--dd-rule)) right / 1px 100% no-repeat,
+      linear-gradient(45deg, transparent calc(50% - 0.8px), var(--dd-rule) 0 calc(50% + 0.8px), transparent 0) left center / 9px 9px no-repeat,
+      linear-gradient(45deg, transparent calc(50% - 0.8px), var(--dd-rule) 0 calc(50% + 0.8px), transparent 0) right center / 9px 9px no-repeat;
+    --dd-divider:
+      linear-gradient(var(--dd-accent), var(--dd-accent)) center / 100% 1px no-repeat,
+      linear-gradient(var(--dd-accent), var(--dd-accent)) left center / 1px 9px no-repeat,
+      linear-gradient(var(--dd-accent), var(--dd-accent)) right center / 1px 9px no-repeat,
+      linear-gradient(45deg, transparent calc(50% - 0.8px), var(--dd-accent) 0 calc(50% + 0.8px), transparent 0) left center / 9px 9px no-repeat,
+      linear-gradient(45deg, transparent calc(50% - 0.8px), var(--dd-accent) 0 calc(50% + 0.8px), transparent 0) right center / 9px 9px no-repeat;
+
+    --dd-font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --dd-font-display: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --dd-font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --dd-text-size: 16px;
+    --dd-text-size-desktop: 15px;
+    --dd-title-size: 28px;
+    --dd-title-size-desktop: 32px;
+    --dd-heading-size: 19px;
+    --dd-display-weight: 600;
+
+    --dd-radius-sm: 0;
+    --dd-radius-md: 0;
+    --dd-radius-pop: 0;
+    --dd-radius-sheet: 0;
+    --dd-radius-pill: 0;
+  }
+
+  /* The divider is a dimension line, so its ends stay: no fade. */
+  .dd-root:is([data-dd-theme="draft"], [data-dd-theme="draft-dark"]) .dd-divider {
+    opacity: 0.7;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  /* Draft, light: a whiteprint. */
+  .dd-root[data-dd-theme="draft"] {
+    color-scheme: light;
+
+    --dd-bg: #ffffff;
+    --dd-surface: #f4f5fb;
+    --dd-pop-bg: #ffffff;
+    --dd-pop-foot-bg: #eef0f9;
+    --dd-ink: #141a3c;
+    --dd-ink-prose: #272e52;
+    --dd-ink-muted: #454c70;
+    --dd-ink-faint: #565d80;
+    --dd-accent: #3140b4;
+    --dd-quiet-accent: #3d4794;
+    --dd-quiet-rule: #aab2e6;
+    --dd-border: #d9dcef;
+    --dd-line: #3140b4;
+    --dd-code-bg: #f4f5fb;
+    --dd-code-ink: #272e52;
+    --dd-code-keyword: #3140b4;
+    --dd-code-string: #13684f;
+    --dd-code-function: #8a3a9c;
+    --dd-code-constant: #a1471a;
+    --dd-code-comment: #565d80;
+    --dd-code-punct: #565d80;
+    --dd-mono-bg: #eceefa;
+    --dd-mono-ink: #141a3c;
+    --dd-on-accent: #ffffff;
+    --dd-tint: #141a3c;
+    --dd-scrim: #141a3c;
+    --dd-scrollbar: #bcc1e0;
+    --dd-rule: #3140b4;
+
+    --dd-shadow-pop: 0 1px 2px rgba(20, 26, 60, 0.06), 0 6px 16px -4px rgba(20, 26, 60, 0.14);
+    --dd-shadow-note: 0 1px 2px rgba(20, 26, 60, 0.05);
+    --dd-shadow-float: 0 0 0 1px #d9dcef, 0 12px 32px -8px rgba(20, 26, 60, 0.18);
+    --dd-shadow-edge: -1px 0 0 #d9dcef, -12px 0 32px rgba(20, 26, 60, 0.08);
+    --dd-shadow-rise: 0 -1px 0 #d9dcef, 0 -8px 24px rgba(20, 26, 60, 0.08);
+    --dd-shadow-well: inset 0 1px 1px rgba(20, 26, 60, 0.05);
+  }
+
+  /* Draft, dark: a cyanotype, with the bar a step deeper than the page. */
+  .dd-root[data-dd-theme="draft-dark"] {
+    color-scheme: dark;
+
+    --dd-bg: #0f3563;
+    --dd-surface: #123d70;
+    --dd-pop-bg: #164579;
+    --dd-pop-foot-bg: #1a4d85;
+    --dd-ink: #ffffff;
+    --dd-ink-prose: #e6eef8;
+    --dd-ink-muted: #bcd0e8;
+    --dd-ink-faint: #a9c1de;
+    --dd-accent: #9fdcff;
+    --dd-quiet-accent: #c4dcf4;
+    --dd-quiet-rule: #4f78a8;
+    --dd-border: #2b5688;
+    --dd-line: #a9c1de;
+    --dd-code-bg: #0b2b52;
+    --dd-code-ink: #e6eef8;
+    --dd-code-keyword: #9fdcff;
+    --dd-code-string: #b8f0c8;
+    --dd-code-function: #f3c6ff;
+    --dd-code-constant: #ffd0a8;
+    --dd-code-comment: #a3bcd9;
+    --dd-code-punct: #a9c1de;
+    --dd-mono-bg: #164579;
+    --dd-mono-ink: #ffffff;
+    --dd-on-accent: #0f3563;
+    --dd-tint: #ffffff;
+    --dd-scrim: #04152b;
+    --dd-scrollbar: #3d679a;
+    --dd-rule: #e6eef8;
+
+    --dd-shadow-pop: 0 1px 2px rgba(2, 12, 28, 0.4), 0 8px 20px -6px rgba(2, 12, 28, 0.6);
+    --dd-shadow-note: 0 1px 2px rgba(2, 12, 28, 0.3);
+    --dd-shadow-float: 0 0 0 1px #2b5688, 0 14px 36px -8px rgba(2, 12, 28, 0.7);
+    --dd-shadow-edge: -1px 0 0 #2b5688, -14px 0 36px rgba(2, 12, 28, 0.45);
+    --dd-shadow-rise: 0 -1px 0 #2b5688, 0 -10px 28px rgba(2, 12, 28, 0.45);
+    --dd-shadow-well: inset 0 1px 1px rgba(2, 12, 28, 0.3);
+  }
+
+  .dd-root[data-dd-theme="draft-dark"] .dd-masthead {
+    --dd-bg: #0b2b52;
   }
 
   /* A host's base styles may colour every element directly, which stops

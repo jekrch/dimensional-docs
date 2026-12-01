@@ -1,6 +1,6 @@
 {
   "name": "@jekrch/dmdoc",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "The dmdoc command for dimensional documents: lint, format, cut versions, search, refresh code snippets, and write a document as one web page. One Node file, no dependencies.",
   "type": "module",
   "bin": {

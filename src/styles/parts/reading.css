@@ -22,10 +22,6 @@
     margin-bottom: 4px;
   }
 
-  /* No divider under a page switch: its rule ends the head. */
-  .dd-page-head.has-switch {
-    margin-bottom: 20px;
-  }
 
   .dd-eyebrow {
     font-family: var(--dd-font-display);
@@ -400,10 +396,64 @@
       0 calc((var(--n, 2) - 1 - var(--hi, calc(var(--n, 2) - 1))) * 100% / var(--n, 2)) 0
         calc((var(--lo, -1) + 1) * 100% / var(--n, 2))
     );
+  }
+
+  /* It fades in only: leaving the mix drops --lo and --hi at once, and a
+     reach still fading out would flash across every level. */
+  .dd-depth[data-mixed] .dd-depth-reach {
+    opacity: 1;
     transition: opacity 200ms ease-out;
   }
 
-  .dd-depth[data-mixed] .dd-depth-reach {
-    opacity: 1;
+  /* The page's switch, unlike a section's: the levels in a bordered track,
+     tinted from the left to the chosen level. A section's switch keeps the hairline, so the first one, just
+     under the head, doesn't read as this one twice. Clipped, not scaled, so
+     the fill keeps its corners. */
+  /* Only a hook for the rules below: the switch lays out in the meta row. */
+  .dd-page-switch {
+    display: contents;
+  }
+
+  /* `--f`: the level the solid fill runs to. */
+  .dd-page-switch .dd-depth {
+    --f: var(--at, 0);
+    padding: 2px;
+    border: 1px solid var(--dd-line);
+    border-radius: var(--dd-radius-md);
+  }
+
+  .dd-page-switch .dd-depth[data-mixed] {
+    --f: var(--lo, -1);
+  }
+
+  .dd-page-switch .dd-depth::after {
+    display: none;
+  }
+
+  .dd-page-switch :is(.dd-depth-thumb, .dd-depth-reach) {
+    inset: 2px;
+    height: auto;
+  }
+
+  /* As specific as the mixed switch's scaled thumb, and later, so it wins. */
+  .dd-page-switch .dd-depth .dd-depth-thumb {
+    background: color-mix(in srgb, var(--dd-thumb, var(--dd-accent)) 16%, transparent);
+    transform: none;
+    clip-path: inset(0 calc((var(--n, 2) - 1 - var(--f)) * 100% / var(--n, 2)) 0 0 round var(--dd-radius-sm));
+    transition: clip-path 320ms var(--dd-ease-out);
+  }
+
+  .dd-page-switch .dd-depth-reach {
+    background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--dd-thumb, var(--dd-accent)) 24%, transparent) 0 2px,
+      transparent 2px 6px
+    );
+  }
+
+  /* The levels the chosen one includes, a step up from the rest. */
+  .dd-page-switch .dd-depth > button:has(~ button[aria-pressed="true"]),
+  .dd-page-switch .dd-depth > label:has(~ input:checked) {
+    color: var(--dd-ink-muted);
   }
 }

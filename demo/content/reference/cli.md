@@ -15,9 +15,9 @@ Reference · Layers: overview · usage · details
 
 `dmdoc` lints, formats, cuts and searches dimensional documents in either form, and writes one as a web page. It comes with this package, and on its own as [`@jekrch/dmdoc`](https://github.com/jekrch/dimensional-docs/tree/main/packages/dmdoc): one Node file with no dependencies, so `npx @jekrch/dmdoc lint doc.md` runs it anywhere without pulling in React or Vite. The same tools are functions for build scripts.
 
-## Seven commands cover the toolchain
+## Nine commands cover the toolchain
 
-`lint` checks a document or a collection, `format` writes the published form, `versions` cuts a document at one layer or to its outline, `find` says which sections mention something, `refresh` re-quotes code from the repo, and `drift` flags layers that changed out of step. Each exits 1 when something is off, so they can all run in CI. `html` writes a document as one web page.
+`init` starts a document from plain Markdown, `lint` checks a document or a collection, `format` writes the published form, `versions` cuts a document at one layer or to its outline, `find` says which sections mention something, `refresh` re-quotes code from the repo, and `drift` flags layers that changed out of step. Each exits 1 when something is off, so they can all run in CI. `html` writes a document as one web page, and `mcp` serves documents to any agent.
 
 <details>
 <summary>Usage</summary>
@@ -25,10 +25,12 @@ Reference · Layers: overview · usage · details
 > <br>
 >
 > ```sh
+> dmdoc init notes.md --write          # front matter, title and legend for a plain file
 > dmdoc lint docs/*.md --root .        # structure + writing rules; exits 1 on errors
 > dmdoc lint docs/collection.json      # a manifest, its documents, and what spans them
 > dmdoc format doc.src.md -o doc.md    # authoring form → published form
 > dmdoc format doc.src.md -o doc.md --check
+> dmdoc format doc.md --blocks plain --write  # blocks unquoted, for editing by hand
 > dmdoc versions doc.md --short        # or --full, --layer reference, --outline, --path <section>
 > dmdoc versions doc.md --outline      # the numbered headings
 > dmdoc versions doc.md --write        # doc.short.md, doc.full.md, doc.outline.md
@@ -38,9 +40,32 @@ Reference · Layers: overview · usage · details
 > dmdoc drift docs/*.md --since main   # layers and quoted code changed out of step
 > dmdoc lint docs/*.md --format github # GitHub annotations instead of text
 > dmdoc html doc.md -o doc.html        # one web page; --figures makes its figures live
+> dmdoc mcp docs                       # serve docs/ to an agent over MCP (stdio)
 > ```
 >
 > Without installing anything, put `npx @jekrch/dmdoc` in place of `dmdoc`.
+>
+> <br>
+
+</details>
+
+## init starts a document from plain Markdown
+
+`init` adds what a Markdown file needs before lint can coach it: front matter naming the layer model, a title if there's none, and the legend under it. A README's one-line `<h1>` becomes the title. It keeps what's already there, so running it twice changes nothing. Lint on a file that isn't a dimensional document yet gives one message pointing here.
+
+<details>
+<summary>Usage</summary>
+
+> <br>
+>
+> ```sh
+> dmdoc init README.md --write                    # explain: overview · explanation · reference
+> dmdoc init runbook.md --write --layers procedure
+> dmdoc init notes.md -o notes.src.md --blocks plain
+> dmdoc lint README.md                            # then write what it asks for
+> ```
+>
+> `--layers` takes a starter model (`explain`, `procedure`, `decision`, `report`, `audience`, `scope`, `teach`), and `--blocks plain` writes `blocks: plain` into the front matter. The writing skill converts the rest: it writes each section's first layer and moves the existing text into the layers it belongs to.
 >
 > <br>
 
@@ -55,9 +80,9 @@ Errors are things that break a document somewhere, such as a block that doesn't 
 
 > <br>
 >
-> **Errors**: blocks that don't close, quote depth, the blank lines around `<details>`, summaries that name no layer or facet, layers out of order, skipped, repeated or past the model, headings inside blocks, footnotes used but not defined, citations that name no source or could name several, and code bindings that name no real file or symbol.
+> **Errors**: a file that isn't a dimensional document at all (one message, pointing at `init`), blocks that don't close, quote depth, the blank lines around `<details>`, summaries that name no layer or facet, layers out of order, skipped, repeated or past the model, headings inside blocks, footnotes used but not defined, citations that name no source or could name several, and code bindings that name no real file or symbol.
 >
-> **Warnings**: word budgets (80 words for the first layer and 400 for the second, or `budgets: [60, 300]` in front matter), headings over ten words, `<br>` spacers, unused footnotes, figures without a fallback, stale snippets, and Markdown the parser would drop (`<kbd>`, `<span>`, nested lists, HTML blocks). The older form (level codes, nested layers) gets a warning that `format` updates it.
+> **Warnings**: word budgets (80 words for the first layer and 400 for the second, or `budgets: [60, 300]` in front matter), headings over ten words, `<br>` spacers, a block quoted or plain against the front matter's `blocks:`, unused footnotes, figures without a fallback, stale snippets, blockquotes (once a run), and Markdown the parser would drop (`<u>`, `<del>`, nested lists, HTML blocks such as `<table>`). The older form (level codes, nested layers) gets a warning that `format` updates it.
 >
 > <br>
 
@@ -87,6 +112,8 @@ Errors are things that break a document somewhere, such as a block that doesn't 
 >
 > `::: figure` becomes a `dd:figure` binding, and `::: code path#symbol` a `dd:code` binding filled from the repo. `format` names each layer's block, moves nested layers out side by side, and turns a `Levels: L1 x · L2 y` legend into `Layers: x · y`. `--check` writes nothing and exits 1 when the output would differ.
 >
+> `--blocks plain` writes every block's lines as they are, with no `>` and no `<br>` spacers, and sets `blocks: plain` in the front matter; `--blocks quoted` goes back. Without it, `format` keeps the document's own style.
+>
 > <br>
 
 </details>
@@ -109,6 +136,42 @@ Errors are things that break a document somewhere, such as a block that doesn't 
 ## find says which sections mention a query
 
 `find` lists the sections that mention a query, best first, with each section's number for `--path` and the layer or facet each hit is in. It matches the way the reader's find bar does: every word in one block, case and accents folded, and a "quoted phrase" kept together.
+
+## mcp serves documents to any agent
+
+`mcp` runs a Model Context Protocol server over stdio, so Claude, Cursor, Codex, Copilot or any other agent that speaks MCP reads documents the way they're meant to be read. Its tools follow the reading path: the outline first, `find` to locate a section, then `open` for that section alone, at the layers it needs. Nothing it does writes a file.
+
+<details>
+<summary>Usage</summary>
+
+> <br>
+>
+> ```sh
+> claude mcp add docs -- npx -y @jekrch/dmdoc mcp docs
+> ```
+>
+> Any other client takes the same command in its MCP settings:
+>
+> ```json
+> { "mcpServers": { "docs": { "command": "npx", "args": ["-y", "@jekrch/dmdoc", "mcp", "docs"] } } }
+> ```
+>
+> The tools: `outline` (every document's title, layers and numbered headings), `find` (which sections mention a query, and in which layer), `open` (one section, every layer or the ones named) and `read` (a whole document at one layer, the first by default).
+>
+> <br>
+
+</details>
+
+<details>
+<summary>Details</summary>
+
+> <br>
+>
+> `mcp` takes files and directories, `.` by default. A directory is searched for `.md` files that are dimensional documents, skipping hidden folders, `node_modules`, `dist`, `build`, `coverage`, `out`, `vendor` and the `.short`, `.full` and `.outline` versions `versions --write` makes. A tool names a document by its path or, when only one has it, its file name, and is refused any file the server wasn't started on. Files are read on every call, so edits show at once. Messages are JSON-RPC 2.0, one per line, on protocol revisions 2024-11-05 to 2025-06-18.
+>
+> <br>
+
+</details>
 
 ## refresh keeps quoted code current
 
@@ -207,7 +270,7 @@ Errors are things that break a document somewhere, such as a block that doesn't 
 >
 > The figures are built with esbuild into a second script. Their imports of `react`, `react/jsx-runtime`, `react-dom` and `@jekrch/dimensional-docs` become the page's own copies, so they need not be installed and a figure's `useDocState` reaches the page. Other packages are bundled from the project. CSS the module imports comes along, and so do `?raw` and `?dimensional` imports as the Vite plugin gives them. `--framework <path>` names the module figures import the framework by when it isn't the package, as in this repo's demo. esbuild comes from the project; without one, `dmdoc` installs a pinned copy once into `~/.cache/dmdoc`.
 >
-> `--theme` takes `ember`, `teal` or `cobalt`, which follow the reader's colour scheme, or one theme by name. `--artifact` leaves out the download control, for a host that never lets a page save a file, such as a Claude artifact. Code is coloured when the project has Shiki. Errors in the document are reported and exit 1, but the page is still written. A figure the document names and the module doesn't register is reported and shows its fallback.
+> `--theme` takes a family that follows the reader's colour scheme, `cobalt` (the default), `ember`, `teal`, `rfc` or `draft`; an editor palette, `solarized`, `catppuccin` or `nord`; or one theme by name. `--artifact` leaves out the download control, for a host that never lets a page save a file, such as a Claude artifact. Code is coloured when the project has Shiki. Errors in the document are reported and exit 1, but the page is still written. A figure the document names and the module doesn't register is reported and shows its fallback.
 >
 > The page also holds a static copy, the reader rendered in Node with every layer in the markup and each figure at its fallback. A reader without scripts or a crawler gets that, each folded layer under its name, and everyone sees it until the runtime starts and takes its place. Light or dark follows the reader's colour scheme, or the `data-theme` of the page showing it, as a Claude artifact's viewer sets it, until the reader picks one. The reader's own "Save → Web page" writes the same kind of file from a running site.
 >

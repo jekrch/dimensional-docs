@@ -7,7 +7,41 @@ import type { Block, Inline } from "../model";
  * references, citations (`[@key]`), fenced code, pipe tables, lists, rules, and the `dd:` binding
  * comments. Line-based and dependency-free, like the format itself: every
  * construct that matters starts on its own line.
+ *
+ * The inline HTML a GitHub README uses reads too: `<a href>`, `<strong>`,
+ * `<b>`, `<em>`, `<i>` and `<kbd>` as their Markdown equivalents, wrappers
+ * such as `<p align="center">` and `<div>` as if they weren't there, a
+ * one-line `<h1>`…`<h6>` as a heading, and common character references
+ * (`&nbsp;`, `&middot;`, `&#169;`).
  */
+
+/** Inline tags read as Markdown: `<a href>` a link, `<b>` strong, `<kbd>` code… */
+export const HTML_READ = ["a", "strong", "b", "em", "i", "kbd", "code", "sup", "sub", "br", "img"];
+/** Tags read as if they weren't there: layout wrappers, and spans whose text is all they carry. */
+export const HTML_TRANSPARENT = ["p", "div", "center", "span", "small", "picture"];
+/** Tags whose text is kept but whose meaning is lost (strikethrough, underline, highlight…). */
+export const HTML_DROPPED = ["u", "mark", "abbr", "del", "ins", "s"];
+const HEADING_TAG = /^<h([1-6])\b[^>]*>(.*)<\/h\1>$/i;
+const WRAPPER_LINE = /^<\/?(p|div|center|picture|h[1-6])\b[^>]*>$/i;
+
+const ENTITIES: Record<string, string> = {
+  nbsp: "\u00a0", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", middot: "·", bull: "•",
+  mdash: "—", ndash: "–", hellip: "…", copy: "©", reg: "®", trade: "™", times: "×", rarr: "→", larr: "←", ensp: "\u2002", emsp: "\u2003", thinsp: "\u2009",
+};
+const ENTITY = /^&(#\d{1,7}|#x[0-9a-f]{1,6}|[a-z]{2,8});/i;
+
+/** A character reference at `i`, decoded, or null: numeric ones and a few common names. */
+function readEntity(s: string, i: number): { v: string; end: number } | null {
+  const m = ENTITY.exec(s.slice(i));
+  if (!m) return null;
+  const name = m[1];
+  let v: string | undefined;
+  if (name[0] === "#") {
+    const code = name[1] === "x" || name[1] === "X" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+    if (code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)) v = String.fromCodePoint(code);
+  } else v = ENTITIES[name.toLowerCase()];
+  return v === undefined ? null : { v, end: i + m[0].length };
+}
 
 // --- Inline ------------------------------------------------------------------
 
@@ -82,6 +116,14 @@ function inlineRaw(s: string): Raw[] {
       if (link) {
         push({ t: "link", href: link.href, c: inlineRaw(link.label) as Inline[] });
         i = link.end;
+        continue;
+      }
+    }
+    if (ch === "&") {
+      const ent = readEntity(s, i);
+      if (ent) {
+        text += ent.v;
+        i = ent.end;
         continue;
       }
     }
@@ -178,12 +220,38 @@ function readTag(s: string, i: number): { node: Inline | null; end: number } | n
     if (stop > 0) return { node: { t: "code", v: decodeEntities(s.slice(end, stop)) }, end: stop + 7 };
   }
   if ((tag === "sup" || tag === "sub") && !closing) {
-    const stop = s.indexOf(`</${tag}>`, end);
+    const stop = closeOf(s, end, tag);
     if (stop > 0) return { node: { t: tag, c: inlineRaw(s.slice(end, stop)) as Inline[] }, end: stop + tag.length + 3 };
   }
-  // Other inline HTML (kbd, span…) is dropped and its text kept; lint reports it.
-  if (["sup", "sub", "span", "kbd", "small", "em", "strong", "b", "i", "u", "a"].includes(tag)) return { node: null, end };
+  if (tag === "kbd" && !closing) {
+    const stop = closeOf(s, end, tag);
+    if (stop > 0) return { node: { t: "code", v: decodeEntities(s.slice(end, stop).replace(/<[^>]*>/g, "")) }, end: stop + 6 };
+  }
+  const as = tag === "b" ? "strong" : tag === "i" ? "em" : tag;
+  if ((as === "strong" || as === "em") && !closing) {
+    const stop = closeOf(s, end, tag);
+    if (stop > 0) return { node: { t: as, c: inlineRaw(s.slice(end, stop)) as Inline[] }, end: stop + tag.length + 3 };
+  }
+  if (tag === "a" && !closing) {
+    const stop = closeOf(s, end, tag);
+    const href = attrs(m[3]).href;
+    if (stop > 0 && href) return { node: { t: "link", href: decodeEntities(href), c: inlineRaw(s.slice(end, stop)) as Inline[] }, end: stop + 4 };
+  }
+  // Wrappers, a stray close, and tags whose meaning is lost: the text is kept. Lint reports the last.
+  if ([...HTML_READ, ...HTML_TRANSPARENT, ...HTML_DROPPED].includes(tag) || /^h[1-6]$/.test(tag)) return { node: null, end };
   return null;
+}
+
+/** Where `</tag>` closes the element opened just before `from`, counting any of the same tag opened inside it; -1 if it doesn't. */
+function closeOf(s: string, from: number, tag: string): number {
+  const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, "gi");
+  re.lastIndex = from;
+  let depth = 1;
+  for (let m = re.exec(s); m; m = re.exec(s)) {
+    depth += m[1] ? -1 : 1;
+    if (depth === 0) return m.index;
+  }
+  return -1;
 }
 
 function decodeEntities(s: string): string {
@@ -198,7 +266,10 @@ function readEmphasis(s: string, i: number): { node: Inline; end: number } | nul
   // Opening: not followed by a space; `_` only at a word's edge.
   if (!s[start] || /\s/.test(s[start])) return null;
   if (ch === "_" && i > 0 && WORD.test(s[i - 1])) return null;
-  for (let j = start + 1; j <= s.length - delim.length; j++) {
+  // From the first character: one that opens a code span must be seen as
+  // one, or its closing backtick reads as an opening and the scan jumps
+  // past the closing delimiter (**`name`** stayed literal).
+  for (let j = start; j <= s.length - delim.length; j++) {
     if (s[j] === "`") {
       const end = s.indexOf("`", j + 1);
       if (end > 0) j = end;
@@ -208,7 +279,7 @@ function readEmphasis(s: string, i: number): { node: Inline; end: number } | nul
       j++;
       continue;
     }
-    if (s.startsWith(delim, j) && !/\s/.test(s[j - 1])) {
+    if (j > start && s.startsWith(delim, j) && !/\s/.test(s[j - 1])) {
       // A single `*` must not be half of a `**`.
       if (!strong && s[j + 1] === ch) {
         j++;
@@ -329,7 +400,8 @@ export function parseBlocks(lines: string[]): Block[] {
   const out: Block[] = [];
   let para: string[] = [];
   const flush = () => {
-    if (para.length) out.push({ t: "p", c: parseInline(para.join("\n")) });
+    // Up to three spaces before a paragraph aren't part of it (`<p>` wrappers indent their text).
+    if (para.length) out.push({ t: "p", c: parseInline(para.join("\n").replace(/^ {1,3}/, "")) });
     para = [];
   };
 
@@ -338,8 +410,17 @@ export function parseBlocks(lines: string[]): Block[] {
     const line = lines[i];
     const t = line.trim();
 
-    if (!t || /^<br\s*\/?>$/i.test(t)) {
+    // A layout wrapper on a line of its own (`<p align="center">`, `</div>`) only separates what's around it.
+    if (!t || /^<br\s*\/?>$/i.test(t) || WRAPPER_LINE.test(t)) {
       flush();
+      i++;
+      continue;
+    }
+
+    const hTag = HEADING_TAG.exec(t);
+    if (hTag) {
+      flush();
+      out.push({ t: "h", level: Number(hTag[1]), c: parseInline(hTag[2]) });
       i++;
       continue;
     }

@@ -202,7 +202,8 @@ describe("lintDimensional", () => {
   });
 
   it("needs front matter, a title and a legend", () => {
-    const ds = lintDimensional("## A heading\n\nText.\n");
+    expect(rules(lintDimensional("## A heading\n\nText.\n"))).toEqual(["not-dimensional"]);
+    const ds = lintDimensional("---\ndimensional: 0.5\n---\n\n## A heading\n\nText.\n");
     expect(rules(errors(ds))).toEqual(expect.arrayContaining(["front-matter", "title", "legend"]));
     expect(rules(lintDimensional(CLEAN.replace("layers: procedure", "layers: memo").replace(/ · Layers:.*/, "")))).toContain("model");
   });
@@ -261,11 +262,11 @@ describe("lintDimensional", () => {
   });
 
   it("reports Markdown the parser would drop, but not inside code", () => {
-    const ds = lintDimensional(AUTHORING.replace("Press E.", "Press <kbd>E</kbd>.\n\n<div>hi</div>\n\n- a\n  - b\n\n`<span>` is fine\n\n```html\n<span>also fine</span>\n```"));
+    const ds = lintDimensional(AUTHORING.replace("Press E.", "Press <u>E</u>.\n\n<table>hi</table>\n\n- a\n  - b\n\n`<span>` is fine\n\n```html\n<span>also fine</span>\n```"));
     const unsupported = ds.filter((d) => d.rule === "unsupported");
     expect(unsupported.map((d) => d.message)).toEqual([
-      expect.stringContaining("<kbd>"),
-      expect.stringContaining("<div>"),
+      expect.stringContaining("<u>"),
+      expect.stringContaining("<table>"),
       expect.stringContaining("Nested lists"),
     ]);
   });
@@ -310,7 +311,7 @@ describe("parseDimensional, strict", () => {
 
   it("hands every diagnostic to onDiagnostic without throwing", () => {
     const seen: Diagnostic[] = [];
-    parseDimensional(AUTHORING.replace("Press E.", "Press <kbd>E</kbd>."), { onDiagnostic: (d) => seen.push(d) });
+    parseDimensional(AUTHORING.replace("Press E.", "Press <u>E</u>."), { onDiagnostic: (d) => seen.push(d) });
     expect(rules(seen)).toEqual(["unsupported"]);
   });
 

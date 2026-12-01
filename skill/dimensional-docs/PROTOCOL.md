@@ -99,6 +99,7 @@ A section's first layer is ordinary prose under a heading that states its point.
 > - Every content line starts with `>`, blank lines and code fences included.
 > - Content opens and closes with a quoted `<br>`, kept apart from the text by a quoted blank line.
 > - Never indent with spaces.
+> - A document can write its blocks plain instead: with `blocks: plain` in its front matter, each block's lines go as they are, with no `>` and no `<br>` spacers, and still a blank line after `</summary>` and before `</details>`. It folds the same on GitHub, without the quote bar, and is easier to edit by hand. `dmdoc format --blocks plain` or `--blocks quoted` converts a document from one to the other.
 > - No headings inside a block. Headings belong to the first layer.
 > - No blockquotes for quotations; inside a block they would read as another block.
 > - Footnote definitions go at the end of the file. Reference a term on its first use in each section.

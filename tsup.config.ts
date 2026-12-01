@@ -24,9 +24,10 @@ export default defineConfig([
     external: ["react", "react-dom", "react/jsx-runtime"],
   },
   {
-    // The toolchain as functions: no React, no DOM, no file system, so it
-    // runs in a build script or a server and isn't marked client-only.
-    entry: { tools: "src/tools/index.ts" },
+    // The toolchain as functions, and the editor palettes as plain data: no
+    // React, no DOM, no file system, so they run in a build script or a
+    // server and aren't marked client-only.
+    entry: { tools: "src/tools/index.ts", themes: "src/themes/index.ts" },
     format: ["esm", "cjs"],
     dts: true,
     sourcemap: true,
@@ -88,5 +89,6 @@ export default defineConfig([
     target: "node20",
     sourcemap: true,
     banner: { js: "#!/usr/bin/env node" },
+    define: { __DMDOC_VERSION__: JSON.stringify(createRequire(import.meta.url)("./package.json").version) },
   },
 ]);
