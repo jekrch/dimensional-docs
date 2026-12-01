@@ -86,7 +86,8 @@ Reference · Layers: overview · usage · details
 >    * (`{ extends?, scheme?, tokens, masthead? }`), or a `{ light, dark }` pair
 >    * of either that follows the reader's colour scheme (`COBALT`, `EMBER`,
 >    * `TEAL`, `RFC`, `DRAFT`, or an editor palette from
->    * `@jekrch/dimensional-docs/themes`). `COBALT` by default.
+>    * `@jekrch/dimensional-docs/themes`). `COBALT` by default, except inside
+>    * another document (a figure's embedded reader), which it matches.
 >    */
 >   theme?: ThemeChoice;
 >   /** Terms for every page, by id; a page's own come first. */
