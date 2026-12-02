@@ -1,4 +1,4 @@
-import type { Block, DocSection, Inline, ParsedDoc } from "../model";
+import { innerBlocks, withInner, type Block, type DocSection, type Inline, type ParsedDoc } from "../model";
 import { quote, type SourceReader } from "./extract";
 
 /** A code binding that couldn't be filled: its old snippet, if any, stays. */
@@ -46,12 +46,10 @@ export function fillSnippets(doc: ParsedDoc, read: SourceReader): FillResult {
  */
 export function mapBlocks(doc: ParsedDoc, fn: (b: Block, section: string) => Block): ParsedDoc {
   const blocks = (bs: Block[], section: string): Block[] =>
-    bs.map((b) =>
-      fn(
-        b.t === "figure" || b.t === "snippet" ? { ...b, fallback: blocks(b.fallback, section) } : b.t === "tabs" ? { ...b, items: blocks(b.items, section) } : b,
-        section,
-      ),
-    );
+    bs.map((b) => {
+      const inner = innerBlocks(b);
+      return fn(inner ? withInner(b, blocks(inner, section)) : b, section);
+    });
   const sec = (s: DocSection): DocSection => ({
     ...s,
     layers: s.layers.map((l) => blocks(l, s.id)),

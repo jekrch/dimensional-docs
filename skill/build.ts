@@ -59,6 +59,7 @@ export function skillFiles(opts: { cli?: boolean } = {}): Record<string, Record<
     "styles.css": readFileSync(join(root, "dist/styles.css"), "utf8"),
     "figures.css": readFileSync(join(root, "dist/figures.css"), "utf8"),
     "prerender.js": readFileSync(join(root, "dist/prerender.js"), "utf8"),
+    "fonts.inline.css": readFileSync(join(root, "dist/fonts.inline.css"), "utf8"),
   };
   for (const files of Object.values(skills)) Object.assign(files, tools);
   return skills;

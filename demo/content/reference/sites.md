@@ -98,6 +98,13 @@ The plugin turns `?dimensional` imports into the parsed model, so the page ships
 >    * false, code shows plain. Default true.
 >    */
 >   highlight?: boolean;
+>   /**
+>    * Typeset TeX (`$…$`, `$$…$$`) at build time with KaTeX if it is
+>    * installed (an optional peer: `npm i -D katex`), and import its
+>    * stylesheet with the document. Without it, or set false, maths shows as
+>    * written. Default true.
+>    */
+>   math?: boolean;
 > }
 > ```
 > <!-- /dd:code -->

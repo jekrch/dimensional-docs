@@ -125,46 +125,47 @@
 :root[data-look="nord"] { --sw-bg: #ffffff; --sw-ink: #434c5e; --sw-on: #eceff4; --sw-fill: #3b6290; --sw-edge: #d8dee9; }
 :root[data-look="nord-dark"] { --sw-bg: #3b4252; --sw-ink: #c2cad8; --sw-on: #2e3440; --sw-fill: #88c0d0; --sw-edge: #4c566a; }
 html, body { margin: 0; background: var(--sw-bg); }
-/* Never floats over the page: it lives in the masthead menu or the
-   contents sheet. */
+/* Never floats over the page: it lives in the masthead menu or at the top
+   of the contents sheet. */
 .look-switch {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
   /* Lifted out of the page's snapshot during a theme change, so it stays
      live above the reveal: its thumb slides and its colours ease over
      while the page changes beneath it. */
   view-transition-name: look-switch;
   --sw-ease: cubic-bezier(0.65, 0, 0.35, 1);
   --sw-ms: 420ms;
+  /* The ring around the chosen swatch, and the gap inside it. */
+  --sw-ring: var(--sw-fill);
+  --sw-gap: var(--sw-bg);
 }
 ::view-transition-old(look-switch) { display: none; }
 ::view-transition-new(look-switch),
 ::view-transition-group(look-switch) { animation: none; }
-/* At the end of the contents list on a phone: full width. */
-.look-switch.is-sheet {
-  align-items: stretch;
-  gap: 8px;
+.look-label {
+  margin: 0 0 8px;
+  font: 600 10.5px/1.2 var(--dd-font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--sw-ink) 72%, transparent);
+  transition: color var(--sw-ms) var(--sw-ease);
 }
-.look-switch.is-sheet .look-group { box-shadow: none; }
-.look-switch.is-sheet .look-group button { flex: 1 1 0; padding: 9px 6px; }
-/* In the wide masthead: a button naming the look, the two switches in a
-   panel under it. */
+/* The masthead's button: the look's swatch and its name. */
 .look-menu { position: relative; flex-shrink: 0; }
 .look-menu-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   height: 30px;
   margin: 0;
-  padding: 0 10px;
+  padding: 0 10px 0 7px;
   font: 12.5px/1 var(--dd-font-body);
   white-space: nowrap;
   color: var(--dd-ink-muted);
   background: transparent;
   border: 1px solid var(--dd-border);
-  border-radius: var(--dd-radius-md);
+  border-radius: var(--sw-radius);
   cursor: pointer;
   transition: color 150ms, border-color 150ms, background-color 150ms;
 }
@@ -177,10 +178,11 @@ html, body { margin: 0; background: var(--sw-bg); }
 .look-menu-caret {
   width: 5px;
   height: 5px;
-  margin-top: -3px;
+  margin: -3px 0 0 1px;
   border: solid currentColor;
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(45deg);
+  opacity: 0.7;
   transition: transform 150ms;
 }
 .look-menu-btn[aria-expanded="true"] .look-menu-caret { margin-top: 3px; transform: rotate(-135deg); }
@@ -190,30 +192,119 @@ html, body { margin: 0; background: var(--sw-bg); }
   right: 0;
   z-index: 4;
   width: max-content;
-  align-items: stretch;
-  padding: 8px;
+  padding: 14px 14px 12px;
   background: var(--sw-bg);
   border: 1px solid var(--sw-edge);
   /* Not a pill, even in a look whose switches are. */
-  border-radius: min(calc(var(--sw-radius) + 4px), 12px);
+  border-radius: min(calc(var(--sw-radius) + 6px), 14px);
   box-shadow: var(--sw-shadow);
+  transform-origin: top right;
+  animation: look-in 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition:
+    background-color var(--sw-ms) var(--sw-ease),
+    border-color var(--sw-ms) var(--sw-ease),
+    border-radius var(--sw-ms) var(--sw-ease);
 }
-.look-switch.is-menu .look-group { box-shadow: none; }
-.look-switch.is-menu .look-group button { flex: 1 0 auto; }
+@keyframes look-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+}
+.look-switch.is-menu .look-swatches + .look-label { margin-top: 12px; }
+.look-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sw-edge);
+}
+.look-row .look-label { margin: 0; }
+/* At the top of the contents sheet on a phone: one row, sized to the sheet. */
+.look-switch.is-sheet {
+  --sw-gap: var(--dd-surface);
+  padding: 0 2px;
+}
+.look-switch.is-sheet .look-label { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; font-weight: 500; }
+.look-current {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 12.5px;
+  color: var(--dd-ink);
+}
+
+/* The swatches. */
+.look-swatches {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  justify-items: center;
+}
+.look-swatches.is-named {
+  grid-template-columns: repeat(5, 68px);
+  gap: 4px 2px;
+  justify-items: stretch;
+}
+.look-swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.look-swatches.is-named .look-swatch { padding: 6px 2px 5px; }
+.look-swatches.is-named .look-swatch:hover { background: color-mix(in srgb, var(--sw-ink) 8%, transparent); }
+.look-swatch-dot {
+  display: block;
+  width: 100%;
+  max-width: 30px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  /* A hairline so a swatch the colour of the panel still has an edge. */
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.35);
+  transition:
+    transform 160ms var(--sw-ease),
+    box-shadow var(--sw-ms) var(--sw-ease);
+}
+.look-swatches.is-named .look-swatch-dot { width: 28px; }
+.look-swatch-dot.is-small { width: 16px; flex-shrink: 0; }
+.look-swatch:hover .look-swatch-dot { transform: scale(1.08); }
+.look-swatch:active .look-swatch-dot { transform: scale(0.94); }
+.look-swatch[aria-pressed="true"] { cursor: default; }
+.look-swatch[aria-pressed="true"] .look-swatch-dot {
+  transform: none;
+  box-shadow:
+    inset 0 0 0 1px rgba(127, 127, 127, 0.35),
+    0 0 0 2px var(--sw-gap),
+    0 0 0 4px var(--sw-ring);
+}
+.look-swatch-name {
+  font: 11.5px/1.2 var(--dd-font-body);
+  color: color-mix(in srgb, var(--sw-ink) 85%, transparent);
+  white-space: nowrap;
+  transition: color var(--sw-ms) var(--sw-ease);
+}
+.look-swatch[aria-pressed="true"] .look-swatch-name { color: var(--sw-ink); font-weight: 600; }
+.look-swatch:focus-visible { outline: 2px solid var(--sw-fill); outline-offset: 2px; }
+
+/* The appearance switch: icons, a fill that slides between them. */
 .look-group {
   position: relative;
   display: flex;
   gap: 2px;
   padding: 3px;
-  background: var(--sw-bg);
-  border: 1px solid var(--sw-edge);
+  background: color-mix(in srgb, var(--sw-ink) 7%, transparent);
   border-radius: var(--sw-radius);
-  box-shadow: var(--sw-shadow);
   transition:
     background-color var(--sw-ms) var(--sw-ease),
-    border-color var(--sw-ms) var(--sw-ease),
-    border-radius var(--sw-ms) var(--sw-ease),
-    box-shadow var(--sw-ms) var(--sw-ease);
+    border-radius var(--sw-ms) var(--sw-ease);
 }
 .look-thumb {
   position: absolute;
@@ -222,7 +313,7 @@ html, body { margin: 0; background: var(--sw-bg); }
   left: 0;
   width: 0;
   background: var(--sw-fill);
-  border-radius: var(--sw-radius);
+  border-radius: max(var(--sw-radius) - 2px, 0px);
   pointer-events: none;
 }
 .look-thumb[data-ready] {
@@ -235,25 +326,30 @@ html, body { margin: 0; background: var(--sw-bg); }
 }
 .look-group button {
   position: relative;
+  display: inline-grid;
+  place-items: center;
   margin: 0;
-  padding: 6px 11px;
+  padding: 5px 11px;
   font: 12px/1.2 var(--sw-font);
-  letter-spacing: 0.04em;
   color: var(--sw-ink);
   background: transparent;
   border: 0;
-  border-radius: var(--sw-radius);
+  border-radius: max(var(--sw-radius) - 2px, 0px);
   cursor: pointer;
   transition:
     color var(--sw-ms) var(--sw-ease),
     transform 160ms var(--sw-ease);
 }
-.look-group button:active { transform: scale(0.95); }
+.look-group button.is-icon { width: 34px; height: 26px; padding: 0; }
+.look-group button:active { transform: scale(0.92); }
 .look-group button[aria-pressed="true"] { color: var(--sw-on); cursor: default; }
 .look-group button:focus-visible { outline: 2px solid var(--sw-fill); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .look-switch { --sw-ms: 0ms; }
-  .look-group button:active { transform: none; }
+  .look-switch.is-menu { animation: none; }
+  .look-group button:active,
+  .look-swatch:hover .look-swatch-dot,
+  .look-swatch:active .look-swatch-dot { transform: none; }
 }
 
 /* The Bloom filter figure in the example, drawn with the document's tokens. */
@@ -1013,12 +1109,46 @@ button.ext-sq:focus-visible { outline: 2px solid var(--dd-accent); outline-offse
 .il-meter { flex: 1 1 110px; height: 6px; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--dd-ink) 12%, transparent); }
 .il-meter > span { display: block; height: 100%; background: var(--dd-accent); transition: width 0.35s var(--dd-ease); }
 .il-count { font: 12px/1 var(--dd-font-mono); color: var(--dd-ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.il-ghost {
+  padding: 7px 12px;
+  font: 13px/1.3 var(--dd-font-body);
+  color: var(--dd-ink);
+  background: transparent;
+  border: 1px solid var(--dd-border);
+  border-radius: var(--dd-radius-sm);
+  cursor: pointer;
+}
+.il-ghost:hover { border-color: var(--dd-accent); }
+.il-ghost:focus-visible,
+.il-open:focus-visible { outline: 2px solid var(--dd-accent); outline-offset: 2px; }
+.il-close { margin-left: auto; padding: 4px 10px; font-size: 12.5px; }
+
+/* Folded: the file's name and its headings, which are the document in brief. */
+.il-file { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; }
+.il-file code { font-size: 12.5px; color: var(--dd-ink); }
+.il-file span { font: 12px/1.4 var(--dd-font-mono); color: var(--dd-ink-muted); }
+.il-heads { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: il; }
+.il-heads li {
+  display: flex;
+  gap: 10px;
+  font-family: var(--dd-font-display);
+  font-weight: var(--dd-display-weight);
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--dd-ink);
+  counter-increment: il;
+}
+.il-heads li::before { content: counter(il); min-width: 1ch; font: 13px/1.55 var(--dd-font-mono); color: var(--dd-accent); }
+.il-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
 /* The embedded document: framed like a page in a page, and set a size down. */
-.il-frame { padding: 6px 18px 4px; border: 1px solid var(--dd-border); border-radius: var(--dd-radius-md); background: var(--dd-bg); }
+.il-frame { padding: 6px 16px 4px; border: 1px solid var(--dd-border); border-radius: var(--dd-radius-md); background: var(--dd-bg); }
 .il-frame .dd-title,
-.il-frame .dd-grid.is-desktop .dd-title { margin: 4px 0 10px; font-size: 1.5rem; }
+.il-frame .dd-grid.is-desktop .dd-title { margin: 4px 0 8px; font-size: 1.25rem; }
 .il-frame .dd-prose,
-.il-frame .dd-grid.is-desktop .dd-prose { font-size: 15.5px; }
+.il-frame .dd-grid.is-desktop .dd-prose { font-size: 14.5px; }
+.il-frame .dd-section-heading,
+.il-frame .dd-grid.is-desktop .dd-section-heading { --dd-heading-size: 1.05rem; }
 .il-source {
   max-height: 460px;
   margin: 0;

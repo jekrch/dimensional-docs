@@ -1,10 +1,11 @@
-import type { Block, Inline } from "../model";
+import { ALERT_KINDS, type AlertKind, type Block, type Inline } from "../model";
 
 /**
  * The Markdown a dimensional document's prose uses, and no more: paragraphs,
  * emphasis, code, links, images (as Markdown or `<img>`), `<sup>` and
  * `<sub>`, footnote
- * references, citations (`[@key]`), fenced code, pipe tables, lists, rules, and the `dd:` binding
+ * references, citations (`[@key]`), fenced code (with a title and highlighted lines), pipe
+ * tables, lists, rules, GitHub's alerts (`> [!NOTE]`), TeX maths between dollars, and the `dd:`
  * comments. Line-based and dependency-free, like the format itself: every
  * construct that matters starts on its own line.
  *
@@ -48,7 +49,7 @@ function readEntity(s: string, i: number): { v: string; end: number } | null {
 /** A footnote reference before it's attached to the words it names. */
 type Raw = Inline | { t: "fnref"; id: string };
 
-const ESCAPABLE = /[\\`*_{}[\]()#+\-.!|<>~]/;
+const ESCAPABLE = /[\\`*_{}[\]()#+\-.!|<>~$]/;
 const WORD = /[\p{L}\p{N}]/u;
 
 export function parseInline(src: string): Inline[] {
@@ -135,6 +136,14 @@ function inlineRaw(s: string): Raw[] {
         continue;
       }
     }
+    if (ch === "$") {
+      const m = readMath(s, i);
+      if (m) {
+        push(m.node);
+        i = m.end;
+        continue;
+      }
+    }
     if (ch === "*" || ch === "_") {
       const em = readEmphasis(s, i);
       if (em) {
@@ -148,6 +157,33 @@ function inlineRaw(s: string): Raw[] {
   }
   if (text) out.push({ t: "text", v: text });
   return out;
+}
+
+/**
+ * Inline maths, as GitHub reads it: `` $`…`$ ``, or `$…$` whose opening
+ * dollar has text right after it and whose closing one has text right
+ * before it and no digit after (Pandoc's rule), so "$5 to $10" stays prose.
+ * It never runs into a code span.
+ */
+function readMath(s: string, i: number): { node: Inline; end: number } | null {
+  if (s[i + 1] === "`") {
+    const end = s.indexOf("`$", i + 2);
+    if (end > i + 2) return { node: { t: "math", v: s.slice(i + 2, end) }, end: end + 2 };
+    return null;
+  }
+  if (!s[i + 1] || /[\s$]/.test(s[i + 1])) return null;
+  for (let j = i + 1; j < s.length; j++) {
+    if (s[j] === "\\") {
+      j++;
+      continue;
+    }
+    if (s[j] === "`") return null;
+    if (s[j] === "$") {
+      if (j === i + 1 || /\s/.test(s[j - 1]) || /\d/.test(s[j + 1] ?? "")) return null;
+      return { node: { t: "math", v: s.slice(i + 1, j) }, end: j + 1 };
+    }
+  }
+  return null;
 }
 
 const CITE_KEY = /^@([\p{L}\p{N}_](?:[\p{L}\p{N}_:.#$%&+?<>~/-]*[\p{L}\p{N}_])?)(?:\s*,\s*(.*\S))?\s*$/u;
@@ -370,6 +406,43 @@ const DD_DATA = /^<!--\s*dd:data\s+(\S+)(.*?)\s*-->$/;
 const COLON_FENCE = /^(:{3,})\s*(\S+)\s*(.*)$/;
 const DD_TABS = /^<!--\s*dd:tabs\s*-->$/;
 const DD_TABS_END = /^<!--\s*\/dd:tabs\s*-->$/;
+const DD_WIDE = /^<!--\s*dd:wide\s*-->$/;
+const DD_WIDE_END = /^<!--\s*\/dd:wide\s*-->$/;
+/** A GitHub alert's first line: `> [!NOTE]`, the kind alone on it. */
+export const ALERT_OPEN = /^>\s?\[!([A-Za-z]+)\]\s*$/;
+
+/** The kind an alert's first line names, or null for a line that isn't one or a kind GitHub doesn't draw. */
+export function alertKind(line: string): AlertKind | null {
+  const m = ALERT_OPEN.exec(line.trim());
+  const k = m?.[1].toLowerCase();
+  return k && (ALERT_KINDS as readonly string[]).includes(k) ? (k as AlertKind) : null;
+}
+
+/**
+ * A fence's info string: the language, then `title="…"` and line ranges in
+ * braces, in either order (```` ```ts title="retry.ts" {3,5-7} ````).
+ */
+export function fenceInfo(info: string): { lang: string; title?: string; hl?: number[] } {
+  const t = info.trim();
+  const lang = /^[^\s{]+/.exec(t)?.[0] ?? "";
+  const rest = t.slice(lang.length);
+  const title = /\btitle\s*=\s*(?:"([^"]*)"|'([^']*)')/.exec(rest);
+  const out: { lang: string; title?: string; hl?: number[] } = { lang };
+  if (title) out.title = title[1] ?? title[2];
+  const ranges = /\{([\d\s,-]+)\}/.exec(rest.replace(/\btitle\s*=\s*(?:"[^"]*"|'[^']*')/, ""));
+  if (ranges) {
+    const hl = new Set<number>();
+    for (const part of ranges[1].split(",")) {
+      const m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(part);
+      if (!m) continue;
+      const a = Number(m[1]);
+      const b = m[2] ? Number(m[2]) : a;
+      for (let n = Math.min(a, b); n <= Math.max(a, b) && n - a < 10000; n++) hl.add(n);
+    }
+    if (hl.size) out.hl = [...hl].sort((x, y) => x - y);
+  }
+  return out;
+}
 
 /** The line that closes a `dd:tabs` group opened just before `from`, skipping over code fences, or the end. */
 export function tabsEnd(lines: string[], from: number): number {
@@ -431,7 +504,9 @@ export function parseBlocks(lines: string[]): Block[] {
       const end = fenceEnd(lines, i + 1, fence[2]);
       const indent = fence[1].length;
       const body = lines.slice(i + 1, end).map((l) => l.slice(Math.min(indent, l.length - l.trimStart().length)));
-      out.push({ t: "code", lang: fence[3].trim().split(/\s+/)[0] ?? "", v: body.join("\n") });
+      const info = fenceInfo(fence[3]);
+      if (info.lang.toLowerCase() === "math") out.push({ t: "math", v: body.join("\n"), display: true });
+      else out.push({ t: "code", ...info, v: body.join("\n") });
       i = end + 1;
       continue;
     }
@@ -444,6 +519,51 @@ export function parseBlocks(lines: string[]): Block[] {
       continue;
     }
 
+    if (DD_WIDE.test(t)) {
+      flush();
+      let end = i + 1;
+      while (end < lines.length && !DD_WIDE_END.test(lines[end].trim())) {
+        const f = FENCE.exec(lines[end]);
+        end = f ? fenceEnd(lines, end + 1, f[2]) + 1 : end + 1;
+      }
+      out.push({ t: "wide", items: parseBlocks(lines.slice(i + 1, end)) });
+      i = end + 1;
+      continue;
+    }
+
+    // Display maths: `$$` on its own line to the next, or `$$ … $$` on one.
+    if (t.startsWith("$$")) {
+      const one = /^\$\$(.+)\$\$$/.exec(t);
+      if (one) {
+        flush();
+        out.push({ t: "math", v: one[1].trim(), display: true });
+        i++;
+        continue;
+      }
+      if (t === "$$") {
+        let end = i + 1;
+        while (end < lines.length && lines[end].trim() !== "$$") end++;
+        if (end < lines.length) {
+          flush();
+          out.push({ t: "math", v: lines.slice(i + 1, end).join("\n").trim(), display: true });
+          i = end + 1;
+          continue;
+        }
+      }
+    }
+
+    // A GitHub alert: `> [!NOTE]`, then its quoted lines.
+    const kind = alertKind(t);
+    if (kind) {
+      flush();
+      let end = i + 1;
+      while (end < lines.length && /^\s*>/.test(lines[end])) end++;
+      const inner = lines.slice(i + 1, end).map((l) => l.replace(/^\s*>\s?/, ""));
+      out.push({ t: "alert", kind, items: parseBlocks(inner) });
+      i = end;
+      continue;
+    }
+
     const dd = DD_OPEN.exec(t);
     if (dd) {
       flush();
@@ -451,7 +571,7 @@ export function parseBlocks(lines: string[]): Block[] {
       let end = i + 1;
       while (end < lines.length && !close.test(lines[end].trim())) end++;
       const fallback = parseBlocks(lines.slice(i + 1, end));
-      if (dd[1] === "figure") out.push({ t: "figure", id: dd[2], fallback });
+      if (dd[1] === "figure") out.push({ t: "figure", id: dd[2], fallback, ...(/(^|\s)wide(\s|$)/.test(dd[3]) ? { wide: true } : {}) });
       else out.push({ t: "snippet", ref: dd[2], attrs: attrs(dd[3]), fallback });
       i = end + 1;
       continue;
@@ -480,7 +600,8 @@ export function parseBlocks(lines: string[]): Block[] {
       const close = new RegExp(`^${colon[1]}\\s*$`);
       let end = i + 1;
       while (end < lines.length && !close.test(lines[end].trim())) end++;
-      out.push({ t: "figure", id: colon[3].trim(), fallback: parseBlocks(lines.slice(i + 1, end)) });
+      const [fid, ...flags] = colon[3].trim().split(/\s+/);
+      out.push({ t: "figure", id: fid, fallback: parseBlocks(lines.slice(i + 1, end)), ...(flags.includes("wide") ? { wide: true } : {}) });
       i = end + 1;
       continue;
     }

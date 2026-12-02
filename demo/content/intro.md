@@ -51,7 +51,7 @@ Models write documentation faster than anyone can read, or needs to read. And re
 Each heading states a point, and the paragraph under it makes that point in brief. Read only those paragraphs and you have the whole argument; open the one section you care about and you have all of it. Try it on the small document below, which runs in the same reader as this page.
 
 <!-- dd:figure intro-live -->
-*A three-section guide to webhook retries, live in the reader. Each section is a sentence or two, with an explanation and a reference folded under it. Its switches open one section or all of them, and a meter counts the words in view against the whole file.*
+*A three-section guide to webhook retries, folded to its headings until you open it in the reader. Each section is a sentence or two, with an explanation and a reference folded under it. Its switches open one section or all of them, and a meter counts the words in view against the whole file.*
 <!-- /dd:figure -->
 
 <details>

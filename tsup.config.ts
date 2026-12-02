@@ -1,4 +1,6 @@
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { inlineFontCss } from "./src/node/fonts";
 import { readStarter } from "./src/node/starter";
 import { defineConfig } from "tsup";
 
@@ -31,6 +33,15 @@ export default defineConfig([
     // `figures` is taken by the kit's script above.)
     entry: { figures: "src/styles/figures.css" },
     minify: true,
+    // The bundled web fonts: fonts.css and its files for a site, and
+    // fonts.inline.css, the same faces written in as data, for `dmdoc html`.
+    async onSuccess() {
+      mkdirSync("dist/fonts", { recursive: true });
+      cpSync("src/styles/fonts", "dist/fonts", { recursive: true });
+      const css = readFileSync("src/styles/fonts.css", "utf8");
+      writeFileSync("dist/fonts.css", css);
+      writeFileSync("dist/fonts.inline.css", inlineFontCss(css, "src/styles/fonts"));
+    },
   },
   {
     // The toolchain as functions, and the editor palettes as plain data: no

@@ -467,6 +467,7 @@ export function DimDoc(props: DimDocProps) {
       {page.sources && page.sources.length > 0 && <Sources page={page} cites={cites} />}
 
       <PageEnd
+        page={page}
         folded={folded}
         deepest={deepest}
         pageId={pageId}
@@ -612,6 +613,7 @@ export function DimDoc(props: DimDocProps) {
               <ColorModeSwitch dark={colorMode === "auto" ? prefersDark : colorMode === "dark"} onChange={changeColorMode} />
             ) : undefined
           }
+          top={props.slots?.contentsTop?.(slotState)}
           foot={props.slots?.contents?.(slotState)}
         />
       )}

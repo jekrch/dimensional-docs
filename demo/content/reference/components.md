@@ -126,6 +126,12 @@ Reference · Layers: overview · usage · details
 >      * the small screen until the reader opens the menu.
 >      */
 >     contents?: (s: SlotState) => ReactNode;
+>     /**
+>      * Before the list in the contents sheet, on phones only, scrolling with
+>      * it: a compact control the reader should find without digging (a theme
+>      * picker as a row of swatches).
+>      */
+>     contentsTop?: (s: SlotState) => ReactNode;
 >   };
 >   /** Replaces the note at the end of a folded page. */
 >   endNote?: (s: EndNoteState) => ReactNode;

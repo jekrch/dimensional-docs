@@ -58,7 +58,7 @@ export { Figure, Wide } from "./react/Figure";
 export { mountPage } from "./react/standalone";
 export type { StandalonePage } from "./react/standalone";
 export { Blocks, Inlines, MarkdownSection, markdownCollection, markdownPage, shortVersion } from "./react/Markdown";
-export type { LinkTarget, MarkdownCollectionOptions, MarkdownOptions, MarkdownPageOptions } from "./react/Markdown";
+export type { LinkTarget, MarkdownCollectionOptions, MarkdownOptions, MarkdownPageOptions, MermaidLike } from "./react/Markdown";
 // DocContext and createDocStore let a host render sections outside a DimDoc,
 // such as a test that renders a page body on the server with a fixed context.
 export { DocContext, FoldedContext, createDocStore, useDoc, useDocState } from "./react/context";

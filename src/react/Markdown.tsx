@@ -1,13 +1,25 @@
-import { createContext, useContext, useId, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { deferredTerms, joinPath, type Collection } from "../collection";
 import { parsedDocRecords } from "../core/search";
 import { exportMarkdown } from "../exportMarkdown";
 import { mapInlines } from "../tools/fill";
-import { blockWords, inlineText, sectionLevel, type Block, type CodeLine, type DocSection, type Inline, type ParsedDoc } from "../model";
+import {
+  blockWords,
+  innerBlocks,
+  inlineText,
+  sectionLevel,
+  type AlertKind,
+  type Block,
+  type CodeLine,
+  type DocSection,
+  type Inline,
+  type ParsedDoc,
+} from "../model";
 import { DocContext, useDoc, useDocState, type TermDef } from "./context";
 import { Page, type DimDocProps, type SourceGroupDef } from "./DimDoc";
-import { Figure } from "./Figure";
+import { Figure, Wide } from "./Figure";
+import { ALERT_ICONS, Check, Copy as CopyIcon } from "./icons";
 import { Layer, Section } from "./Section";
 import { Cite } from "./Cite";
 import { Term } from "./Term";
@@ -17,7 +29,7 @@ import { Term } from "./Term";
  * takes focus then, so the keyboard can scroll it too; one that fits stays
  * out of the tab order.
  */
-function CodeBlock({ lang, code, children }: { lang: string; code: string; children: ReactNode }) {
+function CodeBlock({ lang, code, title, marked, children }: { lang: string; code: string; title?: string; marked?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLPreElement>(null);
   const [scrolls, setScrolls] = useState(false);
   useLayoutEffect(() => {
@@ -31,9 +43,174 @@ function CodeBlock({ lang, code, children }: { lang: string; code: string; child
     return () => ro.disconnect();
   }, [code]);
   return (
-    <pre ref={ref} className="dd-codeblock" data-lang={lang || undefined} tabIndex={scrolls ? 0 : undefined}>
-      <code>{children}</code>
+    <div className={`dd-code${title ? " is-titled" : ""}`}>
+      {title && <div className="dd-code-title">{title}</div>}
+      <pre ref={ref} className={`dd-codeblock${marked ? " has-marks" : ""}`} data-lang={lang || undefined} tabIndex={scrolls ? 0 : undefined}>
+        <code>{children}</code>
+      </pre>
+      <CopyButton text={code} target={ref} />
+    </div>
+  );
+}
+
+/**
+ * Copies a code block's text. Where the clipboard is refused (an insecure
+ * page, a sandbox), it selects the code instead, so a keystroke copies it.
+ */
+function CopyButton({ text, target }: { text: string; target: React.RefObject<HTMLElement | null> }) {
+  const [said, say] = useState<"" | "Copied" | "Selected">("");
+  useEffect(() => {
+    if (!said) return;
+    const t = window.setTimeout(() => say(""), 1600);
+    return () => window.clearTimeout(t);
+  }, [said]);
+  const select = () => {
+    const el = target.current;
+    const sel = typeof window !== "undefined" ? window.getSelection() : null;
+    if (!el || !sel) return;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    say("Selected");
+  };
+  return (
+    <button
+      type="button"
+      className="dd-code-copy"
+      data-said={said || undefined}
+      aria-label={said ? `${said}` : "Copy code"}
+      title="Copy code"
+      onClick={() => {
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => say("Copied"), select);
+        else select();
+      }}
+    >
+      {said ? <Check size={13} /> : <CopyIcon size={13} />}
+      <span aria-live="polite">{said}</span>
+    </button>
+  );
+}
+
+/** TeX, typeset: at build time (`html`), by the host's `math`, or shown as written. */
+function MathView({ v, html, display }: { v: string; html?: string; display: boolean }) {
+  const { math } = useContext(MarkdownContext);
+  let out = html;
+  if (out === undefined && math) {
+    try {
+      out = math(v, display);
+    } catch {
+      out = undefined;
+    }
+  }
+  const Tag = display ? "div" : "span";
+  if (out !== undefined) return <Tag className={display ? "dd-math-block" : "dd-math"} dangerouslySetInnerHTML={{ __html: out }} />;
+  return display ? (
+    <pre className="dd-math-block is-source" title="TeX">
+      <code>{v}</code>
     </pre>
+  ) : (
+    <code className="dd-mono dd-math is-source" title="TeX">
+      {v}
+    </code>
+  );
+}
+
+/** What `mermaid`'s loader gives: the library, or a module whose default export it is. */
+export interface MermaidLike {
+  initialize(config: Record<string, unknown>): void;
+  render(id: string, text: string): Promise<{ svg: string }>;
+}
+
+let mermaidCount = 0;
+
+/**
+ * A Mermaid diagram: the source as code until the host's `mermaid` loader
+ * has the library, then the drawing, in the theme's colours and fonts and
+ * redrawn when the theme changes. Without a loader it stays code.
+ */
+function MermaidView({ code, title }: { code: string; title?: string }) {
+  const { mermaid } = useContext(MarkdownContext);
+  const exporting = !!useContext(DocContext)?.exporting;
+  const box = useRef<HTMLDivElement>(null);
+  const [svg, setSvg] = useState<string | null>(null);
+  const [theme, setTheme] = useState(0);
+  // Redraw when the document's theme or colour mode changes.
+  useEffect(() => {
+    const root = box.current?.closest(".dd-root");
+    if (!root || typeof MutationObserver === "undefined") return;
+    const mo = new MutationObserver(() => setTheme((n) => n + 1));
+    mo.observe(root, { attributes: true, attributeFilter: ["data-dd-theme", "style", "class"] });
+    return () => mo.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!mermaid || exporting) return;
+    let live = true;
+    mermaid()
+      .then(async (m) => {
+        const lib = "default" in m && m.default ? m.default : (m as MermaidLike);
+        const el = box.current;
+        if (!el || !live) return;
+        const css = getComputedStyle(el);
+        const v = (name: string) => css.getPropertyValue(name).trim();
+        lib.initialize({
+          startOnLoad: false,
+          securityLevel: "strict",
+          theme: "base",
+          fontFamily: v("--dd-font-body"),
+          themeVariables: {
+            fontFamily: v("--dd-font-body"),
+            fontSize: "13px",
+            background: v("--dd-bg"),
+            primaryColor: v("--dd-surface"),
+            primaryBorderColor: v("--dd-accent"),
+            primaryTextColor: v("--dd-ink"),
+            secondaryColor: v("--dd-code-bg"),
+            tertiaryColor: v("--dd-bg"),
+            lineColor: v("--dd-ink-muted"),
+            textColor: v("--dd-ink"),
+            noteBkgColor: v("--dd-surface"),
+            noteTextColor: v("--dd-ink"),
+            noteBorderColor: v("--dd-border"),
+          },
+        });
+        const { svg } = await lib.render(`dd-mermaid-${++mermaidCount}`, code);
+        if (live) setSvg(svg);
+      })
+      .catch((e) => {
+        console.error("A Mermaid diagram couldn't be drawn; showing its source.", e);
+        if (live) setSvg(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [mermaid, exporting, code, theme]);
+  return (
+    <div ref={box} className="dd-mermaid">
+      {svg ? (
+        <div className="dd-mermaid-svg" role="img" aria-label={title ?? "Diagram"} dangerouslySetInnerHTML={{ __html: svg }} />
+      ) : (
+        <CodeBlock lang="mermaid" code={code} title={title}>
+          <CodeLines lines={code.split("\n").map((l) => [l])} />
+        </CodeBlock>
+      )}
+    </div>
+  );
+}
+
+const ALERT_LABELS: Record<AlertKind, string> = { note: "Note", tip: "Tip", important: "Important", warning: "Warning", caution: "Caution" };
+
+/** A GitHub alert: its kind named over it, in its colour. */
+function Alert({ kind, items }: { kind: AlertKind; items: Block[] }) {
+  const Glyph = ALERT_ICONS[kind];
+  return (
+    <div className="dd-alert" data-kind={kind} role="note" aria-label={ALERT_LABELS[kind]}>
+      <p className="dd-alert-title">
+        <Glyph size={15} className="dd-alert-icon" />
+        {ALERT_LABELS[kind]}
+      </p>
+      <Blocks blocks={items} />
+    </div>
   );
 }
 
@@ -51,6 +228,18 @@ export interface MarkdownOptions {
    * becomes a link.
    */
   resolveLink?: (href: string) => LinkTarget;
+  /**
+   * Typesets TeX that wasn't typeset at build time, as HTML: KaTeX's
+   * `renderToString`, say, with its stylesheet loaded by the host. Without
+   * it, such maths shows as written. The Vite plugin and `dmdoc html`
+   * typeset at build time when KaTeX is installed, which needs none of this.
+   */
+  math?: (tex: string, display: boolean) => string;
+  /**
+   * Loads Mermaid for ```` ```mermaid ```` blocks, when the first one shows:
+   * `() => import("mermaid")`. Without it, they show as code.
+   */
+  mermaid?: () => Promise<MermaidLike | { default: MermaidLike }>;
 }
 
 const MarkdownContext = createContext<MarkdownOptions>({});
@@ -168,6 +357,8 @@ export function Inlines({ c }: { c: Inline[] }) {
                 <Inlines c={n.c} />
               </sub>
             );
+          case "math":
+            return <MathView key={i} v={n.v} html={n.html} display={false} />;
           case "br":
             return <br key={i} />;
         }
@@ -299,14 +490,21 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
  * under its own start. The newline rides at the end of each line but the
  * last, so the block's text is the source's, character for character.
  */
-function CodeLines({ lines }: { lines: CodeLine[] }) {
+function CodeLines({ lines, hl, diff }: { lines: CodeLine[]; hl?: number[]; diff?: boolean }) {
+  const lit = hl?.length ? new Set(hl) : null;
   return (
     <>
       {lines.map((line, i) => {
         const text = line.map((tok) => (typeof tok === "string" ? tok : tok[0])).join("");
         const indent = text.length - text.trimStart().length;
+        // A diff's added and removed lines, and lines named in the fence's braces.
+        const mark = diff && /^\+(?!\+\+ )/.test(text) ? " is-add" : diff && /^-(?!-- )/.test(text) ? " is-del" : "";
         return (
-          <span key={i} className="dd-code-line" style={indent ? ({ "--i": indent } as React.CSSProperties) : undefined}>
+          <span
+            key={i}
+            className={`dd-code-line${lit?.has(i + 1) ? " is-hl" : ""}${mark}`}
+            style={indent ? ({ "--i": indent } as React.CSSProperties) : undefined}
+          >
             {line.map((tok, j) =>
               typeof tok === "string" ? (
                 tok
@@ -339,10 +537,21 @@ function BlockView({ b }: { b: Block }) {
         </p>
       );
     case "code":
+      if (b.lang.toLowerCase() === "mermaid") return <MermaidView code={b.v} title={b.title} />;
       return (
-        <CodeBlock lang={b.lang} code={b.v}>
-          <CodeLines lines={b.tokens ?? b.v.split("\n").map((l) => [l])} />
+        <CodeBlock lang={b.lang} code={b.v} title={b.title} marked={!!b.hl?.length || b.lang.toLowerCase() === "diff"}>
+          <CodeLines lines={b.tokens ?? b.v.split("\n").map((l) => [l])} hl={b.hl} diff={b.lang.toLowerCase() === "diff"} />
         </CodeBlock>
+      );
+    case "math":
+      return <MathView v={b.v} html={b.html} display />;
+    case "alert":
+      return <Alert kind={b.kind} items={b.items} />;
+    case "wide":
+      return (
+        <Wide>
+          <Blocks blocks={b.items} />
+        </Wide>
       );
     case "list": {
       const items = b.items.map((it, i) => (
@@ -383,7 +592,7 @@ function BlockView({ b }: { b: Block }) {
       return <hr className="dd-rule" />;
     case "figure":
       return (
-        <Figure id={b.id}>
+        <Figure id={b.id} wide={b.wide}>
           <Blocks blocks={b.fallback} />
         </Figure>
       );
@@ -454,6 +663,8 @@ export interface MarkdownPageOptions extends MarkdownOptions {
    * point back there instead of defining them again.
    */
   introducedElsewhere?: ReadonlySet<string>;
+  /** Where to edit this page's source: "Edit this page" at its end. */
+  editUrl?: string;
 }
 
 /**
@@ -469,7 +680,7 @@ export interface MarkdownPageOptions extends MarkdownOptions {
  * first section with its own switch.
  */
 export function markdownPage(doc: ParsedDoc, opts: MarkdownPageOptions) {
-  const { id, label, buildsOn, inSequence, group, introducedElsewhere, ...md } = opts;
+  const { id, label, buildsOn, inSequence, group, introducedElsewhere, editUrl, ...md } = opts;
   const titles = new Map([doc.intro, ...doc.sections].flatMap((s) => (s ? [[s.id, s.heading]] : [])));
   const terms: Record<string, TermDef> = {};
   for (const [tid, body] of Object.entries(doc.terms)) {
@@ -506,6 +717,8 @@ export function markdownPage(doc: ParsedDoc, opts: MarkdownPageOptions) {
       title={doc.title}
       label={label}
       buildsOn={buildsOn?.length ? buildsOn : undefined}
+      editUrl={editUrl}
+      updated={doc.updated ?? (typeof doc.meta.updated === "string" ? doc.meta.updated : undefined)}
       inSequence={inSequence}
       group={group}
       eyebrow={eyebrow}
@@ -554,7 +767,18 @@ export function markdownPage(doc: ParsedDoc, opts: MarkdownPageOptions) {
   );
 }
 
-export type MarkdownCollectionOptions = MarkdownOptions;
+export interface MarkdownCollectionOptions extends MarkdownOptions {
+  /**
+   * Where to edit each page's source: a pattern with `{file}` for the page's
+   * file as the manifest names it, or a function of the page. "Edit this
+   * page" at each page's end.
+   *
+   * ```ts
+   * editUrl: "https://github.com/you/docs/edit/main/docs/{file}"
+   * ```
+   */
+  editUrl?: string | ((page: { id: string; file: string }) => string | undefined);
+}
 
 /**
  * A collection as `DimDoc`'s props: its title, levels and glossary, and a
@@ -585,8 +809,10 @@ export function markdownCollection(
       }
       return (opts.resolveLink ?? defaultLink)(href);
     };
+    const { editUrl, ...md } = opts;
     return markdownPage(p.doc, {
-      ...opts,
+      ...md,
+      editUrl: typeof editUrl === "function" ? editUrl({ id: p.id, file: p.file }) : editUrl?.replace("{file}", p.file.split("/").map(encodeURIComponent).join("/")),
       id: p.id,
       label: p.label,
       buildsOn: p.buildsOn,
@@ -631,11 +857,9 @@ function citesAnything(doc: ParsedDoc): boolean {
           ? b.items.some(has)
           : b.t === "table"
             ? [b.head, ...b.rows].some((r) => r.some(has))
-            : b.t === "figure" || b.t === "snippet"
-              ? inBlocks(b.fallback)
-              : b.t === "tabs"
-                ? inBlocks(b.items)
-                : false,
+            : innerBlocks(b)
+              ? inBlocks(innerBlocks(b)!)
+              : false,
     );
   const sections = [doc.intro, ...doc.sections].filter((s): s is DocSection => !!s);
   return sections.some((s) => [...s.layers, ...s.facets.map((f) => f.blocks)].some(inBlocks)) || Object.values(doc.terms).some(has);

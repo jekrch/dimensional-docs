@@ -1,5 +1,5 @@
 import { StrictMode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import {
@@ -76,6 +76,53 @@ const BG: Record<string, string> = {
   "nord-dark": "#2e3440",
 };
 
+/** Each look's page and accent, for its swatch: what the page will be, at a glance. */
+const SWATCH: Record<string, [string, string]> = {
+  teal: ["#ffffff", "#486f7c"],
+  "teal-dark": ["#0e1416", "#86b8c5"],
+  ember: ["#0a0a0a", "#e85d3a"],
+  "ember-light": ["#fbfaf8", "#bf4426"],
+  cobalt: ["#ffffff", "#1f56d6"],
+  "cobalt-dark": ["#0e1014", "#7ea6ff"],
+  rfc: ["#ffffff", "#000000"],
+  "rfc-dark": ["#0b0b0b", "#ffffff"],
+  draft: ["#ffffff", "#3140b4"],
+  "draft-dark": ["#0f3563", "#9fdcff"],
+  solarized: ["#fdf6e3", "#1d6aa3"],
+  "solarized-dark": ["#002b36", "#4aa3e6"],
+  catppuccin: ["#eff1f5", "#7a2fdb"],
+  "catppuccin-dark": ["#1e1e2e", "#cba6f7"],
+  nord: ["#eceff4", "#3b6290"],
+  "nord-dark": ["#2e3440", "#88c0d0"],
+};
+
+function swatchStyle(look: string): CSSProperties {
+  const [bg, accent] = SWATCH[look];
+  // A pixel's blend at the seam, so the diagonal isn't a staircase.
+  return { background: `linear-gradient(135deg, ${bg} calc(50% - 0.6px), ${accent} calc(50% + 0.6px))` };
+}
+
+const glyph = { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+const MODE_ICON: Record<Mode, ReactNode> = {
+  light: (
+    <svg {...glyph}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" />
+    </svg>
+  ),
+  dark: (
+    <svg {...glyph}>
+      <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
+    </svg>
+  ),
+  auto: (
+    <svg {...glyph}>
+      <rect x="3" y="4" width="18" height="12.5" rx="2" />
+      <path d="M8.5 20.5h7M12 16.5v4" />
+    </svg>
+  ),
+};
+
 function read<T extends string>(key: string, ok: readonly T[], fallback: T): T {
   try {
     const v = localStorage.getItem(key) as T | null;
@@ -101,7 +148,8 @@ function save(key: string, v: string) {
  */
 function Segmented<T extends string>(props: {
   label: string;
-  items: [T, string][];
+  /** Value, name, and an icon to show in place of the name. */
+  items: [T, string, ReactNode?][];
   value: T;
   onChange: (v: T) => void;
 }) {
@@ -131,18 +179,53 @@ function Segmented<T extends string>(props: {
   return (
     <div ref={group} className="look-group" role="group" aria-label={label}>
       <span ref={thumb} className="look-thumb" aria-hidden="true" />
-      {items.map(([v, text]) => (
+      {items.map(([v, text, icon]) => (
         <button
           key={v}
           type="button"
+          className={icon ? "is-icon" : undefined}
           aria-pressed={value === v}
+          aria-label={icon ? text : undefined}
+          title={icon ? text : undefined}
           onClick={(e) => {
             if (v === value) return;
             const origin = e.currentTarget;
             void transitionTheme(() => flushSync(() => onChange(v)), { origin });
           }}
         >
-          {text}
+          {icon ?? text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The looks as swatches, each split between its page and its accent on the
+ * side the mode shows. A press changes the look through `transitionTheme`,
+ * spreading out from the swatch. `named` puts each name under its swatch;
+ * without it, a single row for a narrow place.
+ */
+function Swatches(props: { families: readonly Family[]; value: Family; dark: boolean; named: boolean; onChange: (v: Family) => void }) {
+  const { families, value, dark, named, onChange } = props;
+  return (
+    <div className={`look-swatches${named ? " is-named" : ""}`}>
+      {families.map((f) => (
+        <button
+          key={f}
+          type="button"
+          className="look-swatch"
+          aria-pressed={value === f}
+          aria-label={NAME[f]}
+          title={named ? undefined : NAME[f]}
+          onClick={(e) => {
+            if (f === value) return;
+            const origin = e.currentTarget;
+            void transitionTheme(() => flushSync(() => onChange(f)), { origin });
+          }}
+        >
+          <span className="look-swatch-dot" style={swatchStyle(lookOf(f, dark))} aria-hidden="true" />
+          {named && <span className="look-swatch-name">{NAME[f]}</span>}
         </button>
       ))}
     </div>
@@ -154,7 +237,7 @@ function Segmented<T extends string>(props: {
  * the two switches under it. Closes on Escape, a click away, or focus
  * leaving it.
  */
-function LookMenu({ name, children }: { name: string; children: ReactNode }) {
+function LookMenu({ name, label, look, children }: { name: string; label: string; look: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -190,9 +273,10 @@ function LookMenu({ name, children }: { name: string; children: ReactNode }) {
         className="look-menu-btn"
         aria-expanded={open}
         aria-controls="look-menu-panel"
-        aria-label={`Look: ${name}`}
+        aria-label={`Look: ${label}`}
         onClick={() => setOpen((o) => !o)}
       >
+        <span className="look-swatch-dot is-small" style={swatchStyle(look)} aria-hidden="true" />
         {name}
         <span className="look-menu-caret" aria-hidden="true" />
       </button>
@@ -213,7 +297,8 @@ function App() {
   const storage = useMemo(() => localStore("dd-demo"), []);
   const collection = useMemo(() => markdownCollection(docs), []);
   const pair = VARIANT[family];
-  const shown = lookOf(family, mode === "auto" ? osDark : mode === "dark");
+  const dark = mode === "auto" ? osDark : mode === "dark";
+  const shown = lookOf(family, dark);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.look = shown;
@@ -227,19 +312,31 @@ function App() {
     save(`dd-demo.${key}`, v);
   };
 
-  // Wide: a menu in the masthead, off the page's margin. On a phone: the
-  // end of the contents list, scrolling with it, so nothing floats over the
-  // page.
-  const looks = (inSheet: boolean) => (
-    <div className={`look-switch${inSheet ? " is-sheet" : " is-menu"}`}>
-      <Segmented label="Theme" items={THEMES.map((f): [Family, string] => [f, NAME[f]])} value={family} onChange={pick<Family>("family", setFamily)} />
-      <Segmented label="Palette" items={PALETTES.map((f): [Family, string] => [f, NAME[f]])} value={family} onChange={pick<Family>("family", setFamily)} />
-      <Segmented
-        label="Mode"
-        items={[["light", "Light"], ["dark", "Dark"], ["auto", "Auto"]]}
-        value={mode}
-        onChange={pick<Mode>("mode", setMode)}
-      />
+  const setLook = pick<Family>("family", setFamily);
+  const modes: [Mode, string, ReactNode][] = (["light", "dark", "auto"] as const).map((m) => [m, NAME[m], MODE_ICON[m]]);
+
+  // Wide: a menu in the masthead, off the page's margin. On a phone: one
+  // row of swatches at the top of the contents sheet, scrolling with it, so
+  // nothing floats over the page and nothing has to be dug for. The sheet's
+  // own colour switch sits just above it.
+  const menu = (
+    <div className="look-switch is-menu">
+      <p className="look-label">Themes</p>
+      <Swatches families={THEMES} value={family} dark={dark} named onChange={setLook} />
+      <p className="look-label">Editor palettes</p>
+      <Swatches families={PALETTES} value={family} dark={dark} named onChange={setLook} />
+      <div className="look-row">
+        <p className="look-label">Appearance</p>
+        <Segmented label="Mode" items={modes} value={mode} onChange={pick<Mode>("mode", setMode)} />
+      </div>
+    </div>
+  );
+  const sheet = (
+    <div className="look-switch is-sheet">
+      <p className="look-label">
+        Theme <span className="look-current">{NAME[family]}</span>
+      </p>
+      <Swatches families={[...THEMES, ...PALETTES]} value={family} dark={dark} named={false} onChange={setLook} />
     </div>
   );
 
@@ -258,8 +355,12 @@ function App() {
         exportMarkdown
         exportHtml
         slots={{
-          masthead: () => <LookMenu name={`${NAME[family]} · ${NAME[mode]}`}>{looks(false)}</LookMenu>,
-          contents: () => looks(true),
+          masthead: () => (
+            <LookMenu name={NAME[family]} label={`${NAME[family]}, ${NAME[mode]}`} look={shown}>
+              {menu}
+            </LookMenu>
+          ),
+          contentsTop: () => sheet,
         }}
       />
     </>

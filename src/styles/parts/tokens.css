@@ -37,6 +37,15 @@
     --dd-tint: #fff;
     /* Behind sheets and the expanded facet; dimmed by percentage. */
     --dd-scrim: #000;
+    /* The five kinds of alert (> [!NOTE]), after GitHub's: each colours its
+       icon, and tints its box's ground and edge by percentage. Mid tones,
+       so one set serves light themes and dark. Their text is the ink's. Also
+       a diff's added (tip) and removed (caution) lines. */
+    --dd-alert-note: #3f7fe6;
+    --dd-alert-tip: #2c9a5c;
+    --dd-alert-important: #8a63d2;
+    --dd-alert-warning: #c48a12;
+    --dd-alert-caution: #d9483b;
 
     --dd-font-body: var(--font-sans, "DM Sans", system-ui, sans-serif);
     --dd-font-display: var(--font-display, "Space Mono", ui-monospace, monospace);

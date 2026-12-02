@@ -26,26 +26,34 @@ const words = (s: string) => (s.match(/\S+/g) ?? []).length;
 
 // --- A document inside the page ----------------------------------------------------
 
-const SECTIONS = webhooks.sections.map((s) => ({ id: s.id, words: s.layers.map((l) => blockWords(l)) }));
+const SECTIONS = webhooks.sections.map((s) => ({ id: s.id, heading: s.heading, words: s.layers.map((l) => blockWords(l)) }));
 const BASE = words(webhooks.title) + blockWords(webhooks.intro?.layers[0] ?? []);
 const WHOLE = BASE + SECTIONS.reduce((n, s) => n + s.words.reduce((a, b) => a + b, 0), 0);
 const PAGE = markdownPage(webhooks, { id: "webhooks" });
 /** The page's rail goes nowhere: the figure is too small for one. */
 const NO_RAIL = (_: RailState) => {};
 
+/*
+ * It starts folded to a card that names the document and its sections, so the
+ * page doesn't open on a second reader the height of a screen. Opening it
+ * shows the real thing.
+ */
 export function IntroLive() {
+  const [open, setOpen] = useDocState<boolean>("intro.live.open", false);
   const [view, setView] = useDocState<"page" | "file">("intro.live.view", "page");
+  const card = useRef<HTMLDivElement>(null);
+  /** The button to focus once the card has opened or closed. */
+  const focusAfter = useRef<".il-open" | ".il-close" | null>(null);
   // Kept in the outer document, so the reader's choices survive the figure remounting.
   const [depths, setDepths] = useDocState<number[]>("intro.live.depths", SECTIONS.map(() => 0));
   const [route] = useState(() => memoryRoute({ page: "webhooks", step: null }));
   const [storage] = useState(memoryStore);
-  const [initial] = useState(() => Object.fromEntries(SECTIONS.map((s, i) => [s.id, depths[i] ?? 0])));
   const frame = useRef<HTMLDivElement>(null);
   const seen = useRef(depths);
 
   useEffect(() => {
     const el = frame.current;
-    if (!el || view !== "page") return;
+    if (!el || !open || view !== "page") return;
     const read = () => {
       const next = SECTIONS.map((s) => Number(el.querySelector<HTMLElement>(`section.dd-section[id="${s.id}"]`)?.dataset.depth ?? 0));
       const was = seen.current;
@@ -57,7 +65,28 @@ export function IntroLive() {
     const mo = new MutationObserver(read);
     mo.observe(el, { subtree: true, attributes: true, attributeFilter: ["data-depth"] });
     return () => mo.disconnect();
-  }, [view, setDepths]);
+  }, [open, view, setDepths]);
+
+  // Keyboard focus follows the toggle, and closing brings the card back into
+  // view when the reader had scrolled past its top.
+  useEffect(() => {
+    const el = card.current;
+    const to = focusAfter.current;
+    focusAfter.current = null;
+    if (!el || !to) return;
+    el.querySelector<HTMLElement>(to)?.focus({ preventScroll: true });
+    if (to === ".il-open" && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "nearest" });
+  }, [open]);
+
+  const show = (as: "page" | "file") => {
+    setView(as);
+    focusAfter.current = ".il-close";
+    setOpen(true);
+  };
+  const hide = () => {
+    focusAfter.current = ".il-open";
+    setOpen(false);
+  };
 
   const shown = view === "file" ? WHOLE : BASE + SECTIONS.reduce((n, s, i) => n + (s.words[depths[i] ?? 0] ?? s.words[0]), 0);
   const opened = depths.filter((d) => d > 0).length;
@@ -70,8 +99,34 @@ export function IntroLive() {
           ? "Every section opened. Each layer replaces the one before, so you still read one telling per section."
           : `${opened} section${opened > 1 ? "s" : ""} opened, the rest still short.`;
 
+  if (!open) {
+    return (
+      <div ref={card} className="rw-card il-card il-folded">
+        <p className="il-file">
+          <code>webhooks.md</code>
+          <span>
+            {SECTIONS.length} sections · {fmt(BASE + SECTIONS.reduce((n, s) => n + s.words[0], 0))} words read closed, {fmt(WHOLE)} open
+          </span>
+        </p>
+        <ol className="il-heads">
+          {SECTIONS.map((s) => (
+            <li key={s.id}>{s.heading}</li>
+          ))}
+        </ol>
+        <div className="il-actions">
+          <button type="button" className="il-open bloom-btn" onClick={() => show("page")}>
+            Open it in the reader
+          </button>
+          <button type="button" className="il-ghost" onClick={() => show("file")}>
+            See the Markdown
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="rw-card il-card">
+    <div ref={card} className="rw-card il-card">
       <div className="il-top">
         <Segmented
           label="Show the document as"
@@ -88,6 +143,9 @@ export function IntroLive() {
         <span className="il-count">
           {fmt(shown)} of {fmt(WHOLE)} words
         </span>
+        <button type="button" className="il-close il-ghost" onClick={hide}>
+          Close
+        </button>
       </div>
       {view === "page" ? (
         <div ref={frame} className="il-frame">
@@ -98,7 +156,7 @@ export function IntroLive() {
             storage={storage}
             host={{ mode: "embedded", sidebar: NO_RAIL }}
             search={false}
-            initialDepths={initial}
+            initialDepths={Object.fromEntries(SECTIONS.map((s, i) => [s.id, depths[i] ?? 0]))}
           >
             {PAGE}
           </DimDoc>

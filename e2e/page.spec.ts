@@ -396,13 +396,16 @@ test.describe("terms", () => {
 });
 
 test.describe("a document inside a figure", () => {
-  // Start here runs a small document, embedded, inside its first section.
+  // Start here runs a small document, embedded, inside its second section,
+  // folded to its headings until the reader opens it.
   const inner = (page: Page) => page.locator(".il-frame .dd-doc");
+  const openInner = (page: Page) => page.getByRole("button", { name: "Open it in the reader" }).click();
   const outerSwitch = (page: Page) => page.locator(".dd-doc.is-page .dd-meta-row .dd-depth").first();
 
   test("D steps whichever document the reader is in", async ({ page }) => {
     test.skip(isPhone(page), "keyboard");
     await openDemo(page, "#/intro");
+    await openInner(page);
     const doc = inner(page);
     await doc.locator("section.dd-section").first().waitFor();
     const count = page.locator(".il-count");
@@ -421,6 +424,7 @@ test.describe("a document inside a figure", () => {
 
   test("the page's address and rail don't follow the sections inside it", async ({ page }) => {
     await openDemo(page, "#/intro");
+    await openInner(page);
     const last = inner(page).locator("section.dd-section").last();
     await last.waitFor();
     await last.evaluate((el) => {
@@ -429,5 +433,22 @@ test.describe("a document inside a figure", () => {
     });
     await page.waitForTimeout(500);
     expect((await hashRouteOf(page)).step).toBe("every-section-gives-the-short-version-first");
+  });
+
+  test("closing it folds it back and keeps the sections opened inside", async ({ page }) => {
+    await openDemo(page, "#/intro");
+    await openInner(page);
+    const count = page.locator(".il-count");
+    const closed = await count.textContent();
+    await inner(page).locator(".dd-depth.is-compact").first().getByRole("button").last().click();
+    await expect(count).not.toHaveText(closed!);
+    const opened = await count.textContent();
+
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(inner(page)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Open it in the reader" })).toBeFocused();
+
+    await openInner(page);
+    await expect(count).toHaveText(opened!);
   });
 });

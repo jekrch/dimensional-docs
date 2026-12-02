@@ -82,6 +82,10 @@ for (const theme of THEMES) {
 
   test(`demo, ${theme}: the first page, with a document embedded in it`, async ({ page }) => {
     await openDemo(page, "#/intro", theme);
+    // It starts folded to its headings.
+    await page.locator(".il-folded").waitFor();
+    await audit(page, theme);
+    await page.getByRole("button", { name: "Open it in the reader" }).click();
     const inner = page.locator(".il-frame .dd-doc");
     await inner.locator("section.dd-section").first().waitFor();
     await audit(page, theme);

@@ -9,6 +9,7 @@ import type { Diagnostic } from "../parse/syntax";
 import { checkManifest, loadCollection } from "../tools/collection";
 import { fillSnippets, mapInlines } from "../tools/fill";
 import { highlightCode } from "./highlight";
+import { typesetMath } from "./math";
 import { runtimePlugin, type RuntimeOptions } from "./runtime";
 
 export type { RuntimeOptions } from "./runtime";
@@ -46,6 +47,13 @@ export interface DimensionalPluginOptions {
    * false, code shows plain. Default true.
    */
   highlight?: boolean;
+  /**
+   * Typeset TeX (`$…$`, `$$…$$`) at build time with KaTeX if it is
+   * installed (an optional peer: `npm i -D katex`), and import its
+   * stylesheet with the document. Without it, or set false, maths shows as
+   * written. Default true.
+   */
+  math?: boolean;
 }
 
 const QUERY = "dimensional";
@@ -146,8 +154,8 @@ export function dimensional(options: DimensionalPluginOptions = {}): Plugin {
   };
 
   /** The module for a built document: its data, with its images imported. */
-  const emit = (data: ParsedDoc | Collection, assets: string[]): string => {
-    let code = `const data = ${JSON.stringify(data)};\nexport default data;\n`;
+  const emit = (data: ParsedDoc | Collection, assets: string[], katexCss: boolean): string => {
+    let code = `${katexCss ? 'import "katex/dist/katex.min.css";\n' : ""}const data = ${JSON.stringify(data)};\nexport default data;\n`;
     assets.forEach((_, i) => {
       code = code.split(JSON.stringify(ASSET(i))).join(`__dimensional_asset_${i}`);
     });
@@ -194,7 +202,9 @@ export function dimensional(options: DimensionalPluginOptions = {}): Plugin {
       const { data, assets, watched } = build(file, this);
       deps.set(id, watched);
       const coloured = options.highlight === false ? data : await highlightCode(data);
-      return { code: emit(coloured, assets), moduleType: "js" };
+      const typeset = options.math === false ? coloured : await typesetMath(coloured);
+      // KaTeX's stylesheet comes with the maths it typeset.
+      return { code: emit(typeset, assets, typeset !== coloured), moduleType: "js" };
     },
     handleHotUpdate({ file, server }) {
       const hit = [...deps].filter(([, files]) => files.has(file)).map(([id]) => server.moduleGraph.getModuleById(id));

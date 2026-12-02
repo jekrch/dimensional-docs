@@ -3,6 +3,14 @@ import type { CiteDef } from "../context";
 import { ArrowLeft, ArrowRight } from "../icons";
 import { sourceItemId, type EndNoteState, type PageProps, type SlotState } from "./types";
 
+/** A date as "28 Nov 2026", the same on the server and in every browser; null if it isn't one. */
+export function formatDate(iso: string): string | null {
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00Z` : iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
 /** The page's sources, numbered down the list when citations name them. */
 export function Sources({ page, cites }: { page: PageProps; cites: Map<string, CiteDef> | null }) {
   return (
@@ -49,6 +57,7 @@ export function Sources({ page, cites }: { page: PageProps; cites: Map<string, C
  * the host's end-of-page slot, and the previous and next cards.
  */
 export function PageEnd(p: {
+  page: PageProps;
   folded: boolean;
   deepest: number;
   pageId: string;
@@ -65,9 +74,24 @@ export function PageEnd(p: {
   hrefFor: (page: string) => string;
   goTo: (page: string) => void;
 }) {
-  const { folded, deepest, pageId, pageLevels, pressed, setPageDepth, endNote, endOfPage, slotState, pager, pages, prev, next, hrefFor, goTo } = p;
+  const { page, folded, deepest, pageId, pageLevels, pressed, setPageDepth, endNote, endOfPage, slotState, pager, pages, prev, next, hrefFor, goTo } = p;
+  const updated = page.updated ? formatDate(page.updated) : null;
   return (
 <footer className="dd-end">
+  {(page.editUrl || updated) && (
+    <p className="dd-page-meta">
+      {page.editUrl && (
+        <a href={page.editUrl} className="dd-link" target="_blank" rel="noopener noreferrer">
+          Edit this page
+        </a>
+      )}
+      {updated && (
+        <span>
+          Last changed <time dateTime={page.updated}>{updated}</time>
+        </span>
+      )}
+    </p>
+  )}
   {folded &&
     deepest > 0 &&
     (endNote ? (

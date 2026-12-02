@@ -55,3 +55,13 @@ export const HalfCircle = ({ size = 16, className }: IconProps) => (
     <path d="M12 3.75a8.25 8.25 0 0 1 0 16.5z" fill="currentColor" stroke="none" />
   </svg>
 );
+export const Copy = (p: IconProps) => <Icon {...p} d="M9 9h11v11H9zM5 15H4V4h11v1" />;
+
+/** One glyph for each kind of GitHub alert, after GitHub's own. */
+export const ALERT_ICONS = {
+  note: (p: IconProps) => <Icon {...p} d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 11v5M12 8h.01" />,
+  tip: (p: IconProps) => <Icon {...p} d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z" />,
+  important: (p: IconProps) => <Icon {...p} d="M4 5h16v11H9l-5 4zM12 8v4M12 14h.01" />,
+  warning: (p: IconProps) => <Icon {...p} d="M12 3 2 20h20zM12 10v4M12 17h.01" />,
+  caution: (p: IconProps) => <Icon {...p} d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 8v5M12 16h.01" />,
+};

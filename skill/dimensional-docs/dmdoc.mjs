@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 // src/cli/main.ts
-import { existsSync as existsSync5, readFileSync as readFileSync5, writeFileSync as writeFileSync2 } from "fs";
-import { basename as basename3, dirname as dirname5, join as join5, relative as relative5, resolve as resolve6 } from "path";
+import { existsSync as existsSync5, readFileSync as readFileSync6, writeFileSync as writeFileSync2 } from "fs";
+import { basename as basename3, dirname as dirname5, join as join6, relative as relative5, resolve as resolve6 } from "path";
 import { parseArgs } from "util";
 
 // src/node/files.ts
@@ -22,6 +22,74 @@ function fileReader(root, onRead) {
     onRead?.(full);
     return existsSync(full) ? readFileSync(full, "utf8") : null;
   };
+}
+
+// src/model.ts
+var ALERT_KINDS = ["note", "tip", "important", "warning", "caution"];
+function innerBlocks(b) {
+  if (b.t === "figure" || b.t === "snippet") return b.fallback;
+  if (b.t === "tabs" || b.t === "alert" || b.t === "wide") return b.items;
+  return null;
+}
+function withInner(b, inner) {
+  if (b.t === "figure" || b.t === "snippet") return { ...b, fallback: inner };
+  if (b.t === "tabs" || b.t === "alert" || b.t === "wide") return { ...b, items: inner };
+  return b;
+}
+var STARTER_MODELS = {
+  explain: ["Overview", "Explanation", "Reference"],
+  procedure: ["Steps", "With reasons", "Troubleshooting"],
+  decision: ["Decision", "The case", "Evidence"],
+  report: ["Findings", "Reasoning", "Data and method"],
+  audience: ["For everyone", "For practitioners", "For specialists"],
+  scope: ["System", "Components", "Implementation"],
+  teach: ["The idea", "How it works", "Why it works"]
+};
+function sectionLevel(b) {
+  return b.t === "figure" || b.t === "data";
+}
+function sourceKey(item) {
+  const first = item.find((n) => !(n.t === "text" && !n.v.trim()));
+  if (!first) return null;
+  if (first.t === "link") {
+    const k = fold(inlineText(first.c)).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    return k || null;
+  }
+  if (first.t !== "text" || /^\s*["“'‘]/.test(first.v)) return null;
+  const comma = first.v.indexOf(",");
+  if (comma < 0) return null;
+  const author = first.v.slice(0, comma).split(/\s+and\s+|\s*&\s*|\s+et al\b/)[0].trim();
+  const surname = fold(author.split(/\s+/).pop() ?? "").replace(/[^a-z0-9]/g, "");
+  const years = inlineText(item).match(/\b(?:1[5-9]\d\d|20\d\d)\b/g);
+  return surname && years ? surname + years[years.length - 1] : null;
+}
+function fold(s) {
+  return s.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase();
+}
+function inlineText(c) {
+  let s = "";
+  for (const n of c) {
+    if (n.t === "text") s += n.v;
+    else if (n.t === "code") s += n.v;
+    else if (n.t === "br") s += " ";
+    else if (n.t === "img") s += n.alt;
+    else if (n.t === "math") s += n.v;
+    else if ("c" in n) s += inlineText(n.c);
+  }
+  return s;
+}
+function blockWords(blocks) {
+  const words = (s) => (s.match(/\S+/g) ?? []).length;
+  let n = 0;
+  for (const b of blocks) {
+    if (b.t === "p" || b.t === "h") n += words(inlineText(b.c));
+    else if (b.t === "list") for (const it of b.items) n += words(inlineText(it));
+    else if (b.t === "table") for (const r of [b.head, ...b.rows]) for (const c of r) n += words(inlineText(c));
+    else if (b.t === "code" || b.t === "math") n += words(b.v) / 3;
+    else if (b.t === "figure" || b.t === "snippet" || b.t === "alert" || b.t === "wide") n += blockWords(innerBlocks(b));
+    else if (b.t === "tabs") n += Math.max(0, ...b.items.map((it) => blockWords([it])));
+  }
+  return n;
 }
 
 // src/parse/markdown.ts
@@ -64,7 +132,7 @@ function readEntity(s, i) {
   } else v = ENTITIES[name.toLowerCase()];
   return v === void 0 ? null : { v, end: i + m[0].length };
 }
-var ESCAPABLE = /[\\`*_{}[\]()#+\-.!|<>~]/;
+var ESCAPABLE = /[\\`*_{}[\]()#+\-.!|<>~$]/;
 var WORD = /[\p{L}\p{N}]/u;
 function parseInline(src) {
   return attachTerms(inlineRaw(src.replace(/\s*\n\s*/g, " ")));
@@ -149,6 +217,14 @@ function inlineRaw(s) {
         continue;
       }
     }
+    if (ch === "$") {
+      const m = readMath(s, i);
+      if (m) {
+        push(m.node);
+        i = m.end;
+        continue;
+      }
+    }
     if (ch === "*" || ch === "_") {
       const em = readEmphasis(s, i);
       if (em) {
@@ -162,6 +238,26 @@ function inlineRaw(s) {
   }
   if (text) out.push({ t: "text", v: text });
   return out;
+}
+function readMath(s, i) {
+  if (s[i + 1] === "`") {
+    const end = s.indexOf("`$", i + 2);
+    if (end > i + 2) return { node: { t: "math", v: s.slice(i + 2, end) }, end: end + 2 };
+    return null;
+  }
+  if (!s[i + 1] || /[\s$]/.test(s[i + 1])) return null;
+  for (let j = i + 1; j < s.length; j++) {
+    if (s[j] === "\\") {
+      j++;
+      continue;
+    }
+    if (s[j] === "`") return null;
+    if (s[j] === "$") {
+      if (j === i + 1 || /\s/.test(s[j - 1]) || /\d/.test(s[j + 1] ?? "")) return null;
+      return { node: { t: "math", v: s.slice(i + 1, j) }, end: j + 1 };
+    }
+  }
+  return null;
 }
 var CITE_KEY = /^@([\p{L}\p{N}_](?:[\p{L}\p{N}_:.#$%&+?<>~/-]*[\p{L}\p{N}_])?)(?:\s*,\s*(.*\S))?\s*$/u;
 function readCites(s, open) {
@@ -346,6 +442,35 @@ var DD_DATA = /^<!--\s*dd:data\s+(\S+)(.*?)\s*-->$/;
 var COLON_FENCE = /^(:{3,})\s*(\S+)\s*(.*)$/;
 var DD_TABS = /^<!--\s*dd:tabs\s*-->$/;
 var DD_TABS_END = /^<!--\s*\/dd:tabs\s*-->$/;
+var DD_WIDE = /^<!--\s*dd:wide\s*-->$/;
+var DD_WIDE_END = /^<!--\s*\/dd:wide\s*-->$/;
+var ALERT_OPEN = /^>\s?\[!([A-Za-z]+)\]\s*$/;
+function alertKind(line2) {
+  const m = ALERT_OPEN.exec(line2.trim());
+  const k = m?.[1].toLowerCase();
+  return k && ALERT_KINDS.includes(k) ? k : null;
+}
+function fenceInfo(info) {
+  const t = info.trim();
+  const lang = /^[^\s{]+/.exec(t)?.[0] ?? "";
+  const rest = t.slice(lang.length);
+  const title = /\btitle\s*=\s*(?:"([^"]*)"|'([^']*)')/.exec(rest);
+  const out = { lang };
+  if (title) out.title = title[1] ?? title[2];
+  const ranges = /\{([\d\s,-]+)\}/.exec(rest.replace(/\btitle\s*=\s*(?:"[^"]*"|'[^']*')/, ""));
+  if (ranges) {
+    const hl = /* @__PURE__ */ new Set();
+    for (const part of ranges[1].split(",")) {
+      const m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(part);
+      if (!m) continue;
+      const a = Number(m[1]);
+      const b = m[2] ? Number(m[2]) : a;
+      for (let n = Math.min(a, b); n <= Math.max(a, b) && n - a < 1e4; n++) hl.add(n);
+    }
+    if (hl.size) out.hl = [...hl].sort((x, y) => x - y);
+  }
+  return out;
+}
 function tabsEnd(lines, from) {
   let j = from;
   while (j < lines.length && !DD_TABS_END.test(lines[j].trim())) {
@@ -394,7 +519,9 @@ function parseBlocks(lines) {
       const end = fenceEnd(lines, i + 1, fence[2]);
       const indent = fence[1].length;
       const body = lines.slice(i + 1, end).map((l) => l.slice(Math.min(indent, l.length - l.trimStart().length)));
-      out.push({ t: "code", lang: fence[3].trim().split(/\s+/)[0] ?? "", v: body.join("\n") });
+      const info = fenceInfo(fence[3]);
+      if (info.lang.toLowerCase() === "math") out.push({ t: "math", v: body.join("\n"), display: true });
+      else out.push({ t: "code", ...info, v: body.join("\n") });
       i = end + 1;
       continue;
     }
@@ -405,6 +532,46 @@ function parseBlocks(lines) {
       i = end + 1;
       continue;
     }
+    if (DD_WIDE.test(t)) {
+      flush();
+      let end = i + 1;
+      while (end < lines.length && !DD_WIDE_END.test(lines[end].trim())) {
+        const f = FENCE.exec(lines[end]);
+        end = f ? fenceEnd(lines, end + 1, f[2]) + 1 : end + 1;
+      }
+      out.push({ t: "wide", items: parseBlocks(lines.slice(i + 1, end)) });
+      i = end + 1;
+      continue;
+    }
+    if (t.startsWith("$$")) {
+      const one = /^\$\$(.+)\$\$$/.exec(t);
+      if (one) {
+        flush();
+        out.push({ t: "math", v: one[1].trim(), display: true });
+        i++;
+        continue;
+      }
+      if (t === "$$") {
+        let end = i + 1;
+        while (end < lines.length && lines[end].trim() !== "$$") end++;
+        if (end < lines.length) {
+          flush();
+          out.push({ t: "math", v: lines.slice(i + 1, end).join("\n").trim(), display: true });
+          i = end + 1;
+          continue;
+        }
+      }
+    }
+    const kind = alertKind(t);
+    if (kind) {
+      flush();
+      let end = i + 1;
+      while (end < lines.length && /^\s*>/.test(lines[end])) end++;
+      const inner = lines.slice(i + 1, end).map((l) => l.replace(/^\s*>\s?/, ""));
+      out.push({ t: "alert", kind, items: parseBlocks(inner) });
+      i = end;
+      continue;
+    }
     const dd = DD_OPEN.exec(t);
     if (dd) {
       flush();
@@ -412,7 +579,7 @@ function parseBlocks(lines) {
       let end = i + 1;
       while (end < lines.length && !close.test(lines[end].trim())) end++;
       const fallback = parseBlocks(lines.slice(i + 1, end));
-      if (dd[1] === "figure") out.push({ t: "figure", id: dd[2], fallback });
+      if (dd[1] === "figure") out.push({ t: "figure", id: dd[2], fallback, .../(^|\s)wide(\s|$)/.test(dd[3]) ? { wide: true } : {} });
       else out.push({ t: "snippet", ref: dd[2], attrs: attrs(dd[3]), fallback });
       i = end + 1;
       continue;
@@ -438,7 +605,8 @@ function parseBlocks(lines) {
       const close = new RegExp(`^${colon[1]}\\s*$`);
       let end = i + 1;
       while (end < lines.length && !close.test(lines[end].trim())) end++;
-      out.push({ t: "figure", id: colon[3].trim(), fallback: parseBlocks(lines.slice(i + 1, end)) });
+      const [fid, ...flags] = colon[3].trim().split(/\s+/);
+      out.push({ t: "figure", id: fid, fallback: parseBlocks(lines.slice(i + 1, end)), ...flags.includes("wide") ? { wide: true } : {} });
       i = end + 1;
       continue;
     }
@@ -533,62 +701,6 @@ function cells(row) {
   }
   out.push(cur.trim());
   return out;
-}
-
-// src/model.ts
-var STARTER_MODELS = {
-  explain: ["Overview", "Explanation", "Reference"],
-  procedure: ["Steps", "With reasons", "Troubleshooting"],
-  decision: ["Decision", "The case", "Evidence"],
-  report: ["Findings", "Reasoning", "Data and method"],
-  audience: ["For everyone", "For practitioners", "For specialists"],
-  scope: ["System", "Components", "Implementation"],
-  teach: ["The idea", "How it works", "Why it works"]
-};
-function sectionLevel(b) {
-  return b.t === "figure" || b.t === "data";
-}
-function sourceKey(item) {
-  const first = item.find((n) => !(n.t === "text" && !n.v.trim()));
-  if (!first) return null;
-  if (first.t === "link") {
-    const k = fold(inlineText(first.c)).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-    return k || null;
-  }
-  if (first.t !== "text" || /^\s*["“'‘]/.test(first.v)) return null;
-  const comma = first.v.indexOf(",");
-  if (comma < 0) return null;
-  const author = first.v.slice(0, comma).split(/\s+and\s+|\s*&\s*|\s+et al\b/)[0].trim();
-  const surname = fold(author.split(/\s+/).pop() ?? "").replace(/[^a-z0-9]/g, "");
-  const years = inlineText(item).match(/\b(?:1[5-9]\d\d|20\d\d)\b/g);
-  return surname && years ? surname + years[years.length - 1] : null;
-}
-function fold(s) {
-  return s.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase();
-}
-function inlineText(c) {
-  let s = "";
-  for (const n of c) {
-    if (n.t === "text") s += n.v;
-    else if (n.t === "code") s += n.v;
-    else if (n.t === "br") s += " ";
-    else if (n.t === "img") s += n.alt;
-    else if ("c" in n) s += inlineText(n.c);
-  }
-  return s;
-}
-function blockWords(blocks) {
-  const words = (s) => (s.match(/\S+/g) ?? []).length;
-  let n = 0;
-  for (const b of blocks) {
-    if (b.t === "p" || b.t === "h") n += words(inlineText(b.c));
-    else if (b.t === "list") for (const it of b.items) n += words(inlineText(it));
-    else if (b.t === "table") for (const r of [b.head, ...b.rows]) for (const c of r) n += words(inlineText(c));
-    else if (b.t === "code") n += words(b.v) / 3;
-    else if (b.t === "figure" || b.t === "snippet") n += blockWords(b.fallback);
-    else if (b.t === "tabs") n += Math.max(0, ...b.items.map((it) => blockWords([it])));
-  }
-  return n;
 }
 
 // src/parse/ids.ts
@@ -910,6 +1022,7 @@ function checkSyntax(doc) {
     const lines = ownLines(nodes);
     let quoteRun = false;
     let lastQuote = -2;
+    let lastAlert = -2;
     const figures2 = [];
     for (const { l, code: code2 } of markFences(
       lines,
@@ -942,7 +1055,14 @@ function checkSyntax(doc) {
       else if (/^:{3,}\s*$/.test(t) && figures2[figures2.length - 1] === t.trim().length) figures2.pop();
       else if (/^:{3,}\s*$/.test(t)) report("error", "unclosed", l.line, "This fence closes nothing. A fence nested in another needs fewer colons than the one around it.");
       if (layer > 1 && /^ {0,3}#{1,6}(\s|$)/.test(l.text)) report("error", "heading-in-block", l.line, "No headings inside a block; headings belong to the section's first layer.");
-      if (/^>/.test(t)) {
+      const alert = ALERT_OPEN.exec(t);
+      if (alert) {
+        if (!alertKind(t))
+          report("warning", "alert", l.line, `\`[!${alert[1]}]\` isn't an alert GitHub draws; use NOTE, TIP, IMPORTANT, WARNING or CAUTION.`);
+        lastAlert = l.line;
+      } else if (/^>/.test(t) && l.line === lastAlert + 1) {
+        lastAlert = l.line;
+      } else if (/^>/.test(t)) {
         if (l.line !== lastQuote + 1)
           report(
             "warning",
@@ -1169,8 +1289,7 @@ function eachInline(blocks, fn) {
     if (b.t === "p" || b.t === "h") walk(b.c);
     else if (b.t === "list") b.items.forEach(walk);
     else if (b.t === "table") [b.head, ...b.rows].forEach((r) => r.forEach(walk));
-    else if (b.t === "figure" || b.t === "snippet") eachInline(b.fallback, fn);
-    else if (b.t === "tabs") eachInline(b.items, fn);
+    else if (innerBlocks(b)) eachInline(innerBlocks(b), fn);
   }
 }
 function markTerms(doc) {
@@ -1875,8 +1994,8 @@ function checkTabs(lines, add) {
 function eachBlock(blocks, fn) {
   for (const b of blocks) {
     fn(b);
-    if (b.t === "figure" || b.t === "snippet") eachBlock(b.fallback, fn);
-    else if (b.t === "tabs") eachBlock(b.items, fn);
+    const inner = innerBlocks(b);
+    if (inner) eachBlock(inner, fn);
   }
 }
 function eachInline2(blocks, fn) {
@@ -1904,12 +2023,10 @@ function fillSnippets(doc, read2) {
   return { doc: out, filled, failures };
 }
 function mapBlocks(doc, fn) {
-  const blocks = (bs, section) => bs.map(
-    (b) => fn(
-      b.t === "figure" || b.t === "snippet" ? { ...b, fallback: blocks(b.fallback, section) } : b.t === "tabs" ? { ...b, items: blocks(b.items, section) } : b,
-      section
-    )
-  );
+  const blocks = (bs, section) => bs.map((b) => {
+    const inner = innerBlocks(b);
+    return fn(inner ? withInner(b, blocks(inner, section)) : b, section);
+  });
   const sec = (s) => ({
     ...s,
     layers: s.layers.map((l) => blocks(l, s.id)),
@@ -2281,7 +2398,12 @@ function blockRecords(blocks, base, kind = "text") {
         out.push(...blockRecords(b.fallback, { ...base, ref: b.ref }, kind));
         break;
       case "tabs":
+      case "alert":
+      case "wide":
         out.push(...blockRecords(b.items, base, kind));
+        break;
+      case "math":
+        push(b.v, kind === "facet" ? "facet" : "code", kind === "facet" ? void 0 : "tex");
         break;
     }
   }
@@ -2663,10 +2785,10 @@ function changedSince(top, ref) {
 
 // src/node/html.ts
 import { execFileSync as execFileSync2 } from "child_process";
-import { existsSync as existsSync2, mkdirSync, readFileSync as readFileSync2 } from "fs";
+import { existsSync as existsSync2, mkdirSync, readFileSync as readFileSync3 } from "fs";
 import { createRequire } from "module";
 import { homedir } from "os";
-import { basename, dirname as dirname3, extname, join as join2, resolve as resolve3 } from "path";
+import { basename, dirname as dirname3, extname, join as join3, resolve as resolve3 } from "path";
 import { fileURLToPath, pathToFileURL } from "url";
 
 // src/core/theme.ts
@@ -2985,6 +3107,65 @@ async function highlightCode(data, importShiki) {
   return colour(data);
 }
 
+// src/vite/math.ts
+var katex = null;
+function load2(importKatex = () => import("katex")) {
+  katex ??= importKatex().then(
+    (m) => {
+      const k = m.default ?? m;
+      return typeof k?.renderToString === "function" ? k : null;
+    },
+    () => null
+  );
+  return katex;
+}
+function hasMath(data) {
+  const docs = "pages" in data ? data.pages.map((p) => p.doc) : [data];
+  let found = false;
+  for (const d of docs) {
+    mapBlocks(d, (b) => {
+      if (b.t === "math") found = true;
+      return b;
+    });
+    if (found) return true;
+    mapInlines(d, (n) => {
+      if (n.t === "math") found = true;
+      return n;
+    });
+    if (found) return true;
+  }
+  return false;
+}
+async function typesetMath(data, importKatex) {
+  if (!hasMath(data)) return data;
+  const k = await load2(importKatex);
+  if (!k) return data;
+  const render = (v, display) => k.renderToString(v, { displayMode: display, throwOnError: false, output: "htmlAndMathml" });
+  const one = (d) => {
+    const blocks = mapBlocks(d, (b) => b.t === "math" && b.html === void 0 ? { ...b, html: render(b.v, true) } : b);
+    return mapInlines(blocks, (n) => n.t === "math" && n.html === void 0 ? { ...n, html: render(n.v, false) } : n);
+  };
+  if ("pages" in data) return { ...data, pages: data.pages.map((p) => ({ ...p, doc: one(p.doc) })) };
+  return one(data);
+}
+
+// src/node/fonts.ts
+import { readFileSync as readFileSync2 } from "fs";
+import { join as join2 } from "path";
+function facesFor(css, families) {
+  const faces = css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
+  return faces.filter((f) => families.some((name) => new RegExp(`font-family:\\s*["']?${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["']?\\s*;`).test(f))).join("\n");
+}
+var THEME_FONTS = {
+  ember: ["DM Sans", "Space Mono"],
+  rfc: ["JetBrains Mono"],
+  draft: ["IBM Plex Sans", "IBM Plex Sans Condensed", "IBM Plex Mono"]
+};
+function themeFonts(name) {
+  const family = name.replace(/-(light|dark)$/, "");
+  return THEME_FONTS[family] ?? [];
+}
+
 // src/page/inline.ts
 function scriptText(code2) {
   return code2.replace(/<(?=!--|\/?script)/gi, "\\x3C");
@@ -3005,14 +3186,17 @@ var GLOBALS = {
 };
 async function buildHtml(o) {
   const path = resolve3(o.file);
-  const src = readFileSync2(path, "utf8");
+  const src = readFileSync3(path, "utf8");
   const diagnostics = [];
   const project = o.project ?? dirname3(path);
   const shiki2 = () => importFrom("shiki", [project, process.cwd()]);
-  const doc = await highlightCode(prepareDoc(src, path, o.repo, diagnostics), shiki2);
+  const katex2 = () => importFrom("katex", [project, process.cwd()]);
+  const coloured = await highlightCode(prepareDoc(src, path, o.repo, diagnostics), shiki2);
+  const doc = await typesetMath(coloured, katex2);
+  const mathCss = doc !== coloured ? katexCss(project, JSON.stringify(doc)) : "";
   const figureIds = figuresIn(doc);
-  const { runtime, css: framework, kit, dir: assetsDir } = readAssets(o.assets);
-  const css = [framework, ...(o.css ?? []).map((f) => readFileSync2(resolve3(f), "utf8"))].join("\n");
+  const { runtime, css: framework, kit, fonts, dir: assetsDir } = readAssets(o.assets);
+  const css = [framework, ...(o.css ?? []).map((f) => readFileSync3(resolve3(f), "utf8"))].join("\n");
   let figures2 = null;
   if (o.figures) {
     figures2 = await buildFigures(resolve3(o.figures), {
@@ -3022,7 +3206,7 @@ async function buildHtml(o) {
       // A figure may import a document as the Vite plugin gives it (`./x.md?dimensional`).
       loadDoc: async (file) => {
         const ds = [];
-        const data2 = await highlightCode(loadDimensional(file, o.repo, ds), shiki2);
+        const data2 = await typesetMath(await highlightCode(loadDimensional(file, o.repo, ds), shiki2), katex2);
         for (const d of ds) diagnostics.push({ ...d, message: `${basename(file)}: ${d.message}` });
         return data2;
       }
@@ -3057,7 +3241,7 @@ ${figures2.css}` };
     figures: figures2,
     staticCopy: await prerender(assetsDir, data),
     fallback: cutVersion(src, "short"),
-    googleFonts: themeName(theme).startsWith("ember")
+    fonts: [facesFor(fonts, pageFonts(theme)), mathCss].filter(Boolean).join("\n")
   });
   return { html: html2, diagnostics, missingFigures, figureIds };
 }
@@ -3071,11 +3255,9 @@ function page(p) {
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${esc(p.title)}</title>`,
     '<meta name="generator" content="dmdoc html">',
-    ...p.googleFonts ? [
-      '<link rel="preconnect" href="https://fonts.googleapis.com">',
-      '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
-      '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Space+Mono&display=swap">'
-    ] : [],
+    p.fonts ? `<style>
+${p.fonts}
+</style>` : "",
     `<style>
 ${BASE}
 ${p.css}
@@ -3107,15 +3289,69 @@ function schemeScript(pair) {
   return `(function(){var t=document.documentElement.getAttribute("data-theme"),d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches),r=document.querySelector("#dd-page > .dd-root");if(d&&r)r.setAttribute("data-dd-theme",${JSON.stringify(pair.dark)})})();`;
 }
 async function prerender(dir, data) {
-  const file = join2(dir, "prerender.js");
+  const file = join3(dir, "prerender.js");
   if (!existsSync2(file)) return null;
   const m = await import(pathToFileURL(file).href);
   return m.renderPage(data);
 }
-function themeName(t) {
-  if (typeof t === "string") return t;
-  if ("light" in t && typeof t.light === "string") return t.light;
-  return "";
+function pageFonts(t) {
+  const names = [];
+  const add = (x) => {
+    if (typeof x === "string") names.push(...themeFonts(x));
+    else if (x && typeof x === "object") {
+      const tokens = x.tokens ?? {};
+      const fams = Object.entries(tokens).filter(([k]) => /^(--dd-)?font/i.test(k)).map(([, v]) => String(v)).join(",");
+      for (const f of new Set(Object.values(THEME_FONTS).flat())) if (fams.includes(f)) names.push(f);
+      add(x.extends);
+    }
+  };
+  if (typeof t === "object" && t && "light" in t) {
+    add(t.light);
+    add(t.dark);
+  } else add(t);
+  return [...new Set(names)];
+}
+function katexCss(project, html2) {
+  let dir;
+  try {
+    dir = dirname3(createRequire(join3(resolve3(project), "_.js")).resolve("katex/package.json"));
+  } catch {
+    try {
+      dir = dirname3(createRequire(join3(process.cwd(), "_.js")).resolve("katex/package.json"));
+    } catch {
+      return "";
+    }
+  }
+  const css = readFileSync3(join3(dir, "dist/katex.min.css"), "utf8");
+  const used = katexFamilies(html2);
+  return css.replace(/@font-face\{[^}]*\}/g, (face) => {
+    const family = /font-family:\s*["']?(KaTeX_[A-Za-z0-9]+)/.exec(face)?.[1];
+    if (!family || !used.has(family)) return "";
+    return face.replace(/src:([^;}]*)/, (_, list) => {
+      const woff2 = /url\(([^)]+\.woff2)\)/.exec(list);
+      if (!woff2) return `src:${list}`;
+      const file = join3(dir, "dist", woff2[1].replace(/^["']|["']$/g, ""));
+      return existsSync2(file) ? `src:url(data:font/woff2;base64,${readFileSync3(file).toString("base64")}) format("woff2")` : `src:${list}`;
+    });
+  });
+}
+function katexFamilies(html2) {
+  const used = /* @__PURE__ */ new Set(["KaTeX_Main", "KaTeX_Math"]);
+  const by = [
+    [/\bsize[1-4]\b|delimsizing|op-symbol large-op/, "KaTeX_Size1"],
+    [/delimsizing size2|large-op/, "KaTeX_Size2"],
+    [/delimsizing size3/, "KaTeX_Size3"],
+    [/delimsizing size4|delim-size4/, "KaTeX_Size4"],
+    [/\bamsrm\b|\bmathbb\b|\btextbb\b/, "KaTeX_AMS"],
+    [/\bmathcal\b|\bcal\b/, "KaTeX_Caligraphic"],
+    [/\bmathfrak\b|\btextfrak\b/, "KaTeX_Fraktur"],
+    [/\bmathsf\b|\btextsf\b|\bmathsfit\b/, "KaTeX_SansSerif"],
+    [/\bmathscr\b|\btextscr\b/, "KaTeX_Script"],
+    [/\bmathtt\b|\btexttt\b/, "KaTeX_Typewriter"]
+  ];
+  for (const [re, family] of by) if (re.test(html2)) used.add(family);
+  if (used.has("KaTeX_Size2")) used.add("KaTeX_Size1");
+  return used;
 }
 function esc(s) {
   return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -3136,8 +3372,8 @@ function prepareDoc(src, path, repo, diagnostics) {
   return inlineImages(filled.doc, dirname3(path), diagnostics);
 }
 function loadDimensional(file, repo, diagnostics) {
-  if (!/\.json$/i.test(file)) return prepareDoc(readFileSync2(file, "utf8"), file, repo, diagnostics);
-  const { manifest, diagnostics: ds } = checkManifest(readFileSync2(file, "utf8"));
+  if (!/\.json$/i.test(file)) return prepareDoc(readFileSync3(file, "utf8"), file, repo, diagnostics);
+  const { manifest, diagnostics: ds } = checkManifest(readFileSync3(file, "utf8"));
   diagnostics.push(...ds);
   if (!manifest) throw new Error(`${file} isn't a collection manifest.`);
   const base = dirname3(file);
@@ -3145,7 +3381,7 @@ function loadDimensional(file, repo, diagnostics) {
     manifest,
     (f) => {
       const abs = resolve3(base, f);
-      return existsSync2(abs) ? readFileSync2(abs, "utf8") : null;
+      return existsSync2(abs) ? readFileSync3(abs, "utf8") : null;
     },
     { parse: (src, p) => prepareDoc(src, resolve3(base, p.file), repo, diagnostics) }
   );
@@ -3161,7 +3397,7 @@ function inlineImages(doc, dir, diagnostics) {
       diagnostics.push({ rule: "image", severity: "warning", line: 0, message: `No image at ${n.src}.` });
       return n;
     }
-    return { ...n, src: `data:${mime};base64,${readFileSync2(abs).toString("base64")}` };
+    return { ...n, src: `data:${mime};base64,${readFileSync3(abs).toString("base64")}` };
   });
 }
 function figuresIn(doc) {
@@ -3169,8 +3405,8 @@ function figuresIn(doc) {
   const walk = (bs) => {
     for (const b of bs) {
       if (b.t === "figure" && !ids.includes(b.id)) ids.push(b.id);
-      if (b.t === "figure" || b.t === "snippet") walk(b.fallback);
-      if (b.t === "tabs") walk(b.items);
+      const inner = innerBlocks(b);
+      if (inner) walk(inner);
     }
   };
   for (const s of [doc.intro, ...doc.sections]) {
@@ -3184,11 +3420,18 @@ function readAssets(dir) {
   const here = dirname3(fileURLToPath(import.meta.url));
   const dirs = dir ? [resolve3(dir)] : [here, resolve3(here, "../../dist")];
   for (const d of dirs) {
-    const js = join2(d, "runtime.js");
-    const css = join2(d, "styles.css");
-    const kit = join2(d, "figures.css");
+    const js = join3(d, "runtime.js");
+    const css = join3(d, "styles.css");
+    const kit = join3(d, "figures.css");
+    const fonts = join3(d, "fonts.inline.css");
     if (existsSync2(js) && existsSync2(css))
-      return { runtime: readFileSync2(js, "utf8"), css: readFileSync2(css, "utf8"), kit: existsSync2(kit) ? readFileSync2(kit, "utf8") : "", dir: d };
+      return {
+        runtime: readFileSync3(js, "utf8"),
+        css: readFileSync3(css, "utf8"),
+        kit: existsSync2(kit) ? readFileSync3(kit, "utf8") : "",
+        fonts: existsSync2(fonts) ? readFileSync3(fonts, "utf8") : "",
+        dir: d
+      };
   }
   throw new Error(`html: no runtime.js and styles.css in ${dirs.join(" or ")}. They ship beside dmdoc; from the repo, run \`bun run build\` first.`);
 }
@@ -3221,7 +3464,7 @@ async function buildFigures(file, o) {
         name: "dmdoc-runtime-globals",
         setup(b) {
           b.onResolve({ filter: /\?raw$/ }, (a) => ({ path: resolve3(a.resolveDir, a.path.slice(0, -"?raw".length)), namespace: "dd-raw" }));
-          b.onLoad({ filter: /.*/, namespace: "dd-raw" }, (a) => ({ contents: readFileSync2(a.path, "utf8"), loader: "text" }));
+          b.onLoad({ filter: /.*/, namespace: "dd-raw" }, (a) => ({ contents: readFileSync3(a.path, "utf8"), loader: "text" }));
           b.onResolve({ filter: /\?dimensional$/ }, (a) => ({ path: resolve3(a.resolveDir, a.path.slice(0, -"?dimensional".length)), namespace: "dd-doc" }));
           b.onLoad({ filter: /.*/, namespace: "dd-doc" }, async (a) => ({ contents: JSON.stringify(await o.loadDoc(a.path)), loader: "json" }));
           b.onResolve({ filter: /.*/ }, (a) => {
@@ -3229,7 +3472,7 @@ async function buildFigures(file, o) {
             if (a.path === "@jekrch/dimensional-docs/styles.css" || a.path === "@jekrch/dimensional-docs/figures.css") return { path: a.path, namespace: "dd-empty" };
             if (frameworkBase && a.path.startsWith(".")) {
               const abs = resolve3(a.resolveDir, a.path).replace(/\.(tsx?|jsx?|mjs)$/, "");
-              if (abs === frameworkBase || abs === join2(frameworkBase, "index")) return { path: "@jekrch/dimensional-docs", namespace: "dd-global" };
+              if (abs === frameworkBase || abs === join3(frameworkBase, "index")) return { path: "@jekrch/dimensional-docs", namespace: "dd-global" };
             }
             return void 0;
           });
@@ -3256,8 +3499,8 @@ async function loadEsbuild(dirs, log) {
     return await importFrom("esbuild", dirs);
   } catch {
   }
-  const cache2 = join2(process.env.XDG_CACHE_HOME || join2(homedir(), ".cache"), "dmdoc", `esbuild-${ESBUILD}`);
-  if (!existsSync2(join2(cache2, "node_modules/esbuild/package.json"))) {
+  const cache2 = join3(process.env.XDG_CACHE_HOME || join3(homedir(), ".cache"), "dmdoc", `esbuild-${ESBUILD}`);
+  if (!existsSync2(join3(cache2, "node_modules/esbuild/package.json"))) {
     log?.(`dmdoc: the figures need esbuild; installing esbuild@${ESBUILD} into ${cache2} (once).
 `);
     mkdirSync(cache2, { recursive: true });
@@ -3276,7 +3519,7 @@ async function importFrom(name, dirs) {
   for (const d of dirs) {
     let at;
     try {
-      at = createRequire(join2(resolve3(d), "_.js")).resolve(name);
+      at = createRequire(join3(resolve3(d), "_.js")).resolve(name);
     } catch {
       continue;
     }
@@ -3287,8 +3530,8 @@ async function importFrom(name, dirs) {
 }
 
 // src/node/mcp.ts
-import { existsSync as existsSync3, readFileSync as readFileSync3, readdirSync, statSync } from "fs";
-import { join as join3, relative as relative3, resolve as resolve4, sep as sep2 } from "path";
+import { existsSync as existsSync3, readFileSync as readFileSync4, readdirSync, statSync } from "fs";
+import { join as join4, relative as relative3, resolve as resolve4, sep as sep2 } from "path";
 import { createInterface } from "readline";
 var PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 var SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", "dist", "build", "coverage", "out", "vendor"]);
@@ -3360,12 +3603,12 @@ function discoverDocs(paths, cwd) {
       return;
     }
     for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-      const p = join3(dir, e.name);
+      const p = join4(dir, e.name);
       if (e.isDirectory()) {
         if (!e.name.startsWith(".") && !SKIP_DIRS.has(e.name)) walk(p);
       } else if (e.isFile() && /\.md$/i.test(e.name) && !/\.(short|full|outline)\.md$/i.test(e.name)) {
         try {
-          if (isDimensional(readFileSync3(p, "utf8"))) add(p);
+          if (isDimensional(readFileSync4(p, "utf8"))) add(p);
         } catch {
         }
       }
@@ -3393,7 +3636,7 @@ function mcpTools(docs) {
     if (hits.length) throw new ToolError(`\`${file}\` matches several documents: ${hits.map((d) => d.name).join(", ")}.`);
     throw new ToolError(`No document \`${file}\`. Served: ${all.map((d) => d.name).join(", ") || "none"}.`);
   };
-  const text = (d) => readFileSync3(d.path, "utf8");
+  const text = (d) => readFileSync4(d.path, "utf8");
   const outline = (args) => {
     const list = args.file !== void 0 ? [pick(args.file)] : docs();
     if (!list.length) return "No dimensional documents are served.";
@@ -3504,17 +3747,17 @@ function serveMcp(opts, err) {
 }
 
 // src/node/starter.ts
-import { existsSync as existsSync4, mkdirSync as mkdirSync2, readdirSync as readdirSync2, readFileSync as readFileSync4, statSync as statSync2, writeFileSync } from "fs";
-import { basename as basename2, dirname as dirname4, join as join4, relative as relative4, resolve as resolve5 } from "path";
+import { existsSync as existsSync4, mkdirSync as mkdirSync2, readdirSync as readdirSync2, readFileSync as readFileSync5, statSync as statSync2, writeFileSync } from "fs";
+import { basename as basename2, dirname as dirname4, join as join5, relative as relative4, resolve as resolve5 } from "path";
 import { fileURLToPath as fileURLToPath2 } from "url";
 var FILLED = ["package.json", "index.html", "README.md", "src/main.tsx", "docs/collection.json", "docs/welcome.md"];
 function readStarter(dir) {
   const files = {};
   const walk = (d) => {
     for (const f of readdirSync2(d).sort()) {
-      const p = join4(d, f);
+      const p = join5(d, f);
       if (statSync2(p).isDirectory()) walk(p);
-      else files[relative4(dir, p).split("\\").join("/")] = readFileSync4(p, "utf8");
+      else files[relative4(dir, p).split("\\").join("/")] = readFileSync5(p, "utf8");
     }
   };
   walk(dir);
@@ -3544,7 +3787,7 @@ function createSite(target, opts) {
   if (!isEmpty(dir)) throw new Error(`new: ${basename2(dir)} isn't empty. Pick a new folder.`);
   const values = { name: opts.name ?? packageName(dir), title: opts.title ?? titleOf(dir), range: opts.range };
   for (const [path, text] of Object.entries(opts.files ?? starterFiles())) {
-    const out = join4(dir, path === "_gitignore" ? ".gitignore" : path);
+    const out = join5(dir, path === "_gitignore" ? ".gitignore" : path);
     const fill = (k) => path.endsWith(".json") ? JSON.stringify(values[k]).slice(1, -1) : values[k];
     mkdirSync2(dirname4(out), { recursive: true });
     writeFileSync(out, FILLED.includes(path) ? text.replace(/\{\{(name|title|range)\}\}/g, (_, k) => fill(k)) : text);
@@ -3557,7 +3800,7 @@ function manager(agent = process.env.npm_config_user_agent ?? "") {
 }
 
 // src/cli/main.ts
-var VERSION = true ? "0.3.1" : "dev";
+var VERSION = true ? "0.4.0" : "dev";
 var USAGE = `dmdoc: tools for dimensional documents
 
 Usage:
@@ -3696,7 +3939,7 @@ ${USAGE}`);
 }
 function read(path) {
   if (!existsSync5(path)) throw new Error(`No such file: ${path}`);
-  return readFileSync5(path, "utf8");
+  return readFileSync6(path, "utf8");
 }
 function styleOf(v) {
   if (v === void 0 || v === "text") return "text";
@@ -3733,7 +3976,7 @@ function lint(args, io) {
     const byFile = {};
     if (/\.json$/i.test(file)) {
       const base = dirname5(path);
-      const docs = (f) => existsSync5(resolve6(base, f)) ? readFileSync5(resolve6(base, f), "utf8") : null;
+      const docs = (f) => existsSync5(resolve6(base, f)) ? readFileSync6(resolve6(base, f), "utf8") : null;
       for (const { file: f, ...d } of lintCollection(read(path), docs, opts)) {
         const name = f ? relative5(io.cwd, resolve6(base, f)) : file;
         (byFile[name] ??= []).push(d);
@@ -3780,7 +4023,7 @@ function format(args, io) {
   const target = values.write ? path : values.out ? resolve6(io.cwd, values.out) : null;
   if (values.check) {
     const checked = target ?? path;
-    const current = existsSync5(checked) ? readFileSync5(checked, "utf8") : null;
+    const current = existsSync5(checked) ? readFileSync6(checked, "utf8") : null;
     if (current !== text) {
       io.err(`${relative5(io.cwd, checked)} isn't formatted. Run dmdoc format ${file}${values.out ? ` -o ${values.out}` : " --write"}.
 `);
@@ -3863,13 +4106,13 @@ function versions(args, io) {
   const src = read(path);
   const opts = { facets: values.facets };
   if (values.write) {
-    const stem = join5(dirname5(path), basename3(path).replace(/\.md$/i, ""));
+    const stem = join6(dirname5(path), basename3(path).replace(/\.md$/i, ""));
     let stale = 0;
     for (const [suffix, spec2] of [["short", "short"], ["full", "full"], ["outline", "outline"]]) {
       const target = `${stem}.${suffix}.md`;
       const text2 = cutVersion(src, spec2, opts);
       if (values.check) {
-        if (!existsSync5(target) || readFileSync5(target, "utf8") !== text2) {
+        if (!existsSync5(target) || readFileSync6(target, "utf8") !== text2) {
           io.err(`${relative5(io.cwd, target)} is out of date. Run dmdoc versions ${file} --write.
 `);
           stale++;

@@ -1,4 +1,4 @@
-import { HTML_DROPPED, HTML_READ, HTML_TRANSPARENT } from "./markdown";
+import { ALERT_OPEN, HTML_DROPPED, HTML_READ, HTML_TRANSPARENT, alertKind } from "./markdown";
 import { LEVEL, folds, isBlank, layerBodies, markFences, ownLines, quoteCount, type Fold, type Node, type SrcDoc, type SrcLine } from "./tree";
 
 /** Something a check found, at a line of the source. */
@@ -57,6 +57,8 @@ export function checkSyntax(doc: SrcDoc): Diagnostic[] {
     let quoteRun = false;
     /** The line of the last blockquote line reported, so a run of them is reported once. */
     let lastQuote = -2;
+    /** The line of the last line of an alert, so the alert's own quoted lines aren't taken for a blockquote. */
+    let lastAlert = -2;
     // Open \`::: figure\` fences, by colon count: their closes are prose lines too.
     const figures: number[] = [];
     for (const { l, code } of markFences(lines, (open) =>
@@ -97,7 +99,15 @@ export function checkSyntax(doc: SrcDoc): Diagnostic[] {
 
       // Indented four or more, a `#` line is code (a YAML or shell comment), as CommonMark reads it.
       if (layer > 1 && /^ {0,3}#{1,6}(\s|$)/.test(l.text)) report("error", "heading-in-block", l.line, "No headings inside a block; headings belong to the section's first layer.");
-      if (/^>/.test(t)) {
+      // A GitHub alert (`> [!NOTE]`) is read, quoted lines and all.
+      const alert = ALERT_OPEN.exec(t);
+      if (alert) {
+        if (!alertKind(t))
+          report("warning", "alert", l.line, `\`[!${alert[1]}]\` isn't an alert GitHub draws; use NOTE, TIP, IMPORTANT, WARNING or CAUTION.`);
+        lastAlert = l.line;
+      } else if (/^>/.test(t) && l.line === lastAlert + 1) {
+        lastAlert = l.line;
+      } else if (/^>/.test(t)) {
         if (l.line !== lastQuote + 1)
           report(
             "warning",

@@ -280,6 +280,14 @@
     overflow-y: auto;
   }
 
+  /* The host's compact control (slots.contentsTop), before the list and
+     scrolling with it. */
+  .dd-contents-top {
+    margin-bottom: 12px;
+    padding: 4px 8px 14px;
+    border-bottom: 1px solid var(--dd-border);
+  }
+
   /* The host's settings (slots.contents), after the list and scrolling
      with it, not pinned. */
   .dd-contents-foot {

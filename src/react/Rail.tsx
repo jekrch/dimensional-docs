@@ -260,13 +260,14 @@ const SHEET_MS = 260;
 
 /**
  * The rail, on a phone: a sheet from the left, opened from the masthead. It
- * carries the colour switch by its close button, and the host's
- * `slots.contents` after the list, scrolling with it.
+ * carries the colour switch by its close button, the host's
+ * `slots.contentsTop` before the list and `slots.contents` after it, both
+ * scrolling with it.
  */
 export function ContentsSheet(
-  props: Omit<RailProps, "autoFocusCurrent"> & { zIndex: number; onClose: () => void; colorSwitch?: ReactNode; foot?: ReactNode },
+  props: Omit<RailProps, "autoFocusCurrent"> & { zIndex: number; onClose: () => void; colorSwitch?: ReactNode; top?: ReactNode; foot?: ReactNode },
 ) {
-  const { onClose, onGo, zIndex, colorSwitch, foot, ...rest } = props;
+  const { onClose, onGo, zIndex, colorSwitch, top, foot, ...rest } = props;
   const id = useOverlay(true, "contents");
   const [shown, setShown] = useState(false);
   const reduced = prefersReducedMotion();
@@ -330,6 +331,7 @@ export function ContentsSheet(
           </span>
         </div>
         <div className="dd-contents-body">
+          {top != null && top !== false && <div className="dd-contents-top">{top}</div>}
           <Rail {...rest} autoFocusCurrent onGo={(p, s) => close(() => onGo(p, s))} />
           {foot != null && foot !== false && <div className="dd-contents-foot">{foot}</div>}
         </div>

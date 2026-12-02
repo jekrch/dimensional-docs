@@ -298,7 +298,12 @@ function blockRecords(blocks: Block[], base: Omit<SearchRecord, "kind" | "text">
         out.push(...blockRecords(b.fallback, { ...base, ref: b.ref }, kind));
         break;
       case "tabs":
+      case "alert":
+      case "wide":
         out.push(...blockRecords(b.items, base, kind));
+        break;
+      case "math":
+        push(b.v, kind === "facet" ? "facet" : "code", kind === "facet" ? undefined : "tex");
         break;
     }
   }

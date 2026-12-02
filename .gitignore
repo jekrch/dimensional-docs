@@ -19,6 +19,7 @@ package-lock.json
 /packages/dmdoc/styles.css
 /packages/dmdoc/figures.css
 /packages/dmdoc/prerender.js
+/packages/dmdoc/fonts.inline.css
 # api-extractor scratch
 /temp/
 # Playwright

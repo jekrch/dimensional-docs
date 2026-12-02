@@ -30,5 +30,5 @@ if (!existsSync(cli)) {
 const out = join(here, "dmdoc.mjs");
 writeFileSync(out, readFileSync(cli, "utf8"));
 chmodSync(out, 0o755);
-for (const f of ["runtime.js", "styles.css", "figures.css", "prerender.js"]) writeFileSync(join(here, f), readFileSync(join(root, "dist", f), "utf8"));
+for (const f of ["runtime.js", "styles.css", "figures.css", "prerender.js", "fonts.inline.css"]) writeFileSync(join(here, f), readFileSync(join(root, "dist", f), "utf8"));
 console.log(`packages/dmdoc: wrote dmdoc.mjs for ${pkg.name}@${pkg.version}.`);

@@ -37,6 +37,7 @@
 @import "./parts/reading.css";
 @import "./parts/sections.css";
 @import "./parts/prose.css";
+@import "./parts/blocks.css";
 @import "./parts/figures.css";
 @import "./parts/terms.css";
 @import "./parts/end.css";

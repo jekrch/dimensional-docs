@@ -59,6 +59,10 @@ export interface PageProps {
   minutes?: number[];
   /** Pages this one assumes, linked under the title. */
   buildsOn?: string[];
+  /** Where to edit this page's source (a GitHub edit link): "Edit this page" at its end. */
+  editUrl?: string;
+  /** When the page last changed, as an ISO date: "Last changed" at its end. */
+  updated?: string;
   /** The terms this page defines, by id. */
   terms?: Record<string, TermDef>;
   sources?: SourceGroupDef[];
@@ -213,6 +217,12 @@ export interface DimDocProps {
      * the small screen until the reader opens the menu.
      */
     contents?: (s: SlotState) => ReactNode;
+    /**
+     * Before the list in the contents sheet, on phones only, scrolling with
+     * it: a compact control the reader should find without digging (a theme
+     * picker as a row of swatches).
+     */
+    contentsTop?: (s: SlotState) => ReactNode;
   };
   /** Replaces the note at the end of a folded page. */
   endNote?: (s: EndNoteState) => ReactNode;

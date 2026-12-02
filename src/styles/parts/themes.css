@@ -397,6 +397,13 @@
     --dd-glide-min-ms: 220;
     --dd-glide-max-ms: 420;
     --dd-fade-ms: 120;
+
+    /* No colour here either: alerts are told apart by their names. */
+    --dd-alert-note: var(--dd-ink);
+    --dd-alert-tip: var(--dd-ink);
+    --dd-alert-important: var(--dd-ink);
+    --dd-alert-warning: var(--dd-ink);
+    --dd-alert-caution: var(--dd-ink);
   }
 
   /* RFC, light: black on white. */

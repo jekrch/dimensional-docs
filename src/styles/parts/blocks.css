@@ -1,0 +1,210 @@
+/* Dimensional Docs: blocks. Part of dimensional.css, in its order.
+   What sits around and inside the prose's blocks: a code block's title and
+   copy button, highlighted and diffed lines, GitHub's alerts, maths and
+   Mermaid diagrams. */
+
+@layer dd {
+  /* --- Code: title, copy, marked lines ------------------------------------------- */
+  .dd-code {
+    position: relative;
+  }
+
+  .dd-code-title {
+    margin: 4px 0 0;
+    padding: 6px 44px 6px 16px;
+    font: 12px/1.5 var(--dd-font-mono);
+    color: var(--dd-ink-muted);
+    background: var(--dd-code-bg);
+    border: 1px solid color-mix(in srgb, var(--dd-tint) 5%, transparent);
+    border-bottom-color: var(--dd-line);
+    border-radius: var(--dd-radius-sm) var(--dd-radius-sm) 0 0;
+    overflow-wrap: anywhere;
+  }
+
+  .dd-code.is-titled .dd-codeblock {
+    margin-top: 0;
+    border-top: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+
+  .dd-root:is(:not([data-dd-theme]), [data-dd-theme="cobalt"], [data-dd-theme="cobalt-dark"]) .dd-code-title {
+    border-color: var(--dd-border);
+  }
+
+  /* Shown on hover and focus, so it never sits over the code being read; on
+     a touch screen, faintly, always. */
+  .dd-code-copy {
+    position: absolute;
+    top: 10px;
+    right: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 7px;
+    font: 11px/1 var(--dd-font-mono);
+    color: var(--dd-ink-muted);
+    background: var(--dd-code-bg);
+    border: 1px solid var(--dd-border);
+    border-radius: var(--dd-radius-sm);
+    cursor: pointer;
+    opacity: 0;
+    transition:
+      opacity 150ms,
+      color 150ms;
+  }
+
+  .dd-code.is-titled .dd-code-copy {
+    top: 4px;
+    height: 24px;
+    border-color: transparent;
+  }
+
+  .dd-code:hover .dd-code-copy,
+  .dd-code-copy:focus-visible,
+  .dd-code-copy[data-said] {
+    opacity: 1;
+  }
+
+  .dd-code.is-titled .dd-code-copy {
+    opacity: 1;
+  }
+
+  .dd-code-copy:hover,
+  .dd-code-copy[data-said] {
+    color: var(--dd-ink);
+  }
+
+  .dd-code-copy:focus-visible {
+    outline: 2px solid var(--dd-accent);
+    outline-offset: 1px;
+  }
+
+  .dd-code-copy span:empty {
+    display: none;
+  }
+
+  @media (hover: none) {
+    .dd-code-copy {
+      opacity: 0.7;
+    }
+  }
+
+  /* Lines named in the fence's braces, and a diff's added and removed lines:
+     each line a block, in a code element as wide as the longest, so a
+     line's wash runs the block's whole scrolled width. */
+  .dd-codeblock.has-marks code {
+    display: inline-block;
+    min-width: 100%;
+  }
+
+  .dd-codeblock.has-marks .dd-code-line {
+    display: block;
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+
+  .dd-code-line.is-hl {
+    background: color-mix(in srgb, var(--dd-accent) 12%, transparent);
+    box-shadow: inset 2px 0 var(--dd-accent);
+  }
+
+  .dd-code-line.is-add {
+    background: color-mix(in srgb, var(--dd-alert-tip) 14%, transparent);
+  }
+
+  .dd-code-line.is-del {
+    background: color-mix(in srgb, var(--dd-alert-caution) 13%, transparent);
+  }
+
+  /* --- Alerts (> [!NOTE]) ----------------------------------------------------- */
+  .dd-alert {
+    --dd-alert: var(--dd-alert-note);
+    margin: 4px 0 18px;
+    padding: 10px 14px 2px;
+    background: color-mix(in srgb, var(--dd-alert) 8%, var(--dd-bg));
+    border: 1px solid color-mix(in srgb, var(--dd-alert) 32%, var(--dd-border));
+    border-radius: var(--dd-radius-md);
+  }
+
+  .dd-alert[data-kind="tip"] {
+    --dd-alert: var(--dd-alert-tip);
+  }
+
+  .dd-alert[data-kind="important"] {
+    --dd-alert: var(--dd-alert-important);
+  }
+
+  .dd-alert[data-kind="warning"] {
+    --dd-alert: var(--dd-alert-warning);
+  }
+
+  .dd-alert[data-kind="caution"] {
+    --dd-alert: var(--dd-alert-caution);
+  }
+
+  .dd-prose .dd-alert-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--dd-ink);
+  }
+
+  .dd-alert-icon {
+    flex: none;
+    color: var(--dd-alert);
+  }
+
+  .dd-alert > :last-child {
+    margin-bottom: 10px;
+  }
+
+  .dd-alert .dd-codeblock,
+  .dd-alert .dd-list,
+  .dd-alert p {
+    margin-bottom: 8px;
+  }
+
+  /* --- Maths ---------------------------------------------------------------------- */
+  .dd-math-block {
+    margin: 4px 0 18px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    color: var(--dd-ink);
+  }
+
+  .dd-math {
+    color: var(--dd-ink);
+  }
+
+  /* TeX that nothing typeset: shown as written. */
+  .dd-math-block.is-source {
+    padding: 10px 16px;
+    font: 12.5px/1.6 var(--dd-font-mono);
+    color: var(--dd-code-ink);
+    background: var(--dd-code-bg);
+    border-radius: var(--dd-radius-sm);
+    white-space: pre-wrap;
+  }
+
+  /* --- Mermaid -------------------------------------------------------------------- */
+  .dd-mermaid {
+    margin: 4px 0 18px;
+  }
+
+  .dd-mermaid-svg {
+    display: flex;
+    justify-content: center;
+    overflow-x: auto;
+  }
+
+  .dd-mermaid-svg svg {
+    max-width: 100%;
+    height: auto;
+  }
+}

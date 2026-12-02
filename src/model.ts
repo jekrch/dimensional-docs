@@ -32,6 +32,12 @@ export type Inline =
    * names a trailer item, `locator` is where in it. `[@a; @b]` is two.
    */
   | { t: "cite"; key: string; locator?: string }
+  /**
+   * TeX between dollars (`$e^{i\pi}$`, or GitHub's `` $`…`$ ``). `html`,
+   * when present, is it typeset at build time (KaTeX, if it's installed);
+   * without it the TeX shows as written.
+   */
+  | { t: "math"; v: string; html?: string }
   | { t: "br" };
 
 /** What a run of code is, for colouring: each kind is a `--dd-code-*` token. */
@@ -51,12 +57,24 @@ export type Block =
    * by line (the Vite plugin adds it at build time); without it the block
    * shows plain.
    */
-  | { t: "code"; lang: string; v: string; tokens?: CodeLine[] }
+  | {
+      t: "code";
+      lang: string;
+      v: string;
+      tokens?: CodeLine[];
+      /** A file name or caption over the block (```` ```ts title="retry.ts" ````). */
+      title?: string;
+      /** Lines to highlight, counted from 1 (```` ```ts {3,5-7} ````). */
+      hl?: number[];
+    }
   | { t: "list"; ordered: boolean; items: Inline[][] }
   | { t: "table"; head: Inline[][]; align: ("left" | "center" | "right" | null)[]; rows: Inline[][][] }
   | { t: "hr" }
-  /** A named slot (`dd:figure` / `::: figure`): a renderer that knows the name replaces the fallback. */
-  | { t: "figure"; id: string; fallback: Block[] }
+  /**
+   * A named slot (`dd:figure` / `::: figure`): a renderer that knows the
+   * name replaces the fallback. `wide` lets it run across the margin.
+   */
+  | { t: "figure"; id: string; fallback: Block[]; wide?: boolean }
   /** A quote of the codebase (`dd:code`): a file and symbol, with the snippet as of the last refresh. */
   | { t: "snippet"; ref: string; attrs: Record<string, string>; fallback: Block[] }
   /** Where a section's numbers come from, and when (`dd:data`). */
@@ -66,7 +84,31 @@ export type Block =
    * with a tab for each. `items` is what the wrapper held: fenced blocks,
    * each in its own language, or other blocks a renderer shows as they are.
    */
-  | { t: "tabs"; items: Block[] };
+  | { t: "tabs"; items: Block[] }
+  /** A GitHub alert (`> [!NOTE]`): a note set apart from the prose, of one of five kinds. */
+  | { t: "alert"; kind: AlertKind; items: Block[] }
+  /** Display maths (`$$ … $$`, or a `math` fence), with `html` when it was typeset at build time. */
+  | { t: "math"; v: string; html?: string; display: true }
+  /** Blocks that run across the margin on wide screens (`dd:wide`): a table, an image, code. */
+  | { t: "wide"; items: Block[] };
+
+/** The kinds of alert GitHub draws, in its order. */
+export const ALERT_KINDS = ["note", "tip", "important", "warning", "caution"] as const;
+export type AlertKind = (typeof ALERT_KINDS)[number];
+
+/** The blocks a block holds (a figure's fallback, a group's items), or null for one that holds none. */
+export function innerBlocks(b: Block): Block[] | null {
+  if (b.t === "figure" || b.t === "snippet") return b.fallback;
+  if (b.t === "tabs" || b.t === "alert" || b.t === "wide") return b.items;
+  return null;
+}
+
+/** A copy of a block holding `inner` in place of what it held. */
+export function withInner(b: Block, inner: Block[]): Block {
+  if (b.t === "figure" || b.t === "snippet") return { ...b, fallback: inner };
+  if (b.t === "tabs" || b.t === "alert" || b.t === "wide") return { ...b, items: inner };
+  return b;
+}
 
 export interface DocSection {
   id: string;
@@ -113,6 +155,11 @@ export interface ParsedDoc {
   /** Each term's name, as first used. */
   termLabel: Record<string, string>;
   sources: SourceGroup[];
+  /**
+   * When the file last changed, as an ISO date: from git, filled at build
+   * time by the Vite plugin, or from `updated:` in the front matter.
+   */
+  updated?: string;
 }
 
 /** The starter layer models, each layer's name in order. */
@@ -168,6 +215,7 @@ export function inlineText(c: Inline[]): string {
     else if (n.t === "code") s += n.v;
     else if (n.t === "br") s += " ";
     else if (n.t === "img") s += n.alt;
+    else if (n.t === "math") s += n.v;
     else if ("c" in n) s += inlineText(n.c);
   }
   return s;
@@ -181,8 +229,8 @@ export function blockWords(blocks: Block[]): number {
     if (b.t === "p" || b.t === "h") n += words(inlineText(b.c));
     else if (b.t === "list") for (const it of b.items) n += words(inlineText(it));
     else if (b.t === "table") for (const r of [b.head, ...b.rows]) for (const c of r) n += words(inlineText(c));
-    else if (b.t === "code") n += words(b.v) / 3;
-    else if (b.t === "figure" || b.t === "snippet") n += blockWords(b.fallback);
+    else if (b.t === "code" || b.t === "math") n += words(b.v) / 3;
+    else if (b.t === "figure" || b.t === "snippet" || b.t === "alert" || b.t === "wide") n += blockWords(innerBlocks(b)!);
     // A reader sees one tab at a time, so a group counts as its longest.
     else if (b.t === "tabs") n += Math.max(0, ...b.items.map((it) => blockWords([it])));
   }

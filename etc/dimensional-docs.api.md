@@ -10,6 +10,12 @@ import * as react_dom_client from 'react-dom/client';
 import { ReactNode } from 'react';
 
 // @public
+export const ALERT_KINDS: readonly ["note", "tip", "important", "warning", "caution"];
+
+// @public (undocumented)
+export type AlertKind = (typeof ALERT_KINDS)[number];
+
+// @public
 export interface AppBehind {
     hide(): void;
     restore(): void;
@@ -36,6 +42,8 @@ export type Block = {
     lang: string;
     v: string;
     tokens?: CodeLine[];
+    title?: string;
+    hl?: number[];
 } | {
     t: "list";
     ordered: boolean;
@@ -48,11 +56,15 @@ export type Block = {
 } | {
     t: "hr";
 }
-/** A named slot (`dd:figure` / `::: figure`): a renderer that knows the name replaces the fallback. */
+/**
+* A named slot (`dd:figure` / `::: figure`): a renderer that knows the
+* name replaces the fallback. `wide` lets it run across the margin.
+*/
 | {
     t: "figure";
     id: string;
     fallback: Block[];
+    wide?: boolean;
 }
 /** A quote of the codebase (`dd:code`): a file and symbol, with the snippet as of the last refresh. */
 | {
@@ -74,6 +86,24 @@ export type Block = {
 */
 | {
     t: "tabs";
+    items: Block[];
+}
+/** A GitHub alert (`> [!NOTE]`): a note set apart from the prose, of one of five kinds. */
+| {
+    t: "alert";
+    kind: AlertKind;
+    items: Block[];
+}
+/** Display maths (`$$ … $$`, or a `math` fence), with `html` when it was typeset at build time. */
+| {
+    t: "math";
+    v: string;
+    html?: string;
+    display: true;
+}
+/** Blocks that run across the margin on wide screens (`dd:wide`): a table, an image, code. */
+| {
+    t: "wide";
     items: Block[];
 };
 
@@ -238,6 +268,7 @@ export interface DimDocProps {
         layer?: (s: SlotState) => ReactNode;
         masthead?: (s: SlotState) => ReactNode;
         contents?: (s: SlotState) => ReactNode;
+        contentsTop?: (s: SlotState) => ReactNode;
     };
     storage?: StorageAdapter;
     // (undocumented)
@@ -482,6 +513,16 @@ export type Inline = {
     t: "cite";
     key: string;
     locator?: string;
+}
+/**
+* TeX between dollars (`$e^{i\pi}$`, or GitHub's `` $`…`$ ``). `html`,
+* when present, is it typeset at build time (KaTeX, if it's installed);
+* without it the TeX shows as written.
+*/
+| {
+    t: "math";
+    v: string;
+    html?: string;
 } | {
     t: "br";
 };
@@ -493,6 +534,9 @@ export function Inlines(input: {
 
 // @public
 export function inlineText(c: Inline[]): string;
+
+// @public
+export function innerBlocks(b: Block): Block[] | null;
 
 // @public
 export function isManifestGroup(e: ManifestEntry): e is ManifestGroup;
@@ -537,7 +581,12 @@ export interface ManifestPage {
 export function markdownCollection(collection: Collection, opts?: MarkdownCollectionOptions): Pick<DimDocProps, "title" | "subtitle" | "levels" | "glossary" | "children">;
 
 // @public (undocumented)
-export type MarkdownCollectionOptions = MarkdownOptions;
+export interface MarkdownCollectionOptions extends MarkdownOptions {
+    editUrl?: string | ((page: {
+        id: string;
+        file: string;
+    }) => string | undefined);
+}
 
 // @public
 export interface MarkdownExportOptions {
@@ -549,6 +598,10 @@ export interface MarkdownExportOptions {
 
 // @public (undocumented)
 export interface MarkdownOptions {
+    math?: (tex: string, display: boolean) => string;
+    mermaid?: () => Promise<MermaidLike | {
+        default: MermaidLike;
+    }>;
     resolveLink?: (href: string) => LinkTarget;
     resolveUrl?: (src: string) => string;
 }
@@ -559,6 +612,7 @@ export function markdownPage(doc: ParsedDoc, opts: MarkdownPageOptions): react.J
 // @public (undocumented)
 export interface MarkdownPageOptions extends MarkdownOptions {
     buildsOn?: string[];
+    editUrl?: string;
     group?: string | string[];
     // (undocumented)
     id: string;
@@ -577,6 +631,16 @@ export function memoryRoute(initial?: Route): RouteAdapter;
 
 // @public (undocumented)
 export function memoryStore(): StorageAdapter;
+
+// @public
+export interface MermaidLike {
+    // (undocumented)
+    initialize(config: Record<string, unknown>): void;
+    // (undocumented)
+    render(id: string, text: string): Promise<{
+        svg: string;
+    }>;
+}
 
 // @public
 export function mountPage(el: HTMLElement, data: StandalonePage, figures?: FigureRegistry): react_dom_client.Root;
@@ -609,6 +673,7 @@ export interface PageProps {
     buildsOn?: string[];
     // (undocumented)
     children?: ReactNode;
+    editUrl?: string;
     eyebrow?: ReactNode;
     gist?: ReactNode;
     group?: string | string[];
@@ -628,6 +693,7 @@ export interface PageProps {
     terms?: Record<string, TermDef>;
     // (undocumented)
     title: string;
+    updated?: string;
 }
 
 // @public (undocumented)
@@ -650,6 +716,7 @@ export interface ParsedDoc {
     terms: Record<string, Inline[]>;
     // (undocumented)
     title: string;
+    updated?: string;
 }
 
 // @public
@@ -1208,6 +1275,9 @@ export function useThemeAttrs(): ThemeAttrs;
 export function Wide(input: {
     children?: ReactNode;
 }): react.JSX.Element;
+
+// @public
+export function withInner(b: Block, inner: Block[]): Block;
 
 // (No @packageDocumentation comment for this package)
 

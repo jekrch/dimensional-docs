@@ -82,6 +82,16 @@
     margin-top: 32px;
   }
 
+  .dd-prose .dd-page-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin: 0 0 22px;
+    font-family: var(--dd-font-mono);
+    font-size: 12px;
+    color: var(--dd-ink-faint);
+  }
+
   .dd-prose .dd-end-note {
     margin: 0 0 22px;
     font-size: 0.93em;

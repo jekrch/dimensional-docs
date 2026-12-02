@@ -1,4 +1,4 @@
-import { STARTER_MODELS, blockWords, sectionLevel, type Block, type DocSection, type Inline } from "../model";
+import { STARTER_MODELS, blockWords, innerBlocks, sectionLevel, type Block, type DocSection, type Inline } from "../model";
 import { parseBlocks, tabsEnd } from "../parse/markdown";
 import { levelsFromLegend, parseDimensional, readSources, sourceKeyTable, splitRef } from "../parse/parse";
 import { checkSyntax, type Diagnostic } from "../parse/syntax";
@@ -274,8 +274,8 @@ function checkTabs(lines: string[], add: (severity: Diagnostic["severity"], rule
 function eachBlock(blocks: Block[], fn: (b: Block) => void) {
   for (const b of blocks) {
     fn(b);
-    if (b.t === "figure" || b.t === "snippet") eachBlock(b.fallback, fn);
-    else if (b.t === "tabs") eachBlock(b.items, fn);
+    const inner = innerBlocks(b);
+    if (inner) eachBlock(inner, fn);
   }
 }
 

@@ -164,6 +164,10 @@ class Writer {
           s += num !== undefined ? `[${num}${loc}]` : `[@${this.text(n.key, cell)}${loc}]`;
           break;
         }
+        case "math":
+          // The backtick form when plain dollars would misread it.
+          s += !n.v || /^\s|\s$|\$|^\d/.test(n.v) ? `$\`${n.v}\`$` : `$${n.v}$`;
+          break;
         case "br":
           s += cell ? "<br>" : "\\\n";
           break;
@@ -186,7 +190,9 @@ class Writer {
         case "code": {
           const run = Math.max(2, ...(b.v.match(/`{3,}/g) ?? []).map((r) => r.length));
           const fence = "`".repeat(run + 1);
-          out.push(`${fence}${b.lang}\n${b.v.replace(/\n$/, "")}\n${fence}`);
+          const title = b.title ? ` title="${b.title.replace(/"/g, "'")}"` : "";
+          const hl = b.hl?.length ? ` {${lineRanges(b.hl)}}` : "";
+          out.push(`${fence}${b.lang}${title}${hl}\n${b.v.replace(/\n$/, "")}\n${fence}`);
           break;
         }
         case "list":
@@ -210,7 +216,18 @@ class Writer {
           break;
         case "figure":
         case "tabs":
+        case "wide":
           out.push(...this.blocks(b.t === "figure" ? b.fallback : b.items, level));
+          break;
+        case "alert":
+          out.push(
+            [`[!${b.kind.toUpperCase()}]`, ...this.blocks(b.items, level).join("\n\n").split("\n")]
+              .map((l) => (l ? `> ${l}` : ">"))
+              .join("\n"),
+          );
+          break;
+        case "math":
+          out.push(`$$\n${b.v}\n$$`);
           break;
         case "snippet": {
           const [file, symbol] = b.ref.split("#");
@@ -250,6 +267,18 @@ class Writer {
     }
     return lines.length ? [lines.join("\n")] : [];
   }
+}
+
+/** Line numbers as a fence names them: 1, 3, 4, 5 is `1,3-5`. */
+function lineRanges(ns: number[]): string {
+  const out: string[] = [];
+  for (let i = 0; i < ns.length; i++) {
+    let j = i;
+    while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++;
+    out.push(j > i ? `${ns[i]}-${ns[j]}` : `${ns[i]}`);
+    i = j;
+  }
+  return out.join(",");
 }
 
 function attr(s: string): string {

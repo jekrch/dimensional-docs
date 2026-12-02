@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { COBALT, DEFAULT_THEME, DRAFT, EMBER, RFC, TEAL, type ThemeChoice } from "../core/theme";
 import { PALETTES } from "../themes";
 import type { Collection } from "../collection";
-import type { ParsedDoc } from "../model";
+import { innerBlocks, type ParsedDoc } from "../model";
 import { parseDimensional, slug } from "../parse/parse";
 import type { Diagnostic } from "../parse/syntax";
 import type { StandalonePage } from "../react/standalone";
@@ -15,6 +15,8 @@ import { checkManifest, loadCollection } from "../tools/collection";
 import { fillSnippets, mapInlines } from "../tools/fill";
 import { cutVersion } from "../tools/versions";
 import { highlightCode } from "../vite/highlight";
+import { typesetMath } from "../vite/math";
+import { THEME_FONTS, facesFor, themeFonts } from "./fonts";
 import { scriptText } from "../page/inline";
 import { fileReader } from "./files";
 
@@ -91,10 +93,14 @@ export async function buildHtml(o: HtmlOptions): Promise<HtmlResult> {
   const diagnostics: Diagnostic[] = [];
   const project = o.project ?? dirname(path);
   const shiki = () => importFrom<typeof import("shiki")>("shiki", [project, process.cwd()]);
-  const doc = await highlightCode(prepareDoc(src, path, o.repo, diagnostics), shiki);
+  const katex = () => importFrom<unknown>("katex", [project, process.cwd()]);
+  const coloured = await highlightCode(prepareDoc(src, path, o.repo, diagnostics), shiki);
+  const doc = await typesetMath(coloured, katex);
+  // KaTeX's stylesheet, its fonts written in, when it typeset anything.
+  const mathCss = doc !== coloured ? katexCss(project, JSON.stringify(doc)) : "";
 
   const figureIds = figuresIn(doc);
-  const { runtime, css: framework, kit, dir: assetsDir } = readAssets(o.assets);
+  const { runtime, css: framework, kit, fonts, dir: assetsDir } = readAssets(o.assets);
   const css = [framework, ...(o.css ?? []).map((f) => readFileSync(resolve(f), "utf8"))].join("\n");
   let figures: { js: string; css: string } | null = null;
   if (o.figures) {
@@ -105,7 +111,7 @@ export async function buildHtml(o: HtmlOptions): Promise<HtmlResult> {
       // A figure may import a document as the Vite plugin gives it (`./x.md?dimensional`).
       loadDoc: async (file) => {
         const ds: Diagnostic[] = [];
-        const data = await highlightCode(loadDimensional(file, o.repo, ds), shiki);
+        const data = await typesetMath(await highlightCode(loadDimensional(file, o.repo, ds), shiki), katex);
         for (const d of ds) diagnostics.push({ ...d, message: `${basename(file)}: ${d.message}` });
         return data;
       },
@@ -144,7 +150,7 @@ export async function buildHtml(o: HtmlOptions): Promise<HtmlResult> {
     figures,
     staticCopy: await prerender(assetsDir, data),
     fallback: cutVersion(src, "short"),
-    googleFonts: themeName(theme).startsWith("ember"),
+    fonts: [facesFor(fonts, pageFonts(theme)), mathCss].filter(Boolean).join("\n"),
   });
   return { html, diagnostics, missingFigures, figureIds };
 }
@@ -160,7 +166,8 @@ function page(p: {
   /** The page rendered in Node, every layer in it; null without the prerenderer. */
   staticCopy: string | null;
   fallback: string;
-  googleFonts: boolean;
+  /** `@font-face` rules with their files written in: the theme's fonts, and KaTeX's. */
+  fonts: string;
 }): string {
   const script = (code: string) => `<script>${scriptText(code)}</script>`;
   return [
@@ -171,13 +178,7 @@ function page(p: {
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${esc(p.title)}</title>`,
     '<meta name="generator" content="dmdoc html">',
-    ...(p.googleFonts
-      ? [
-          '<link rel="preconnect" href="https://fonts.googleapis.com">',
-          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
-          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Space+Mono&display=swap">',
-        ]
-      : []),
+    p.fonts ? `<style>\n${p.fonts}\n</style>` : "",
     `<style>\n${BASE}\n${p.css}\n</style>`,
     p.figures?.css ? `<style>\n${p.figures.css}\n</style>` : "",
     "</head>",
@@ -223,10 +224,79 @@ async function prerender(dir: string, data: StandalonePage): Promise<string | nu
   return m.renderPage(data);
 }
 
-function themeName(t: ThemeChoice): string {
-  if (typeof t === "string") return t;
-  if ("light" in t && typeof t.light === "string") return t.light;
-  return "";
+/**
+ * The bundled families a page's theme uses: by the theme's name, both sides
+ * of a light/dark pair, or, for a theme object, any bundled family its
+ * tokens name.
+ */
+function pageFonts(t: ThemeChoice): string[] {
+  const names: string[] = [];
+  const add = (x: unknown) => {
+    if (typeof x === "string") names.push(...themeFonts(x));
+    else if (x && typeof x === "object") {
+      const tokens = (x as { tokens?: Record<string, string> }).tokens ?? {};
+      const fams = Object.entries(tokens).filter(([k]) => /^(--dd-)?font/i.test(k)).map(([, v]) => String(v)).join(",");
+      for (const f of new Set(Object.values(THEME_FONTS).flat())) if (fams.includes(f)) names.push(f);
+      // A theme object built on another takes that one's fonts too.
+      add((x as { extends?: unknown }).extends);
+    }
+  };
+  if (typeof t === "object" && t && "light" in t) {
+    add(t.light);
+    add((t as { dark?: unknown }).dark);
+  } else add(t);
+  return [...new Set(names)];
+}
+
+/**
+ * KaTeX's stylesheet from the project, with the woff2 files of the faces
+ * `html` (the typeset maths) uses written in, and every other face left out:
+ * a page of plain algebra needs four or five of KaTeX's twenty.
+ */
+function katexCss(project: string, html: string): string {
+  let dir: string;
+  try {
+    dir = dirname(createRequire(join(resolve(project), "_.js")).resolve("katex/package.json"));
+  } catch {
+    try {
+      dir = dirname(createRequire(join(process.cwd(), "_.js")).resolve("katex/package.json"));
+    } catch {
+      return "";
+    }
+  }
+  const css = readFileSync(join(dir, "dist/katex.min.css"), "utf8");
+  const used = katexFamilies(html);
+  return css.replace(/@font-face\{[^}]*\}/g, (face) => {
+    const family = /font-family:\s*["']?(KaTeX_[A-Za-z0-9]+)/.exec(face)?.[1];
+    if (!family || !used.has(family)) return "";
+    return face.replace(/src:([^;}]*)/, (_, list: string) => {
+      const woff2 = /url\(([^)]+\.woff2)\)/.exec(list);
+      if (!woff2) return `src:${list}`;
+      const file = join(dir, "dist", woff2[1].replace(/^["']|["']$/g, ""));
+      return existsSync(file) ? `src:url(data:font/woff2;base64,${readFileSync(file).toString("base64")}) format("woff2")` : `src:${list}`;
+    });
+  });
+}
+
+/** The KaTeX families typeset maths draws with, read from the classes KaTeX gives its spans. */
+export function katexFamilies(html: string): Set<string> {
+  const used = new Set(["KaTeX_Main", "KaTeX_Math"]);
+  const by: [RegExp, string][] = [
+    [/\bsize[1-4]\b|delimsizing|op-symbol large-op/, "KaTeX_Size1"],
+    [/delimsizing size2|large-op/, "KaTeX_Size2"],
+    [/delimsizing size3/, "KaTeX_Size3"],
+    [/delimsizing size4|delim-size4/, "KaTeX_Size4"],
+    [/\bamsrm\b|\bmathbb\b|\btextbb\b/, "KaTeX_AMS"],
+    [/\bmathcal\b|\bcal\b/, "KaTeX_Caligraphic"],
+    [/\bmathfrak\b|\btextfrak\b/, "KaTeX_Fraktur"],
+    [/\bmathsf\b|\btextsf\b|\bmathsfit\b/, "KaTeX_SansSerif"],
+    [/\bmathscr\b|\btextscr\b/, "KaTeX_Script"],
+    [/\bmathtt\b|\btexttt\b/, "KaTeX_Typewriter"],
+  ];
+  for (const [re, family] of by) if (re.test(html)) used.add(family);
+  // A large operator in display maths takes the second size; the first is needed alongside.
+  if (used.has("KaTeX_Size2")) used.add("KaTeX_Size1");
+  return used;
 }
 
 function esc(s: string): string {
@@ -292,8 +362,8 @@ export function figuresIn(doc: ParsedDoc): string[] {
   const walk = (bs: ParsedDoc["sections"][number]["layers"][number]) => {
     for (const b of bs) {
       if (b.t === "figure" && !ids.includes(b.id)) ids.push(b.id);
-      if (b.t === "figure" || b.t === "snippet") walk(b.fallback);
-      if (b.t === "tabs") walk(b.items);
+      const inner = innerBlocks(b);
+      if (inner) walk(inner);
     }
   };
   for (const s of [doc.intro, ...doc.sections]) {
@@ -305,7 +375,7 @@ export function figuresIn(doc: ParsedDoc): string[] {
 }
 
 /** The prebuilt runtime and stylesheet, beside the CLI (or the library's dist/, when run from source). */
-function readAssets(dir?: string): { runtime: string; css: string; kit: string; dir: string } {
+function readAssets(dir?: string): { runtime: string; css: string; kit: string; fonts: string; dir: string } {
   const here = dirname(fileURLToPath(import.meta.url));
   const dirs = dir ? [resolve(dir)] : [here, resolve(here, "../../dist")];
   for (const d of dirs) {
@@ -313,8 +383,16 @@ function readAssets(dir?: string): { runtime: string; css: string; kit: string; 
     const css = join(d, "styles.css");
     // The figure kit's styles: optional, so an older asset folder still works.
     const kit = join(d, "figures.css");
+    // The bundled fonts, written in as data: optional too.
+    const fonts = join(d, "fonts.inline.css");
     if (existsSync(js) && existsSync(css))
-      return { runtime: readFileSync(js, "utf8"), css: readFileSync(css, "utf8"), kit: existsSync(kit) ? readFileSync(kit, "utf8") : "", dir: d };
+      return {
+        runtime: readFileSync(js, "utf8"),
+        css: readFileSync(css, "utf8"),
+        kit: existsSync(kit) ? readFileSync(kit, "utf8") : "",
+        fonts: existsSync(fonts) ? readFileSync(fonts, "utf8") : "",
+        dir: d,
+      };
   }
   throw new Error(`html: no runtime.js and styles.css in ${dirs.join(" or ")}. They ship beside dmdoc; from the repo, run \`bun run build\` first.`);
 }

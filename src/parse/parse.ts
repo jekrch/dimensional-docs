@@ -1,4 +1,4 @@
-import { inlineText, sourceKey, type Block, type DocSection, type Inline, type ParsedDoc, type SourceGroup } from "../model";
+import { innerBlocks, inlineText, sourceKey, type Block, type DocSection, type Inline, type ParsedDoc, type SourceGroup } from "../model";
 import { slug, uniqueId } from "./ids";
 import { attrs, parseBlocks, parseInline } from "./markdown";
 import { DimensionalSyntaxError, checkSyntax, syntaxErrors, type Diagnostic } from "./syntax";
@@ -200,8 +200,7 @@ function eachInline(blocks: Block[], fn: (n: Inline) => void) {
     if (b.t === "p" || b.t === "h") walk(b.c);
     else if (b.t === "list") b.items.forEach(walk);
     else if (b.t === "table") [b.head, ...b.rows].forEach((r) => r.forEach(walk));
-    else if (b.t === "figure" || b.t === "snippet") eachInline(b.fallback, fn);
-    else if (b.t === "tabs") eachInline(b.items, fn);
+    else if (innerBlocks(b)) eachInline(innerBlocks(b)!, fn);
   }
 }
 
