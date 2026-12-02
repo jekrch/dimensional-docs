@@ -48,6 +48,11 @@
           "pages": [{ "file": "rsa.md", "label": "RSA encryption", "buildsOn": ["intro"] }]
         },
         {
+          "group": "Engineering practice",
+          "dir": "engineering",
+          "pages": [{ "file": "code-review.md", "label": "Code review with agents", "buildsOn": ["intro"] }]
+        },
+        {
           "group": "Philosophy of mind",
           "dir": "mind",
           "pages": [

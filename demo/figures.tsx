@@ -10,6 +10,7 @@ import { OIDC_FIGURES } from "./oidcFigures";
 import { RSA_FIGURES } from "./rsaFigures";
 import { BATCH_FIGURES } from "./batchingFigures";
 import { INTRO_FIGURES } from "./introFigures";
+import { CODE_REVIEW_FIGURES } from "./codeReviewFigures";
 
 // The filter from the example's code facet, at a size that fits on screen.
 const M = 32;
@@ -2034,6 +2035,7 @@ export const FIGURES: FigureRegistry = {
   ...RSA_FIGURES,
   ...BATCH_FIGURES,
   ...INTRO_FIGURES,
+  ...CODE_REVIEW_FIGURES,
   "rw-versions": RwVersions,
   "rw-skill-steps": RwSkillSteps,
   "ext-rotate": ExtRotate,
