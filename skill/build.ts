@@ -6,6 +6,8 @@
  *   version, headings one level down) where the template marks it. The
  *   spec says SKILL.md is "this page's first layer plus the procedure".
  * - PROTOCOL.md: the spec, docs/dimensional-docs.md, as it is.
+ * - PREFERENCES.md: preferences.md as it is, how to interview a person
+ *   for how their documents should read and keep that saved.
  *
  * It also gets dmdoc.mjs, the CLI bundle, dist/cli.js (run `tsup`
  * first), and a `dmdoc` shell wrapper for it, with runtime.js, styles.css
@@ -37,7 +39,11 @@ export function skillFiles(opts: { cli?: boolean } = {}): Record<string, Record<
   const writer = read(join(here, "writer.template.md"));
   if (!writer.includes(MARK)) throw new Error(`writer.template.md has no ${MARK}.`);
   const skills: Record<string, Record<string, string>> = {
-    [WRITER]: { "SKILL.md": writer.replace(MARK, short), "PROTOCOL.md": spec },
+    [WRITER]: {
+      "SKILL.md": writer.replace(MARK, short),
+      "PROTOCOL.md": spec,
+      "PREFERENCES.md": read(join(here, "preferences.md")),
+    },
   };
   if (opts.cli === false) return skills;
   const cli = join(root, "dist/cli.js");

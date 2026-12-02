@@ -54,6 +54,16 @@ describe("the writing skill", () => {
     expect(skill).not.toMatch(/^## Reading/m);
   });
 
+  it("ships the preferences guide it points to, with the same file paths", () => {
+    const skill = files["SKILL.md"];
+    const prefs = files["PREFERENCES.md"];
+    expect(skill).toContain("`PREFERENCES.md`");
+    for (const path of ["~/.claude/dimensional-docs/preferences.md", ".dimensional-docs/preferences.md"]) {
+      expect(skill, path).toContain(path);
+      expect(prefs, path).toContain(path);
+    }
+  });
+
   it("teaches syntax that formats and lints clean", () => {
     const example = /````markdown\n(---\n[\s\S]*?)````/.exec(files["SKILL.md"])![1];
     const published = formatDimensional(example).text;

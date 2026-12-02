@@ -46,6 +46,7 @@ Then ask in plain words:
 - "Write a design doc for our webhook retries as a dimensional doc, from these notes."
 - "Turn docs/architecture.md into a dimensional doc."
 - "Make it one HTML page I can send."
+- "Interview me about how I like my docs written." (It saves the answers and uses them from then on.)
 
 The skill picks the layers, drafts every section, lints the result and reads
 the short version back before it hands you the file. That file folds on

@@ -395,6 +395,8 @@ The writing skill writes, revises, converts and checks dimensional documents. It
 >
 > Without plugins, or to vendor the skill into one repository, copy `skill/dimensional-docs/` into `~/.claude/skills/` (or a project's `.claude/skills/`).
 >
+> To set how your documents should read, say "interview me about my doc preferences". The skill asks up to six questions (readers, complexity, voice, length, shape, what to avoid) and saves the answers to `~/.claude/dimensional-docs/preferences.md`. A team's house style goes in `.dimensional-docs/preferences.md` at the repository root and wins there. The skill offers the interview the first time it runs. Later, it updates the file when you say a correction should stick, and asks first when a correction looks like it applies to every document.
+>
 > <br>
 
 </details>
@@ -404,7 +406,7 @@ The writing skill writes, revises, converts and checks dimensional documents. It
 
 > <br>
 >
-> `skill/dimensional-docs/` is the layout the spec's §5 describes: `SKILL.md` (the spec's first layer plus the procedure) and `PROTOCOL.md` (the spec). The folder also has the CLI as `dmdoc.mjs` and a shell wrapper.
+> `skill/dimensional-docs/` is the layout the spec's §5 describes: `SKILL.md` (the spec's first layer plus the procedure) and `PROTOCOL.md` (the spec), plus `PREFERENCES.md`, which it loads only to interview someone or update their saved preferences. The folder also has the CLI as `dmdoc.mjs` and a shell wrapper.
 >
 > The plugin has no version number, so each commit that changes `skill/` is an update. Third-party marketplaces don't auto-update unless you turn it on in `/plugin` → Marketplaces, so run `claude plugin update dimensional-docs` to pick one up.
 >

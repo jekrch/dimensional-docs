@@ -1,6 +1,6 @@
 ---
 name: dimensional-docs
-description: Write, revise, convert, check and show dimensional documents, Markdown where each section has a short first layer that reads through on its own and deeper layers folded beneath it in `<details>` blocks (or `:::` fences while drafting). Use it whenever someone asks for documentation, a design doc, proposal, ADR, explainer, lesson, runbook, report or README "in layers", "with a TL;DR and depth", "dimensional" or "DD"; asks to restructure a long doc so readers can stop early; wants one shown as a web page or artifact, with live figures; or is editing a file that has `layers:` front matter or `<summary>Explanation</summary>` blocks.
+description: Write, revise, convert, check and show dimensional documents, Markdown where each section has a short first layer that reads through on its own and deeper layers folded beneath it in `<details>` blocks (or `:::` fences while drafting). Use it whenever someone asks for documentation, a design doc, proposal, ADR, explainer, lesson, runbook, report or README "in layers", "with a TL;DR and depth", "dimensional" or "DD"; asks to restructure a long doc so readers can stop early; wants one shown as a web page or artifact, with live figures; or is editing a file that has `layers:` front matter or `<summary>Explanation</summary>` blocks. Also use it to set or change how someone's dimensional docs should read (their readers, voice, complexity, length), by interview or by a correction meant to stick.
 ---
 
 # Dimensional docs
@@ -37,11 +37,15 @@ A writing skill drafts the whole first layer before any other, so the other laye
 
 Nobody has yet measured how much a layer may share with its neighbours before it counts as restating them. Teams have no settled way to share custom models. And text can't expand inside a sentence, since Markdown has no portable way to fold there. Smaller questions remain about skipping or splitting layers, switching models, block ids and the format's name.
 
+## Writing for this person
+
+Before writing, read the person's saved preferences, if any: `~/.claude/dimensional-docs/preferences.md`, and `.dimensional-docs/preferences.md` at the repository's root, which wins where they differ. They set the readers, voice, complexity and length a document is written for, within the protocol. A request in the conversation beats both. `PREFERENCES.md`, beside this file, says how to interview someone to write them, and when a correction should update them. Load it when neither file exists (offer the interview in one line, and don't hold up the document for it), when the person asks to set or change their preferences, or when they correct something that would apply to every document.
+
 ## Writing a document
 
 The order matters more than any single rule. Models that write the long version first and condense it end up with first layers that summarise their own deeper layers, and deeper layers that restate the first at greater length. Settling the first layer first decides what the document says; every other layer is then written against it as its own telling.
 
-1. **Choose a layer model from the question the reader arrives with.** "What is this?" is `explain` (Overview · Explanation · Reference). "How do I…?" is `procedure` (Steps · With reasons · Troubleshooting). "What should we do?" is `decision` (Decision · The case · Evidence). "What did you find?" is `report` (Findings · Reasoning · Data and method). Mixed readers suit `audience`, architecture `scope`, lessons `teach`. Name it in front matter and list its layers in the legend under the title. A custom model is fine when none fits; `PROTOCOL.md` shows how to define one.
+1. **Choose a layer model from the question the reader arrives with.** "What is this?" is `explain` (Overview · Explanation · Reference). "How do I…?" is `procedure` (Steps · With reasons · Troubleshooting). "What should we do?" is `decision` (Decision · The case · Evidence). "What did you find?" is `report` (Findings · Reasoning · Data and method). Mixed readers suit `audience`, architecture `scope`, lessons `teach`. Name it in front matter and list its layers in the legend under the title. A custom model is fine when none fits; `PROTOCOL.md` shows how to define one. When the preferences favour a model and it fits, use it.
 
 2. **Write the whole first layer, every section, before anything else.** Headings are statements of ten words or fewer, so the outline alone says what the document claims. Each first layer is prose that carries on from the section before, within its budget (80 words by default). Then read the first layers straight through as one piece. If it doesn't read as a document, fix it now; everything else hangs on it.
 
