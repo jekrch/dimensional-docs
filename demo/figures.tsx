@@ -7,6 +7,7 @@ import { FluxDepends, FluxPolicy, FluxReconcile } from "./fluxFigures";
 import { RwSkillSteps, RwVersions } from "./readingFigures";
 import { FID_FIGURES } from "./fidFigures";
 import { OIDC_FIGURES } from "./oidcFigures";
+import { RSA_FIGURES } from "./rsaFigures";
 import { BATCH_FIGURES } from "./batchingFigures";
 import { INTRO_FIGURES } from "./introFigures";
 
@@ -2030,6 +2031,7 @@ function ExtBlocks() {
 export const FIGURES: FigureRegistry = {
   ...FID_FIGURES,
   ...OIDC_FIGURES,
+  ...RSA_FIGURES,
   ...BATCH_FIGURES,
   ...INTRO_FIGURES,
   "rw-versions": RwVersions,
