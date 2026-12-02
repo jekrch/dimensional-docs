@@ -8,7 +8,8 @@
  * So that a figure and the page share one React and one framework (a
  * figure's `useDocState` must reach the page's documents), the runtime hands
  * out the modules it holds; the figures' build maps its imports of `react`,
- * `react/jsx-runtime`, `react-dom` and `@jekrch/dimensional-docs` onto them.
+ * `react/jsx-runtime`, `react-dom`, `@jekrch/dimensional-docs` and its
+ * `/core` and `/figures` subpaths onto them.
  */
 import * as React from "react";
 import * as ReactDOM from "react-dom";
@@ -16,6 +17,7 @@ import * as ReactDOMClient from "react-dom/client";
 import * as jsxRuntime from "react/jsx-runtime";
 import * as core from "../core/index";
 import * as dd from "../index";
+import * as kit from "../figures/index";
 import type { FigureRegistry } from "../react/context";
 import type { StandalonePage } from "../react/standalone";
 
@@ -31,4 +33,4 @@ export function mount(el: HTMLElement, data: StandalonePage) {
   return dd.mountPage(el, data, figures);
 }
 
-export { core, dd, jsxRuntime, React, ReactDOM, ReactDOMClient };
+export { core, dd, kit as figures, jsxRuntime, React, ReactDOM, ReactDOMClient };

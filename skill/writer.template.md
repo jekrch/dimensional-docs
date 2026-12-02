@@ -88,22 +88,26 @@ Retry gaps double from 30 seconds up to a six-hour cap. (What the figure shows, 
 
 The fallback is what GitHub, folded layers and readers without scripts get, so it says what the figure shows. The prose around a figure must read without it; how to use the figure belongs in the figure.
 
-To make figures live, write a module beside the document, `<name>.figures.tsx`, exporting `FIGURES`: each figure's name to a React component. Pass it with `dmdoc html <file> --figures <name>.figures.tsx -o <name>.html`.
+To make figures live, write a module beside the document, `<name>.figures.tsx`, exporting `FIGURES`: each figure's name to a React component. Pass it with `dmdoc html <file> --figures <name>.figures.tsx -o <name>.html`. Before writing one, read `FIGURES.md` beside this file: it covers the figure kit (controls, a frame, legends and drawing helpers, already themed) and recipes for the common kinds of figure, so you write only the drawing and the model behind it.
 
 ```tsx
 import { useDocState, type FigureRegistry } from "@jekrch/dimensional-docs";
-import "./retries.figures.css";
+import { Frame, Slider } from "@jekrch/dimensional-docs/figures";
 
 function RetryGaps() {
-  const [cap, setCap] = useDocState<number>("cap", 6); // kept by the page, shared by its figures
-  // … draw with SVG or plain elements
+  const [s, set] = useDocState("retry", { cap: 6 }); // kept by the page, shared by its figures
+  return (
+    <Frame controls={<Slider label="Cap" min={1} max={24} value={s.cap} onChange={(cap) => set({ cap })} format={(v) => `${v} h`} />}>
+      {/* … draw with SVG or plain elements */}
+    </Frame>
+  );
 }
 
 export const FIGURES: FigureRegistry = { "retry-gaps": RetryGaps };
 ```
 
-- `react` and `@jekrch/dimensional-docs` come from the page, so nothing needs installing for them. Other packages are bundled from the project's `node_modules`. CSS the module imports comes along.
-- Colour with the theme's tokens (`var(--dd-accent)`, `var(--dd-ink)`, `var(--dd-ink-muted)`, `var(--dd-border)`, `var(--dd-surface)`), never fixed colours, so figures follow the colour switch. Size to the column's width.
+- `react`, `@jekrch/dimensional-docs` and its `/figures` kit come from the page, so nothing needs installing for them. Other packages are bundled from the project's `node_modules`. CSS the module imports comes along.
+- Colour with the kit's `tone()` or the theme's tokens, never fixed colours, so figures follow the colour switch. Size to the column's width.
 - No heavy work when a figure mounts: a section's figures remount as it changes layer.
 - `dmdoc html` warns when the document names a figure the module doesn't register. The first build with figures installs esbuild into `~/.cache/dmdoc` if the project has none, which needs the network once.
 

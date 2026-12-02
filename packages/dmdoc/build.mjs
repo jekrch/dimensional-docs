@@ -1,8 +1,8 @@
 /**
  * Fills this package from the library's build: dmdoc.mjs is dist/cli.js,
  * the CLI bundled into one Node file (run `tsup` first; `bun run
- * cli:package` at the repo root does both), with runtime.js, styles.css
- * and prerender.js beside it, which `dmdoc html` uses to write a page.
+ * cli:package` at the repo root does both), with runtime.js, styles.css,
+ * figures.css and prerender.js beside it, which `dmdoc html` uses to write a page.
  * None of them is committed; prepublishOnly rebuilds them.
  *
  * The package's version must match the library's, so the command means the
@@ -30,5 +30,5 @@ if (!existsSync(cli)) {
 const out = join(here, "dmdoc.mjs");
 writeFileSync(out, readFileSync(cli, "utf8"));
 chmodSync(out, 0o755);
-for (const f of ["runtime.js", "styles.css", "prerender.js"]) writeFileSync(join(here, f), readFileSync(join(root, "dist", f), "utf8"));
+for (const f of ["runtime.js", "styles.css", "figures.css", "prerender.js"]) writeFileSync(join(here, f), readFileSync(join(root, "dist", f), "utf8"));
 console.log(`packages/dmdoc: wrote dmdoc.mjs for ${pkg.name}@${pkg.version}.`);

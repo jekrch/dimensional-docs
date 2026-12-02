@@ -64,6 +64,16 @@ describe("the writing skill", () => {
     }
   });
 
+  it("ships the figures guide it points to, naming only what the kit exports", async () => {
+    expect(files["SKILL.md"]).toContain("`FIGURES.md`");
+    const kit = await import("../src/figures/index");
+    const named = /import \{([^}]+)\} from "@jekrch\/dimensional-docs\/figures"/.exec(files["FIGURES.md"])![1].split(",").map((s) => s.trim());
+    for (const name of named) expect(kit, name).toHaveProperty(name);
+    // A step-through is read at the reader's pace: no play button in its recipe.
+    const stepThrough = files["FIGURES.md"].split("### Step-through")[1].split("###")[0];
+    expect(stepThrough).not.toContain("PlayPause");
+  });
+
   it("teaches syntax that formats and lints clean", () => {
     const example = /````markdown\n(---\n[\s\S]*?)````/.exec(files["SKILL.md"])![1];
     const published = formatDimensional(example).text;

@@ -3000,7 +3000,8 @@ var GLOBALS = {
   "react/jsx-runtime": "jsxRuntime",
   "react/jsx-dev-runtime": "jsxRuntime",
   "@jekrch/dimensional-docs": "dd",
-  "@jekrch/dimensional-docs/core": "core"
+  "@jekrch/dimensional-docs/core": "core",
+  "@jekrch/dimensional-docs/figures": "figures"
 };
 async function buildHtml(o) {
   const path = resolve3(o.file);
@@ -3010,7 +3011,7 @@ async function buildHtml(o) {
   const shiki2 = () => importFrom("shiki", [project, process.cwd()]);
   const doc = await highlightCode(prepareDoc(src, path, o.repo, diagnostics), shiki2);
   const figureIds = figuresIn(doc);
-  const { runtime, css: framework, dir: assetsDir } = readAssets(o.assets);
+  const { runtime, css: framework, kit, dir: assetsDir } = readAssets(o.assets);
   const css = [framework, ...(o.css ?? []).map((f) => readFileSync2(resolve3(f), "utf8"))].join("\n");
   let figures2 = null;
   if (o.figures) {
@@ -3026,6 +3027,8 @@ async function buildHtml(o) {
         return data2;
       }
     });
+    if (kit && figures2.js.includes("DimensionalRuntime.figures")) figures2 = { ...figures2, css: `${kit}
+${figures2.css}` };
   }
   const missingFigures = figures2 ? figureIds.filter((id2) => !figures2.js.includes(JSON.stringify(id2)) && !new RegExp(`[{,]${id2.replace(/[$]/g, "\\$")}:`).test(figures2.js)) : [];
   const id = slug(basename(path, extname(path))) || "doc";
@@ -3183,7 +3186,9 @@ function readAssets(dir) {
   for (const d of dirs) {
     const js = join2(d, "runtime.js");
     const css = join2(d, "styles.css");
-    if (existsSync2(js) && existsSync2(css)) return { runtime: readFileSync2(js, "utf8"), css: readFileSync2(css, "utf8"), dir: d };
+    const kit = join2(d, "figures.css");
+    if (existsSync2(js) && existsSync2(css))
+      return { runtime: readFileSync2(js, "utf8"), css: readFileSync2(css, "utf8"), kit: existsSync2(kit) ? readFileSync2(kit, "utf8") : "", dir: d };
   }
   throw new Error(`html: no runtime.js and styles.css in ${dirs.join(" or ")}. They ship beside dmdoc; from the repo, run \`bun run build\` first.`);
 }
@@ -3221,7 +3226,7 @@ async function buildFigures(file, o) {
           b.onLoad({ filter: /.*/, namespace: "dd-doc" }, async (a) => ({ contents: JSON.stringify(await o.loadDoc(a.path)), loader: "json" }));
           b.onResolve({ filter: /.*/ }, (a) => {
             if (GLOBALS[a.path]) return { path: a.path, namespace: "dd-global" };
-            if (a.path === "@jekrch/dimensional-docs/styles.css") return { path: a.path, namespace: "dd-empty" };
+            if (a.path === "@jekrch/dimensional-docs/styles.css" || a.path === "@jekrch/dimensional-docs/figures.css") return { path: a.path, namespace: "dd-empty" };
             if (frameworkBase && a.path.startsWith(".")) {
               const abs = resolve3(a.resolveDir, a.path).replace(/\.(tsx?|jsx?|mjs)$/, "");
               if (abs === frameworkBase || abs === join2(frameworkBase, "index")) return { path: "@jekrch/dimensional-docs", namespace: "dd-global" };

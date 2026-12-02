@@ -7,10 +7,11 @@ export default defineConfig([
     entry: {
       index: "src/index.ts",
       core: "src/core/index.ts",
+      figures: "src/figures/index.ts",
       styles: "src/styles/dimensional.css",
     },
     format: ["esm", "cjs"],
-    dts: { entry: { index: "src/index.ts", core: "src/core/index.ts" } },
+    dts: { entry: { index: "src/index.ts", core: "src/core/index.ts", figures: "src/figures/index.ts" } },
     // One copy of each module across index and core: the overlay stack is
     // module state, and a host's overlays must share DimDoc's.
     splitting: true,
@@ -23,6 +24,13 @@ export default defineConfig([
     // Every component touches hooks or the DOM, so the entry is client-only.
     banner: { js: '"use client";' },
     external: ["react", "react-dom", "react/jsx-runtime"],
+  },
+  {
+    // The figure kit's styles, apart from the main stylesheet so pages
+    // without live figures don't carry them. (An entry of its own: the key
+    // `figures` is taken by the kit's script above.)
+    entry: { figures: "src/styles/figures.css" },
+    minify: true,
   },
   {
     // The toolchain as functions, and the editor palettes as plain data: no

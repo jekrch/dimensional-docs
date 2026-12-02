@@ -10,6 +10,7 @@
     "dmdoc.mjs",
     "runtime.js",
     "styles.css",
+    "figures.css",
     "prerender.js",
     "README.md",
     "LICENSE"

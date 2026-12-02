@@ -12,6 +12,7 @@ const assets = join(dir, "assets");
 mkdirSync(assets);
 writeFileSync(join(assets, "runtime.js"), 'var DimensionalRuntime={addFigures(){},mount(){}};var re=/^<!--x/,s="<script><\\/script>";');
 writeFileSync(join(assets, "styles.css"), ".dd-root{color:red}");
+writeFileSync(join(assets, "figures.css"), ".dd-kit-frame{color:blue}");
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const DOC = `---
@@ -55,6 +56,16 @@ export const FIGURES: FigureRegistry = { "retry-gaps": RetryGaps };
 `,
 );
 writeFileSync(join(dir, "retries.figures.css"), ".rg{color:var(--dd-accent)}");
+writeFileSync(
+  join(dir, "kit.figures.tsx"),
+  `import { Frame, Toggle } from "@jekrch/dimensional-docs/figures";
+import "@jekrch/dimensional-docs/figures.css";
+function RetryGaps() {
+  return <Frame controls={<Toggle label="Jitter" value={false} onChange={() => {}} />}>6 h</Frame>;
+}
+export const FIGURES = { "retry-gaps": RetryGaps };
+`,
+);
 
 /** The text inside each script element, as an HTML parser would end it at the first `</script`. */
 const scripts = (html: string) => [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script/gi)].map((m) => m[1]);
@@ -89,6 +100,16 @@ describe("dmdoc html", () => {
     expect(figures).toContain("DimensionalRuntime.dd");
     // Neither React nor the framework is bundled a second time.
     expect(figures.length).toBeLessThan(4000);
+    // No kit in these figures, so none of its styles.
+    expect(r.html).not.toContain(".dd-kit-frame{color:blue}");
+  });
+
+  it("takes the figure kit from the runtime and adds its styles only to pages that use it", async () => {
+    const r = await buildHtml({ file: join(dir, "retries.md"), repo: dir, assets, figures: join(dir, "kit.figures.tsx") });
+    const figures = scripts(r.html).find((s) => s.includes("addFigures(") && !s.startsWith("var DimensionalRuntime"))!;
+    expect(figures).toContain("DimensionalRuntime.figures");
+    expect(figures.length).toBeLessThan(4000);
+    expect(r.html.split(".dd-kit-frame{color:blue}").length - 1).toBe(1);
   });
 
   it("runs from the CLI, with diagnostics and notes on stderr so the page can go to stdout", async () => {

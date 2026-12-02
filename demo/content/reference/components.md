@@ -408,6 +408,8 @@ Embedded, the layout follows the document's own width rather than the window's, 
 >
 > Figures do no heavy work on mount (`idleCache` / `imagePixels`), and share choices across sections with `useDocState(key, initial)`. A saved web page keeps the `useDocState` choices but not a figure's own `useState`.
 >
+> `@jekrch/dimensional-docs/figures` is a kit of the parts most figures need, themed by the page: `Frame` (controls, drawing, caption, legend, readout), `Choice`, `Slider`, `Toggle`, `Stepper`, `PlayPause` with `usePlayer`, `Legend`, `Compare` and `TableChart`, plus `useWidth`, `scale`, `tone`, `rng` and `fmt`. Import its styles once from `@jekrch/dimensional-docs/figures.css`; `dmdoc html` supplies the kit and adds the styles to any page whose figures use it.
+>
 > <br>
 
 </details>

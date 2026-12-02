@@ -32,6 +32,17 @@
         "default": "./dist/core.cjs"
       }
     },
+    "./figures": {
+      "dimensional-source": "./src/figures/index.ts",
+      "import": {
+        "types": "./dist/figures.d.ts",
+        "default": "./dist/figures.js"
+      },
+      "require": {
+        "types": "./dist/figures.d.cts",
+        "default": "./dist/figures.cjs"
+      }
+    },
     "./tools": {
       "dimensional-source": "./src/tools/index.ts",
       "import": {
@@ -72,12 +83,19 @@
       "dimensional-source": "./src/styles/dimensional.css",
       "default": "./dist/styles.css"
     },
+    "./figures.css": {
+      "dimensional-source": "./src/styles/figures.css",
+      "default": "./dist/figures.css"
+    },
     "./package.json": "./package.json"
   },
   "typesVersions": {
     "*": {
       "core": [
         "./dist/core.d.ts"
+      ],
+      "figures": [
+        "./dist/figures.d.ts"
       ],
       "tools": [
         "./dist/tools.d.ts"
@@ -117,7 +135,7 @@
     "skill": "tsup && bun skill/build.ts",
     "skill:check": "tsup && bun skill/build.ts --check",
     "cli:package": "tsup && node packages/dmdoc/build.mjs",
-    "check:package": "publint --pack bun && attw --pack . --exclude-entrypoints styles.css client",
+    "check:package": "publint --pack bun && attw --pack . --exclude-entrypoints styles.css figures.css client",
     "check:size": "node scripts/size.mjs",
     "check:api": "api-extractor run",
     "api:update": "api-extractor run --local",
@@ -181,6 +199,7 @@
   "sizeBudget": {
     "dist/index.js": 57344,
     "dist/styles.css": 14848,
+    "dist/figures.css": 2560,
     "dist/runtime.js": 129024
   },
   "packageManager": "bun@1.3.10"

@@ -17,6 +17,7 @@ package-lock.json
 /packages/dmdoc/dmdoc.mjs
 /packages/dmdoc/runtime.js
 /packages/dmdoc/styles.css
+/packages/dmdoc/figures.css
 /packages/dmdoc/prerender.js
 # api-extractor scratch
 /temp/

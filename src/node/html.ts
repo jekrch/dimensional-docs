@@ -53,7 +53,7 @@ export interface HtmlOptions {
   artifact?: boolean;
   /** Where the project's packages are looked for (Shiki, esbuild): the document's directory by default. */
   project?: string;
-  /** Where `runtime.js` and `styles.css` are; beside the CLI by default. */
+  /** Where `runtime.js`, `styles.css` and `figures.css` are; beside the CLI by default. */
   assets?: string;
   /** Progress lines (installing esbuild). */
   log?: (s: string) => void;
@@ -82,6 +82,7 @@ const GLOBALS: Record<string, string> = {
   "react/jsx-dev-runtime": "jsxRuntime",
   "@jekrch/dimensional-docs": "dd",
   "@jekrch/dimensional-docs/core": "core",
+  "@jekrch/dimensional-docs/figures": "figures",
 };
 
 export async function buildHtml(o: HtmlOptions): Promise<HtmlResult> {
@@ -93,7 +94,7 @@ export async function buildHtml(o: HtmlOptions): Promise<HtmlResult> {
   const doc = await highlightCode(prepareDoc(src, path, o.repo, diagnostics), shiki);
 
   const figureIds = figuresIn(doc);
-  const { runtime, css: framework, dir: assetsDir } = readAssets(o.assets);
+  const { runtime, css: framework, kit, dir: assetsDir } = readAssets(o.assets);
   const css = [framework, ...(o.css ?? []).map((f) => readFileSync(resolve(f), "utf8"))].join("\n");
   let figures: { js: string; css: string } | null = null;
   if (o.figures) {
@@ -109,6 +110,8 @@ export async function buildHtml(o: HtmlOptions): Promise<HtmlResult> {
         return data;
       },
     });
+    // The kit's styles go only to a page whose figures use the kit.
+    if (kit && figures.js.includes("DimensionalRuntime.figures")) figures = { ...figures, css: `${kit}\n${figures.css}` };
   }
   // A registry's keys survive minifying as strings, so a name nowhere in the
   // bundle is a name it can't register (a typo, or a figure not written yet).
@@ -302,13 +305,16 @@ export function figuresIn(doc: ParsedDoc): string[] {
 }
 
 /** The prebuilt runtime and stylesheet, beside the CLI (or the library's dist/, when run from source). */
-function readAssets(dir?: string): { runtime: string; css: string; dir: string } {
+function readAssets(dir?: string): { runtime: string; css: string; kit: string; dir: string } {
   const here = dirname(fileURLToPath(import.meta.url));
   const dirs = dir ? [resolve(dir)] : [here, resolve(here, "../../dist")];
   for (const d of dirs) {
     const js = join(d, "runtime.js");
     const css = join(d, "styles.css");
-    if (existsSync(js) && existsSync(css)) return { runtime: readFileSync(js, "utf8"), css: readFileSync(css, "utf8"), dir: d };
+    // The figure kit's styles: optional, so an older asset folder still works.
+    const kit = join(d, "figures.css");
+    if (existsSync(js) && existsSync(css))
+      return { runtime: readFileSync(js, "utf8"), css: readFileSync(css, "utf8"), kit: existsSync(kit) ? readFileSync(kit, "utf8") : "", dir: d };
   }
   throw new Error(`html: no runtime.js and styles.css in ${dirs.join(" or ")}. They ship beside dmdoc; from the repo, run \`bun run build\` first.`);
 }
@@ -360,7 +366,8 @@ async function buildFigures(
           b.onLoad({ filter: /.*/, namespace: "dd-doc" }, async (a) => ({ contents: JSON.stringify(await o.loadDoc(a.path)), loader: "json" }));
           b.onResolve({ filter: /.*/ }, (a) => {
             if (GLOBALS[a.path]) return { path: a.path, namespace: "dd-global" };
-            if (a.path === "@jekrch/dimensional-docs/styles.css") return { path: a.path, namespace: "dd-empty" };
+            // The page carries the framework's styles, and the kit's when a figure uses it.
+            if (a.path === "@jekrch/dimensional-docs/styles.css" || a.path === "@jekrch/dimensional-docs/figures.css") return { path: a.path, namespace: "dd-empty" };
             if (frameworkBase && a.path.startsWith(".")) {
               const abs = resolve(a.resolveDir, a.path).replace(/\.(tsx?|jsx?|mjs)$/, "");
               if (abs === frameworkBase || abs === join(frameworkBase, "index")) return { path: "@jekrch/dimensional-docs", namespace: "dd-global" };

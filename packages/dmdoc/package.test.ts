@@ -18,7 +18,7 @@ describe("@jekrch/dmdoc", () => {
     expect(pkg.bin).toEqual({ dmdoc: "dmdoc.mjs" });
     expect(pkg.files).toContain("dmdoc.mjs");
     // `dmdoc html` reads them from beside itself.
-    expect(pkg.files).toEqual(expect.arrayContaining(["runtime.js", "styles.css", "prerender.js"]));
+    expect(pkg.files).toEqual(expect.arrayContaining(["runtime.js", "styles.css", "figures.css", "prerender.js"]));
     expect(pkg.dependencies ?? {}).toEqual({});
     expect(pkg.peerDependencies ?? {}).toEqual({});
   });

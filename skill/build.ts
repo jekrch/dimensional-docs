@@ -8,10 +8,12 @@
  * - PROTOCOL.md: the spec, docs/dimensional-docs.md, as it is.
  * - PREFERENCES.md: preferences.md as it is, how to interview a person
  *   for how their documents should read and keep that saved.
+ * - FIGURES.md: figures.md as it is, the figure kit and its recipes,
+ *   read only when a document gets a live figure.
  *
  * It also gets dmdoc.mjs, the CLI bundle, dist/cli.js (run `tsup`
- * first), and a `dmdoc` shell wrapper for it, with runtime.js, styles.css
- * and prerender.js beside it for `dmdoc html`.
+ * first), and a `dmdoc` shell wrapper for it, with runtime.js, styles.css,
+ * figures.css and prerender.js beside it for `dmdoc html`.
  *
  * `--check` writes nothing and exits 1 when any file is missing or stale.
  */
@@ -43,6 +45,7 @@ export function skillFiles(opts: { cli?: boolean } = {}): Record<string, Record<
       "SKILL.md": writer.replace(MARK, short),
       "PROTOCOL.md": spec,
       "PREFERENCES.md": read(join(here, "preferences.md")),
+      "FIGURES.md": read(join(here, "figures.md")),
     },
   };
   if (opts.cli === false) return skills;
@@ -54,6 +57,7 @@ export function skillFiles(opts: { cli?: boolean } = {}): Record<string, Record<
     // What `dmdoc html` writes into a page, read from beside the CLI.
     "runtime.js": readFileSync(join(root, "dist/runtime.js"), "utf8"),
     "styles.css": readFileSync(join(root, "dist/styles.css"), "utf8"),
+    "figures.css": readFileSync(join(root, "dist/figures.css"), "utf8"),
     "prerender.js": readFileSync(join(root, "dist/prerender.js"), "utf8"),
   };
   for (const files of Object.values(skills)) Object.assign(files, tools);
