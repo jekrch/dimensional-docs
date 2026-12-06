@@ -1,0 +1,1204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>dim docs hero animation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&amp;family=Instrument+Sans:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#ffc27a}a:hover{color:#ffe0b3}
+#focus{accent-color:#f2b84b}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; position: relative; overflow: hidden; background: #17121c; font-family: 'Instrument Sans', system-ui, sans-serif">
+
+<canvas id="ddcanvas" ref="{{setCanvas}}" width="320" height="180" role="img" aria-label="Pixel-art office. Under glaring overhead lights a little hovering robot zips across a whiteboard, scribbling a tangled wall of text, equations and arrows, while a mustard desk lamp cowers. The lamp hops over and pushes the dimmer down; in the soft light the robot tidies its own mess, pulling the words into neat boxed sections and tracing each box. The board becomes three section columns with headers along the top, each with three dimension boxes beneath: gist, why, depth. As the overhead lights dim, little clip-on lamps fade on over the headers. The desk lamp then spotlights one box at a time, the Retries gist, the Rollout gist, the Rollout why, then the Risks depth, and the header above each lit box stays bright, as the robot and a cat watch. Finally the robot wipes the board, pushes the lights back up and starts writing again." style="position: absolute; left: 0; top: 0; display: block; width: 1280px; height: 720px; image-rendering: pixelated; background: #17121c"></canvas>
+
+<div style="position: absolute; left: 0; top: 720px; width: 1280px; height: 80px; box-sizing: border-box; padding: 0 32px; display: flex; align-items: center; gap: 32px; border-top: 1px solid #2e2433">
+
+<div style="display: flex; align-items: center; gap: 12px; width: 236px">
+<svg width="32" height="32" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="14" fill="#3a2f3e"></rect><rect x="5" y="3" width="6" height="1" fill="#5c4d60"></rect><rect x="5" y="5" width="5" height="1" fill="#5c4d60"></rect><rect x="2" y="7" width="12" height="3" fill="#f2b84b"></rect><rect x="4" y="8" width="6" height="1" fill="#2b1d2e"></rect><rect x="5" y="11" width="6" height="1" fill="#5c4d60"></rect><rect x="5" y="13" width="4" height="1" fill="#5c4d60"></rect></svg>
+<div>
+<h1 style="margin: 0; font-family: 'Silkscreen', monospace; font-weight: 400; font-size: 22px; line-height: 1; letter-spacing: 0.02em"><span style="color: #a798ad">dim</span> <span style="color: #f2b84b">docs</span></h1>
+<p style="margin: 5px 0 0; font-size: 12px; color: #a798ad">Dim the noise. Read what matters.</p>
+</div>
+</div>
+
+<div style="flex: 1 1 0; min-width: 0" aria-live="polite">
+<p style="margin: 0 0 4px; font-family: 'Silkscreen', monospace; font-size: 11px; letter-spacing: 0.06em; color: #f2b84b">{{stage}}</p>
+<p style="margin: 0; font-size: 17px; line-height: 1.3; color: #f6ead8">{{caption}}</p>
+</div>
+
+<div style="display: flex; align-items: center; gap: 18px">
+<button type="button" onClick="{{togglePlay}}" style="height: 44px; min-width: 88px; padding: 0 16px; border-radius: 6px; border: 1px solid #5c4d60; background: #221a27; color: #f6ead8; font: 400 13px 'Silkscreen', monospace; cursor: pointer">{{playLabel}}</button>
+<div style="width: 250px">
+<label for="focus" style="display: block; font-size: 11px; font-weight: 600; color: #a798ad; margin-bottom: 2px">Focus</label>
+<input id="focus" type="range" min="0" max="4" step="1" value="{{level}}" onChange="{{onSlide}}" aria-valuetext="{{stage}}" style="width: 100%; height: 22px; margin: 0; cursor: pointer">
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); font-size: 10px; color: #a798ad">
+<span>All</span><span style="text-align: center">Retries</span><span style="text-align: center">Rollout</span><span style="text-align: center">+Why</span><span style="text-align: right">Risks</span>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    var mm = typeof window !== 'undefined' && window.matchMedia;
+    this.reduce = !!(mm && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    this.state = { stage: 'g', playing: !this.reduce };
+    this.W = 320; this.H = 180;
+    this.clock = 0; this.amb = 0; this.ready = false; this.dead = false; this._st = 'g'; this.om = false; this.oeNow = 1;
+    this.bay = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(function (v) { return v / 16; });
+    this.F = {
+      A: '25755', B: '65656', C: '34443', D: '65556', E: '74647', F: '74644', G: '34553', H: '55755', I: '72227', J: '11152',
+      K: '55655', L: '44447', M: '57755', N: '65555', O: '25552', P: '65644', Q: '25563', R: '65655', S: '34216', T: '72222',
+      U: '55557', V: '55552', W: '55775', X: '55255', Y: '55222', Z: '71247',
+      '0': '75557', '1': '26227', '2': '61247', '3': '61216', '4': '55711', '5': '74616', '6': '34757', '7': '71122', '8': '75757', '9': '75716',
+      '.': '00002', ',': '00024', ':': '02020', ';': '02024', '!': '22202', '?': '61202', '-': '00700', '=': '07070', ' ': '00000',
+      '(': '12221', ')': '42224', '^': '25000', '[': '64446', ']': '31113', '#': '57575', '*': '05250', '+': '02720', '/': '11244', '<': '12421', '>': '42124'
+    };
+    // lamp poses: [lower arm, upper arm (relative), head direction]; null = keep the head on the light pool
+    this.P = {
+      COWER: [0.25, -1.6, 1.4], PEEK: [0.2, -0.9, -2.4], RECOIL: [0.7, -1.9, 1.3], LOOK: [-0.3, 1.2, 0.1],
+      CROUCH: [-0.45, 1.7, 0.3], WIND: [-0.5, 1.0, -0.9], BONK: [-0.05, 0.85, 0.6], AFTER: [-0.2, 1.0, -0.3],
+      WATCH: [0.35, -1.3, -2.6], WATCH_T: [0.35, -1.25, null], AIM_T: [0.3, -1.1, null], AIM_H: [0.1, -1.2, null], AIM_R: [0.45, -1.6, null], STRETCH: [0.05, -0.25, -1.7], AIM_D: [-0.2, -1.15, null], WATCH_IN: [0.3, -1.15, null], LEAN_IN: [0.45, -1.3, null]
+    };
+    // spotlight targets: [x, y, column]: Retries gist, Rollout gist, Rollout why, Risks depth
+    this.SECT = { s0: [113, 36, 0], s1: [161, 36, 1], s2: [161, 62, 1], s3: [209, 88, 2] };
+    this.LOOP = 25.4;
+    this.ev = this.makeEvents();
+    this.setCanvas = (el) => { if (el) { this.canvas = el; this.boot(); } };
+    this.togglePlay = () => {
+      if (this.state.playing) { this.setState({ playing: false }); }
+      else { if (this.s) this.restart(true); this.setState({ playing: true }); }
+    };
+    this.onSlide = (e) => { this.manual(Number(e.target.value)); };
+  }
+
+  componentDidMount() {
+    if (!this.canvas && typeof document !== 'undefined') this.canvas = document.getElementById('ddcanvas');
+    this.boot();
+  }
+  componentWillUnmount() { this.dead = true; if (this.raf) cancelAnimationFrame(this.raf); }
+
+  boot() {
+    if (this.ready || !this.canvas || !this.canvas.getContext) return;
+    this.ready = true;
+    this.ctx = this.canvas.getContext('2d');
+    this.img = this.ctx.createImageData(this.W, this.H);
+    for (var k = 3; k < this.img.data.length; k += 4) this.img.data[k] = 255;
+    this.bA = new Float32Array(80 * 45 * 3); this.bB = new Float32Array(80 * 45 * 3);
+    this.buildBase();
+    this.restart(false);
+    if (this.reduce) { for (var q = 0; q < 740; q++) this.update(1 / 60, true); }
+    var last = performance.now();
+    var loop = (now) => {
+      if (this.dead) return;
+      var dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+      this.update(dt, false);
+      this.render();
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+
+  // ================= simulation =================
+  mk(x, k, z) { return { x: x, v: 0, tg: x, k: k, z: z }; }
+  restart(keep) {
+    var P = this.P, o = this.s, ws = this.wStart;
+    var s = {
+      t: 0, ei: 0, bx: 214, hop: 0, jump: null, cower: false,
+      sp: {
+        a1: this.mk(P.WATCH_IN[0], 80, 0.7), a2: this.mk(P.WATCH_IN[1], 80, 0.7), h: this.mk(-2.2, 80, 0.7), sq: this.mk(1, 200, 0.6),
+        cx: this.mk(161, 35, 0.8), cy: this.mk(59, 35, 0.8), hw: this.mk(4, 40, 0.85), hh: this.mk(3, 40, 0.85),
+        rx: this.mk(ws[0], 70, 0.55), ry: this.mk(ws[1], 70, 0.55)
+      },
+      T: { a1: P.WATCH_IN[0], a2: P.WATCH_IN[1], h: -2.2 }, track: true,
+      over: 1, overAt: -99, overFrom: 1, bulb: 0, bulbAt: -99, bulbFrom: 0,
+      orgFrom: 0, orgTo: 0, orgAt: -99, orgDur: 1,
+      shakeTo: 0, stage: 'g', parts: [], tw: {}, followBot: false,
+      rb: { mode: 'hover', hx: ws[0], hy: ws[1], face: 'happy', look: null, eff: 'hover', tip: null, col: 0x2b3f7a, dustAt: 0, bl: 0, lean: 0, from: [ws[0] - 9, ws[1] - 9] }
+    };
+    if (keep && o) {
+      s.sp = o.sp; s.bx = o.bx; s.hop = o.hop; s.jump = o.jump; s.over = o.over; s.overAt = o.overAt; s.overFrom = o.overFrom;
+      s.bulb = o.bulb; s.bulbAt = o.bulbAt; s.bulbFrom = o.bulbFrom; s.parts = o.parts;
+      s.orgFrom = o.orgFrom; s.orgTo = o.orgTo; s.orgAt = o.orgAt; s.orgDur = o.orgDur;
+      s.T = { a1: o.sp.a1.x, a2: o.sp.a2.x, h: o.sp.h.x }; s.cower = false;
+      s.tw = o.tw; s.rb = o.rb; s.stage = o.stage;
+      // resume at the clean-up: the robot wipes the board, turns the lights back up and starts writing again
+      s.t = 22.2; while (s.ei < this.ev.length && this.ev[s.ei][0] < s.t) s.ei++;
+    }
+    this.s = s;
+    if (keep && o) { this.bulbSet(s, 0); this.spotTo(s, null); this.headsOff(s); this.pose(s, P.AFTER, 120, 0.6); }
+    if (keep && !s.jump && Math.abs(s.bx - 214) > 2) this.jump(s, 214, 8, 0.45);
+  }
+  // simple timed tweens (write progress, wipe progress)
+  twSet(s, key, to, dur, from) { var f = from !== undefined ? from : this.tv(key); s.tw[key] = { f: f, t: to, a: this.clock, d: dur }; }
+  tv(key) { var o = this.s && this.s.tw[key]; if (!o) return 0; var u = (this.clock - o.a) / o.d; u = u < 0 ? 0 : u > 1 ? 1 : u; return o.f + (o.t - o.f) * u; }
+  perim(b, q) {
+    if (q < b.w) return [b.x + q, b.y];
+    if (q < b.w + b.h) return [b.x + b.w - 1, b.y + q - b.w];
+    if (q < 2 * b.w + b.h) return [b.x + b.w - 1 - (q - b.w - b.h), b.y + b.h - 1];
+    return [b.x, b.y + b.h - 1 - (q - 2 * b.w - b.h)];
+  }
+  // where the robot's marker is while it sorts: hop to a box, trace its outline, on to the next
+  orgTip(org, from) {
+    var L = 0.104, S0 = 0.06, i = Math.floor((org - S0) / L); if (i < 0) i = 0; if (i > 8) i = 8;
+    var S = S0 + i * L, p = (org - S) / L, b = this.boxes[this.serp[i]], st = [b.x, b.y];
+    if (p < 0.25) {
+      var pv, e;
+      if (i === 0) { pv = from; e = org / (S0 + 0.25 * L); } else { var pb = this.boxes[this.serp[i - 1]]; pv = [pb.x, pb.y]; e = p / 0.25; }
+      e = e < 0 ? 0 : e > 1 ? 1 : e; e = e * e * (3 - 2 * e);
+      return [pv[0] + (st[0] - pv[0]) * e, pv[1] + (st[1] - pv[1]) * e - Math.sin(Math.PI * e) * 5, b.col];
+    }
+    if (p < 0.85) { var pt = this.perim(b, (p - 0.25) / 0.6 * 2 * (b.w + b.h)); return [pt[0], pt[1], b.col]; }
+    return [st[0], st[1], b.col];
+  }
+  // the eraser sweeps three bands: left to right, back, and across again
+  wipeInfo(wp) {
+    var cb = wp * 3, b = Math.floor(cb); if (b > 2) return { b: 3, e: 0, x: 234, y: 89 };
+    var f = cb - b, fx = f < 0.12 ? 0 : (f - 0.12) / 0.88, lr = b % 2 === 0, ex = lr ? 88 + fx * 146 : 234 - fx * 146;
+    var Y = [29, 59, 89], y = Y[b];
+    if (f < 0.12 && b > 0) { var e = f / 0.12; e = e * e * (3 - 2 * e); y = Y[b - 1] + (Y[b] - Y[b - 1]) * e; }
+    return { b: b, e: lr ? ex + 3 : ex - 3, x: ex, y: y };
+  }
+  writeItem(wr) {
+    var a = this.wItems, lo = 0, hi = a.length - 1;
+    if (wr <= a[0][0]) return a[0];
+    while (lo < hi) { var m = (lo + hi + 1) >> 1; if (a[m][0] <= wr) lo = m; else hi = m - 1; }
+    return a[lo];
+  }
+  updBot(s, dt) {
+    var rb = s.rb, sp = s.sp, c = this.clock, wr = this.tv('wr'), wp = this.tv('wipe'), org = this.orgVal();
+    var orgMov = (c - s.orgAt) < s.orgDur && s.orgTo > s.orgFrom;
+    var eff = rb.mode, tip = null, col = rb.col, prev = rb.eff;
+    if (wp > 0 && wp < 1) { eff = 'wipe'; var wi = this.wipeInfo(wp); tip = [wi.x, wi.y + Math.sin(c * 21) * 4]; }
+    else if (orgMov) {
+      eff = 'org'; if (prev !== 'org') rb.from = [sp.rx.x - 9, sp.ry.x - 9];
+      var ot = this.orgTip(org, rb.from); tip = [ot[0], ot[1]]; col = ot[2];
+    }
+    else if (wr > 0 && wr < 1) { eff = 'write'; var it = this.writeItem(wr); tip = [it[1] + 3 + Math.sin(c * 31) * 1.2, it[2] + 3 + Math.sin(c * 23) * 1.5]; col = it[3]; }
+    else if (rb.mode === 'dimmer') { var ky = 86 + Math.round(Math.min(1, (1 - this.overEff()) / 0.7) * 6); tip = [254, ky + 1]; }
+    rb.eff = eff; rb.tip = tip; rb.col = col;
+    var tx, ty, k, z;
+    if (tip) { tx = tip[0] + 9; ty = tip[1] + 9; k = eff === 'dimmer' ? 110 : 240; z = 0.62; }
+    else if (eff === 'perch') { tx = 107; ty = 117; k = 70; z = 0.8; }
+    else { tx = rb.hx; ty = rb.hy; k = 70; z = 0.55; }
+    sp.rx.tg = tx; sp.ry.tg = ty; sp.rx.k = k; sp.ry.k = k; sp.rx.z = z; sp.ry.z = z; rb.tgx = tx; rb.tgy = ty;
+    // tracing outlines and wiping are too quick for a spring: ease into following exactly
+    if (eff === 'org' || eff === 'wipe') rb.bl = Math.min(1, rb.bl + dt / 0.3); else rb.bl = 0;
+    if (s.followBot) { sp.cx.tg = tip ? tip[0] : sp.rx.x; sp.cy.tg = tip ? tip[1] : sp.ry.x; sp.cx.k = 60; sp.cy.k = 60; }
+    if (eff === 'wipe' && c - rb.dustAt > 0.045) {
+      rb.dustAt = c;
+      s.parts.push({ k: 'dust', col: 0xeef2f6, x: tip[0] + (Math.random() - 0.5) * 3, y: tip[1] + (Math.random() - 0.5) * 6, vx: (Math.random() - 0.5) * 18, vy: -(2 + Math.random() * 7), g: 30, t0: c, life: 0.55 });
+    }
+  }
+  unwrap(t, cur) { while (t - cur > Math.PI) t -= 2 * Math.PI; while (cur - t > Math.PI) t += 2 * Math.PI; return t; }
+  pose(s, p, k, z) {
+    s.T.a1 = p[0]; s.T.a2 = p[1];
+    if (p[2] === null) { s.track = true; } else { s.track = false; s.T.h = this.unwrap(p[2], s.sp.h.x); }
+    var sp = s.sp; sp.a1.k = k; sp.a1.z = z; sp.a2.k = k; sp.a2.z = z; sp.h.k = k * 1.2; sp.h.z = z;
+  }
+  overSet(s, v) { if (s.over !== v) { s.overFrom = this.overEff(); s.over = v; s.overAt = this.clock; } }
+  bulbSet(s, v) { if (s.bulb !== v) { s.bulbFrom = this.bulbEff(); s.bulb = v; s.bulbAt = this.clock; } }
+  orgSet(s, to, dur) { if (s.orgTo !== to) { s.orgFrom = this.orgVal(); s.orgTo = to; s.orgAt = this.clock; s.orgDur = dur; } }
+  orgVal() { var s = this.s; if (!s) return 0; var u = (this.clock - s.orgAt) / s.orgDur; u = u < 0 ? 0 : u > 1 ? 1 : u; return s.orgFrom + (s.orgTo - s.orgFrom) * u; }
+  spotTo(s, key) {
+    var sp = s.sp;
+    if (!key) { sp.hw.tg = 4; sp.hh.tg = 3; return; }
+    var c = this.SECT[key];
+    if (sp.hw.x < 9 && !s.track) { sp.cx.x = c[0]; sp.cy.x = c[1]; sp.cx.v = 0; sp.cy.v = 0; sp.hw.x = 6; sp.hh.x = 4; }
+    sp.cx.tg = c[0]; sp.cy.tg = c[1]; sp.hw.tg = 23; sp.hh.tg = 12.5;
+  }
+  look(s, x, y) { var sp = s.sp; sp.cx.tg = x; sp.cy.tg = y; sp.cx.k = 30; sp.cy.k = 30; }
+  ding(s, key) {
+    var c = this.SECT[key];
+    s.parts.push({ k: 'twk', x: c[0] - 22, y: c[1] - 12, t0: this.clock, life: 0.6 });
+    s.parts.push({ k: 'twk', x: c[0] + 22, y: c[1] + 12, t0: this.clock + 0.12, life: 0.6 });
+  }
+  // the little header lamps clipped to the top of the board: one per section column
+  headOn(s, c, v, dur) { var was = this.tv('h' + c); this.twSet(s, 'h' + c, v, dur || 0.4); if (v > 0 && was < 0.05) { s.hk = s.hk || []; s.hk[c] = this.clock + (dur ? dur * 0.35 : 0); } }
+  focusCol(s, col) { for (var c = 0; c < 3; c++) this.headOn(s, c, c === col ? 1 : 0.22); }
+  headsOff(s, inst) { for (var c = 0; c < 3; c++) this.twSet(s, 'h' + c, 0, inst ? 0.001 : 0.5); }
+  jump(s, x1, h, dur) {
+    s.jump = { x0: s.bx, x1: x1, h: h, t0: this.clock, dur: dur, T: { a1: s.T.a1, a2: s.T.a2 } };
+    var sp = s.sp; sp.sq.tg = 1.12; sp.sq.k = 220; sp.sq.z = 0.6;
+    // legs straighten in the air
+    s.T.a1 *= 0.35; s.T.a2 *= 0.4; sp.a1.k = 260; sp.a2.k = 260; sp.a1.z = 0.55; sp.a2.z = 0.55;
+    sp.a1.v += (x1 > s.bx ? 1.5 : -1.5);
+  }
+  land(s) {
+    var j = s.jump; s.bx = j.x1; s.hop = 0; s.jump = null;
+    s.T.a1 = j.T.a1; s.T.a2 = j.T.a2;
+    var sq = s.sp.sq; sq.x = 0.74; sq.v = 0; sq.tg = 1; sq.k = 280; sq.z = 0.32;
+    s.sp.a2.v += (j.T.a2 >= 0 ? 6 : -6); s.sp.a2.k = 200; s.sp.a2.z = 0.4;
+    for (var k = 0; k < 6; k++) {
+      var side = k < 3 ? -1 : 1;
+      s.parts.push({ k: 'dust', x: s.bx + side * 8, y: 127, vx: side * (8 + Math.random() * 14), vy: -(3 + Math.random() * 6), g: 25, t0: this.clock, life: 0.5 });
+    }
+  }
+  bonk(s) {
+    this.overSet(s, 0); s.shakeTo = this.clock + 0.2; s.stage = 'd';
+    s.sp.a2.v -= 5; s.sp.h.v -= 6;
+    for (var k = 0; k < 9; k++) s.parts.push({ k: 'spark', x: 254, y: 88, vx: (Math.random() - 0.5) * 80, vy: -20 - Math.random() * 50, g: 170, t0: this.clock, life: 0.4 + Math.random() * 0.25 });
+    s.parts.push({ k: 'flash', x: 254, y: 88, t0: this.clock, life: 0.14 });
+  }
+  pop(s, ch) { var g = this.fk(); s.parts.push({ k: 'pop', ch: ch, x: Math.round(g.j3x) - 1, y: Math.round(g.j3y) - 16, t0: this.clock, life: 0.9 }); }
+  shock(s) { var g = this.fk(); s.parts.push({ k: 'shock', x: g.j3x, y: g.j3y - 2, t0: this.clock, life: 0.45 }); }
+  twinkle(s) { var g = this.fk(); for (var k = 0; k < 3; k++) s.parts.push({ k: 'twk', x: Math.round(g.j3x + (k - 1) * 9), y: Math.round(g.j3y - 10 - (k % 2) * 5), t0: this.clock + k * 0.09, life: 0.6 }); }
+
+  makeEvents() {
+    var P = this.P;
+    return [
+      [0.0, (s) => {
+        var rb = s.rb; this.headsOff(s, true); s.cower = false; this.pose(s, P.WATCH_IN, 90, 0.6);
+        s.stage = 'g'; this.overSet(s, 1); s.orgFrom = 0; s.orgTo = 0; s.orgAt = -99;
+        this.twSet(s, 'wr', 0, 0.001, 0); this.twSet(s, 'wipe', 0, 0.001, 0); this.bulbSet(s, 0); this.spotTo(s, null); s.followBot = true;
+        rb.mode = 'hover'; rb.hx = this.wStart[0]; rb.hy = this.wStart[1]; rb.face = 'happy'; rb.look = null;
+      }],
+      // the robot writes everything down, all at once
+      [0.3, (s) => { this.twSet(s, 'wr', 1, 4.4, 0); }],
+      // the lamp watches with interest: its head follows the marker, a perky bounce, then it leans in
+      [0.85, (s) => { s.sp.sq.tg = 1.08; s.sp.sq.k = 260; s.sp.sq.z = 0.45; }],
+      [1.0, (s) => { s.sp.sq.tg = 1; s.sp.sq.k = 200; s.sp.sq.z = 0.4; }],
+      [1.5, (s) => { this.pose(s, P.LEAN_IN, 70, 0.6); }],
+      [2.15, (s) => { s.sp.sq.tg = 0.96; s.sp.sq.k = 150; s.sp.sq.z = 0.6; }],
+      // about halfway through, it's just too much
+      [2.6, (s) => { s.followBot = false; this.pose(s, P.RECOIL, 320, 0.5); s.sp.sq.tg = 0.9; s.sp.sq.k = 300; this.shock(s); }],
+      [2.9, (s) => { s.T.h = this.unwrap(1.05, s.sp.h.x); s.sp.sq.tg = 1; }],
+      [3.05, (s) => { s.T.h = this.unwrap(1.55, s.sp.h.x); }],
+      [3.2, (s) => { s.T.h = this.unwrap(1.1, s.sp.h.x); }],
+      [3.35, (s) => { s.T.h = this.unwrap(1.35, s.sp.h.x); }],
+      [3.8, (s) => { this.pose(s, P.LOOK, 110, 0.5); }],
+      [4.1, (s) => { this.pop(s, '!'); }],
+      [4.55, (s) => { this.pose(s, P.CROUCH, 260, 0.8); s.sp.sq.tg = 0.74; s.sp.sq.k = 300; s.sp.sq.z = 0.8; }],
+      [4.7, (s) => { var rb = s.rb; rb.mode = 'hover'; rb.hx = 80; rb.hy = 44; rb.face = 'happy'; rb.look = null; }],
+      [4.8, (s) => { this.jump(s, 228, 10, 0.4); }],
+      [5.3, (s) => { s.sp.sq.tg = 0.76; s.sp.sq.k = 300; s.sp.sq.z = 0.8; }],
+      [5.45, (s) => { this.jump(s, 240, 10, 0.4); }],
+      [5.7, (s) => { s.rb.face = 'norm'; s.rb.look = 'lamp'; }],
+      [6.15, (s) => { this.pose(s, P.WIND, 150, 0.6); }],
+      [6.6, (s) => { this.pose(s, P.BONK, 900, 0.45); }],
+      [6.7, (s) => { this.bonk(s); for (var hc = 0; hc < 3; hc++) this.headOn(s, hc, 0.8, 2.4); s.rb.face = 'shock'; s.sp.ry.v -= 45; s.sp.rx.v -= 25; }],
+      [6.9, (s) => { this.pose(s, P.AFTER, 160, 0.5); }],
+      [7.3, (s) => { s.rb.face = 'norm'; s.rb.look = 'lamp'; }],
+      // in the dim, the robot sorts its own mess into boxes while the lamp follows along
+      [7.45, (s) => { this.pose(s, P.WATCH_T, 90, 0.6); s.followBot = true; }],
+      [7.6, (s) => { this.orgSet(s, 1, 3.2); }],
+      [10.85, (s) => { var rb = s.rb; rb.mode = 'perch'; rb.face = 'happy'; rb.look = null; s.followBot = false; this.look(s, 161, 16); s.sp.sq.tg = 0.86; s.sp.sq.k = 300; s.sp.sq.z = 0.7; }],
+      [11, (s) => { s.sp.sq.tg = 1; s.sp.sq.k = 260; s.sp.sq.z = 0.35; }],
+      [11.5, (s) => { this.spotTo(s, 's0'); s.sp.hw.x = 4; s.sp.hh.x = 3; s.sp.hw.tg = 4; s.sp.hh.tg = 3; this.pose(s, P.AIM_T, 140, 0.5); }],
+      [12.1, (s) => { this.bulbSet(s, 1); this.spotTo(s, 's0'); s.stage = 's0'; this.ding(s, 's0'); this.focusCol(s, 0); s.rb.face = 'norm'; s.rb.look = 'spot'; }],
+      [12.55, (s) => { s.sp.sq.tg = 0.84; s.sp.sq.k = 300; s.sp.sq.z = 0.7; }],
+      [12.7, (s) => { s.sp.sq.tg = 1; s.sp.sq.k = 300; s.sp.sq.z = 0.3; this.twinkle(s); s.sp.ry.v -= 40; }],
+      [14.2, (s) => { this.pop(s, '?'); }],
+      [14.7, (s) => { this.pose(s, P.AIM_T, 70, 0.6); this.spotTo(s, 's1'); s.stage = 's1'; this.focusCol(s, 1); }],
+      [15.6, (s) => { this.ding(s, 's1'); }],
+      [17.3, (s) => { this.pose(s, P.AIM_T, 70, 0.6); this.spotTo(s, 's2'); s.stage = 's2'; this.focusCol(s, 1); }],
+      [18.2, (s) => { this.ding(s, 's2'); }],
+      [19.05, (s) => { s.sp.sq.tg = 0.78; s.sp.sq.k = 280; s.sp.sq.z = 0.8; }],
+      [19.25, (s) => { this.jump(s, 272, 9, 0.42); }],
+      [19.75, (s) => { this.pose(s, P.AIM_D, 70, 0.6); this.spotTo(s, 's3'); s.stage = 's3'; this.focusCol(s, 2); }],
+      [20.4, (s) => { this.ding(s, 's3'); }],
+      [21.1, (s) => { this.bulbSet(s, 0); this.spotTo(s, null); this.headsOff(s); this.pose(s, P.STRETCH, 60, 0.6); s.sp.sq.tg = 1.08; s.sp.sq.k = 90; s.sp.sq.z = 0.6; s.rb.face = 'happy'; s.rb.look = null; }],
+      [21.8, (s) => { s.sp.sq.tg = 0.76; s.sp.sq.k = 260; s.sp.sq.z = 0.8; }],
+      [22, (s) => { this.jump(s, 214, 6, 0.42); }],
+      // clean slate: wipe the board, push the lights back up, start writing again
+      [22.3, (s) => { var rb = s.rb; rb.mode = 'hover'; rb.hx = 97; rb.hy = 38; rb.face = 'happy'; rb.look = null; s.stage = 'w'; }],
+      [22.6, (s) => { this.twSet(s, 'wipe', 1, 1.5, 0); }],
+      [24.15, (s) => { s.rb.mode = 'dimmer'; }],
+      [24.6, (s) => { this.overSet(s, 1); s.stage = 'g'; this.pose(s, P.WATCH_IN, 110, 0.6); s.followBot = true; s.sp.sq.tg = 0.9; s.sp.sq.k = 260; s.sp.sq.z = 0.6; s.rb.face = 'happy'; s.sp.ry.v -= 30; }],
+      [24.8, (s) => { s.sp.sq.tg = 1; s.sp.sq.k = 220; s.sp.sq.z = 0.45; }],
+      [24.9, (s) => { var rb = s.rb; rb.mode = 'hover'; rb.hx = this.wStart[0]; rb.hy = this.wStart[1]; }]
+    ];
+  }
+
+  manual(v) {
+    var s = this.s; if (!s) return;
+    this.setState({ playing: false });
+    var rb = s.rb; this.twSet(s, 'wr', 1, 0.001, 1); this.twSet(s, 'wipe', 0, 0.001, 0); s.followBot = false;
+    if (v === 0) {
+      this.pose(s, this.P.RECOIL, 120, 0.6); s.cower = false; this.overSet(s, 1); this.orgSet(s, 0, 1.2); this.bulbSet(s, 0); this.spotTo(s, null); this.headsOff(s); s.stage = 'g';
+      rb.mode = 'hover'; rb.hx = 80; rb.hy = 44; rb.face = 'happy'; rb.look = null;
+    } else {
+      var key = ['s0', 's1', 's2', 's3'][v - 1];
+      this.focusCol(s, this.SECT[key][2]);
+      rb.mode = 'perch'; rb.face = 'norm'; rb.look = 'spot';
+      s.cower = false; this.overSet(s, 0); this.orgSet(s, 1, 2.4); this.bulbSet(s, 1); this.spotTo(s, key);
+      this.pose(s, [this.P.AIM_H, this.P.AIM_T, this.P.AIM_T, this.P.AIM_D][v - 1], 70, 0.6); s.stage = key;
+      var lx = v === 4 ? 272 : 240; if (!s.jump && Math.abs(s.bx - lx) > 3) this.jump(s, lx, 8, 0.42);
+    }
+    this.syncStage();
+  }
+  syncStage() { var s = this.s; if (s.stage !== this._st) { this._st = s.stage; this.setState({ stage: s.stage }); } }
+
+  overEff() {
+    var s = this.s; if (!s) return 1; var dt = this.clock - s.overAt;
+    if (s.over === 1) {
+      // a soft stutter as the tubes come back on, then steady (no periodic flicker)
+      if (s.overFrom < 0.5) { var lo = s.overFrom; if (dt < 0.07) return lo + (1 - lo) * 0.8; if (dt < 0.16) return lo + (1 - lo) * 0.45; if (dt < 0.24) return 1; }
+      return 1;
+    }
+    var u = dt / 2.4, lo = 0.3; if (u >= 1) return lo; return lo + (s.overFrom - lo) * (1 - u * u * (3 - 2 * u));
+  }
+  bulbEff() {
+    var s = this.s; if (!s) return 0; var dt = this.clock - s.bulbAt;
+    if (s.bulb === 1) { if (dt < 0.05) return 1; if (dt < 0.12) return 0.2; if (dt < 0.2) return 0.9; if (dt < 0.28) return 0.45; return 1; }
+    return Math.max(0, s.bulbFrom * (1 - dt / 0.6));
+  }
+  fk() {
+    var s = this.s, sp = s.sp, a1 = sp.a1.x, a2 = sp.a2.x, sq = sp.sq.x, sx = 1 + (1 - sq) * 0.6, Ax = s.bx, Ay = 128 + s.hop;
+    var j2x = 20 * Math.sin(a1), j2y = -5 - 20 * Math.cos(a1);
+    var j3x = j2x + 20 * Math.sin(a1 + a2), j3y = j2y - 20 * Math.cos(a1 + a2);
+    return { Ax: Ax, Ay: Ay, sx: sx, sq: sq, j1x: Ax, j1y: Ay - 5 * sq, j2x: Ax + j2x * sx, j2y: Ay + j2y * sq, j3x: Ax + j3x * sx, j3y: Ay + j3y * sq };
+  }
+  stepSp(p, dt) { var c = 2 * p.z * Math.sqrt(p.k); var a = p.k * (p.tg - p.x) - c * p.v; p.v += a * dt; p.x += p.v * dt; }
+
+  update(dt, force) {
+    var s = this.s; if (!s) return;
+    this.clock += dt; if (!this.reduce) this.amb += dt;
+    if (this.state.playing || force) {
+      s.t += dt;
+      if (s.t >= this.LOOP) { s.t -= this.LOOP; s.ei = 0; }
+      while (s.ei < this.ev.length && this.ev[s.ei][0] <= s.t) { this.ev[s.ei][1](s); s.ei++; }
+    }
+    if (s.jump) {
+      var j = s.jump, u = (this.clock - j.t0) / j.dur;
+      if (u >= 1) this.land(s);
+      else { var e = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); s.bx = j.x0 + (j.x1 - j.x0) * e; s.hop = -4 * j.h * u * (1 - u); }
+    }
+    var sp = s.sp, c = this.clock, i1 = 0, i2 = 0, ih = 0;
+    if (!s.jump) {
+      if (s.cower) { ih = 0.07 * Math.sin(c * 28); i2 = 0.02 * Math.sin(c * 19); sp.sq.tg = 0.95; }
+      else { i1 = 0.02 * Math.sin(c * 1.3); i2 = 0.035 * Math.sin(c * 2.1); }
+    }
+    sp.a1.tg = s.T.a1 + i1; sp.a2.tg = s.T.a2 + i2;
+    this.updBot(s, dt);
+    if (s.track) { var g = this.fk(); sp.h.tg = this.unwrap(Math.atan2(sp.cy.x - g.j3y, sp.cx.x - g.j3x), sp.h.x); }
+    else sp.h.tg = s.T.h + ih;
+    var n = Math.max(1, Math.ceil(dt / 0.006)), h = dt / n, rx0 = sp.rx.x, ry0 = sp.ry.x, rb = s.rb;
+    for (var key in sp) { for (var q = 0; q < n; q++) this.stepSp(sp[key], h); }
+    if (rb.bl > 0 && dt > 0) {
+      sp.rx.x += (rb.tgx - sp.rx.x) * rb.bl; sp.ry.x += (rb.tgy - sp.ry.x) * rb.bl;
+      sp.rx.v = Math.max(-500, Math.min(500, (sp.rx.x - rx0) / dt)); sp.ry.v = Math.max(-500, Math.min(500, (sp.ry.x - ry0) / dt));
+    }
+    var lt = Math.max(-0.3, Math.min(0.3, sp.rx.v * 0.0045)); rb.lean += (lt - rb.lean) * Math.min(1, dt * 12);
+    if (s.parts.length) s.parts = s.parts.filter(function (p) { return c - p.t0 < p.life; });
+    this.syncStage();
+  }
+
+  // ================= pixel helpers =================
+  rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  mix(a, b, t) {
+    var r = ((a >> 16) & 255) + ((((b >> 16) & 255) - ((a >> 16) & 255)) * t), g = ((a >> 8) & 255) + ((((b >> 8) & 255) - ((a >> 8) & 255)) * t), bl = (a & 255) + (((b & 255) - (a & 255)) * t);
+    return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(bl);
+  }
+  put(x, y, c, e) {
+    x = Math.floor(x); y = Math.floor(y);
+    if (x < 0 || y < 0 || x >= 320 || y >= 180) return;
+    var i = y * 320 + x, j = i * 3;
+    if (e) { this.emi[j] = (c >> 16) & 255; this.emi[j + 1] = (c >> 8) & 255; this.emi[j + 2] = c & 255; this.emf[i] = 1; }
+    else { this.alb[j] = (c >> 16) & 255; this.alb[j + 1] = (c >> 8) & 255; this.alb[j + 2] = c & 255; this.emf[i] = 0; }
+    if (this.om) this.msk[i] = 1;
+  }
+  // put through a dither threshold: v=1 draws, v=0 hides, between dissolves
+  putV(x, y, c, v) {
+    x = Math.floor(x); y = Math.floor(y); if (v <= 0 || x < 88 || x > 233 || y < 14 || y > 103) return;
+    if (this.wpb >= 0) { var band = y < 44 ? 0 : y < 74 ? 1 : 2; if (band < this.wpb || (band === this.wpb && ((band & 1) ? x > this.wpe : x < this.wpe))) return; }
+    if (v >= 1 || this.bay[((y & 3) << 2) | (x & 3)] < v) this.put(x, y, c); }
+  rect(x, y, w, h, c, e) { for (var yy = y; yy < y + h; yy++) for (var xx = x; xx < x + w; xx++) this.put(xx, yy, c, e); }
+  circ(cx, cy, r, c, e) {
+    var r2 = r * r;
+    for (var y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) for (var x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+      var dx = x + 0.5 - cx, dy = y + 0.5 - cy; if (dx * dx + dy * dy <= r2) this.put(x, y, c, e);
+    }
+  }
+  shEll(cx, cy, rx, ry, ramp, ymax) {
+    for (var y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+      if (ymax !== undefined && y > ymax) break;
+      for (var x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+        var nx = (x + 0.5 - cx) / rx, ny = (y + 0.5 - cy) / ry; if (nx * nx + ny * ny > 1) continue;
+        var l = -0.55 * nx - 0.83 * ny + (this.bay[((y & 3) << 2) | (x & 3)] - 0.5) * 0.35;
+        this.put(x, y, l > 0.42 ? ramp[2] : l > -0.38 ? ramp[1] : ramp[0]);
+      }
+    }
+  }
+  cap(ax, ay, bx, by, r, c, e) {
+    var vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy || 1, r2 = r * r;
+    for (var y = Math.floor(Math.min(ay, by) - r); y <= Math.ceil(Math.max(ay, by) + r); y++) for (var x = Math.floor(Math.min(ax, bx) - r); x <= Math.ceil(Math.max(ax, bx) + r); x++) {
+      var px = x + 0.5 - ax, py = y + 0.5 - ay, t = (px * vx + py * vy) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      var dx = px - t * vx, dy = py - t * vy; if (dx * dx + dy * dy <= r2) this.put(x, y, c, e);
+    }
+  }
+  poly(pts, c, e) {
+    var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, n = pts.length, k;
+    for (k = 0; k < n; k++) { x0 = Math.min(x0, pts[k][0]); x1 = Math.max(x1, pts[k][0]); y0 = Math.min(y0, pts[k][1]); y1 = Math.max(y1, pts[k][1]); }
+    for (var y = Math.floor(y0); y <= Math.ceil(y1); y++) for (var x = Math.floor(x0); x <= Math.ceil(x1); x++) {
+      var px = x + 0.5, py = y + 0.5, ins = false;
+      for (var i = 0, j = n - 1; i < n; j = i++) {
+        var xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+        if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) ins = !ins;
+      }
+      if (ins) this.put(x, y, c, e);
+    }
+  }
+  line(x0, y0, x1, y1, c, e, v) {
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+    var dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, er = dx + dy, guard = 0;
+    while (guard++ < 2000) {
+      if (v === undefined) this.put(x0, y0, c, e); else this.putV(x0, y0, c, v);
+      if (x0 === x1 && y0 === y1) break; var e2 = 2 * er; if (e2 >= dy) { er += dy; x0 += sx; } if (e2 <= dx) { er += dx; y0 += sy; }
+    }
+  }
+  text(str, x, y, c, v) {
+    for (var k = 0; k < str.length; k++) {
+      var rows = this.F[str[k]] || this.F[' '];
+      for (var r = 0; r < 5; r++) {
+        var bits = rows.charCodeAt(r) - 48;
+        for (var cc = 0; cc < 3; cc++) if ((bits >> (2 - cc)) & 1) { if (v === undefined) this.put(x + cc, y + r, c); else this.putV(x + cc, y + r, c, v); }
+      }
+      x += 4;
+    }
+  }
+  lightenE(x, y, t) {
+    var i = y * 320 + x, j = i * 3; if (!this.emf[i]) return;
+    this.emi[j] += (255 - this.emi[j]) * t; this.emi[j + 1] += (255 - this.emi[j + 1]) * t; this.emi[j + 2] += (255 - this.emi[j + 2]) * t;
+  }
+  outline(x0, y0, x1, y1, c) {
+    var W = 320, m = this.msk;
+    x0 = Math.max(1, Math.floor(x0)); y0 = Math.max(1, Math.floor(y0)); x1 = Math.min(318, Math.ceil(x1)); y1 = Math.min(178, Math.ceil(y1));
+    for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
+      var i = y * W + x; if (m[i]) continue;
+      if (m[i - 1] || m[i + 1] || m[i - W] || m[i + W]) { var j = i * 3; this.alb[j] = (c >> 16) & 255; this.alb[j + 1] = (c >> 8) & 255; this.alb[j + 2] = c & 255; this.emf[i] = 0; }
+    }
+  }
+
+  // ================= the static room =================
+  buildBase() {
+    var W = 320, H = 180, n = W * H, x, y, k, OUT = 0x2b1d2e;
+    this.bAlb = new Uint8Array(n * 3); this.bEmi = new Uint8Array(n * 3); this.bEmf = new Uint8Array(n);
+    this.alb = this.bAlb; this.emi = this.bEmi; this.emf = this.bEmf; this.msk = new Uint8Array(n);
+    var R = this.rng(11), bay = this.bay;
+
+    // soft striped wallpaper, shading smoothly into the ceiling and corners
+    for (y = 0; y < 128; y++) for (x = 0; x < W; x++) {
+      var sh = Math.min(1, Math.max(0, 1 - (y - 8) / 34) * 0.55 + Math.max(0, (x - 290) / 30) * 0.4 + Math.max(0, (14 - x) / 14) * 0.3);
+      var c = (x % 12 < 6) ? 0xecd5a8 : 0xe6cd9e;
+      if (x % 12 === 9 && (y % 10) === 4) c = 0xdcc08f;
+      this.put(x, y, this.mix(c, 0xb39678, sh));
+    }
+    for (x = 0; x < W; x++) { this.put(x, 112, 0xd2b68a); this.put(x, 113, 0xf2dfb8); }
+    for (y = 114; y < 128; y++) for (x = 0; x < W; x++) this.put(x, y, this.mix((x % 16 === 0) ? 0xb8946a : 0xd8b88a, 0x9c7c5c, (y - 114) / 20));
+    this.rect(0, 0, W, 5, 0x9c8370); this.rect(0, 5, W, 1, 0x7c6556); this.rect(0, 6, W, 1, 0xc4a98a);
+    this.rect(100, 0, 48, 3, 0x6f6874); this.rect(176, 0, 48, 3, 0x6f6874);
+
+    // window at dusk
+    this.rect(10, 16, 63, 85, 0x8a5a3c); this.rect(10, 16, 63, 1, 0xb07a50); this.rect(10, 16, 1, 85, 0xb07a50); this.rect(72, 16, 1, 85, 0x6a4030);
+    var stops = [[0, 0x1f2a5a], [0.3, 0x3c3f86], [0.56, 0x7a5ea0], [0.78, 0xd9808c], [1, 0xf6b98a]];
+    for (y = 19; y <= 97; y++) {
+      var t = (y - 19) / 78, s0 = stops[0], s1 = stops[stops.length - 1];
+      for (k = 0; k < stops.length - 1; k++) if (t >= stops[k][0] && t <= stops[k + 1][0]) { s0 = stops[k]; s1 = stops[k + 1]; break; }
+      var lt = (t - s0[0]) / ((s1[0] - s0[0]) || 1);
+      var cr = ((s0[1] >> 16) & 255) * (1 - lt) + ((s1[1] >> 16) & 255) * lt, cg = ((s0[1] >> 8) & 255) * (1 - lt) + ((s1[1] >> 8) & 255) * lt, cb = (s0[1] & 255) * (1 - lt) + (s1[1] & 255) * lt;
+      for (x = 13; x <= 69; x++) {
+        var bb = bay[((y & 3) << 2) | (x & 3)];
+        var qr = Math.min(255, Math.floor(cr / 255 * 9 + bb) / 9 * 255), qg = Math.min(255, Math.floor(cg / 255 * 9 + bb) / 9 * 255), qb = Math.min(255, Math.floor(cb / 255 * 9 + bb) / 9 * 255);
+        this.put(x, y, (qr << 16) | (qg << 8) | qb, true);
+      }
+    }
+    for (y = 22; y <= 36; y++) for (x = 50; x <= 66; x++) {
+      var d1 = (x + 0.5 - 57) * (x + 0.5 - 57) + (y + 0.5 - 29) * (y + 0.5 - 29), d2 = (x + 0.5 - 59.5) * (x + 0.5 - 59.5) + (y + 0.5 - 27.5) * (y + 0.5 - 27.5);
+      if (d1 <= 20 && d2 > 15) this.put(x, y, d1 > 13 ? 0xf7dca8 : 0xfff4d6, true);
+    }
+    for (x = 13; x <= 69; x++) {
+      var fy = Math.round(78 + 3 * Math.sin(x * 0.09 + 0.5) + 2 * Math.sin(x * 0.23));
+      for (y = fy; y <= 97; y++) this.put(x, y, y === fy ? 0x6a5a9a : 0x4c4684, true);
+      var hy = Math.round(86 + 2 * Math.sin(x * 0.13 + 2) + 1.5 * Math.sin(x * 0.31));
+      for (y = hy; y <= 97; y++) this.put(x, y, y === hy ? 0x3e3a72 : 0x2c2a5a, true);
+    }
+    this.rect(26, 80, 6, 4, 0x2c2a5a, true); this.rect(25, 79, 8, 1, 0x2c2a5a, true); this.rect(26, 78, 6, 1, 0x2c2a5a, true); this.rect(27, 77, 4, 1, 0x2c2a5a, true);
+    this.put(30, 76, 0x2c2a5a, true); this.put(28, 81, 0xffd27a, true); this.put(29, 81, 0xffd27a, true);
+    for (k = 0; k < 7; k++) { this.lightenE(16 + k, 34 - k, 0.2); this.lightenE(17 + k, 34 - k, 0.1); this.lightenE(45 + k, 72 - k, 0.16); }
+    this.rect(40, 19, 2, 79, 0x8a5a3c); this.rect(40, 19, 1, 79, 0xa06a46); this.rect(13, 56, 57, 2, 0x8a5a3c); this.rect(13, 56, 57, 1, 0xa06a46);
+    this.rect(6, 100, 71, 3, 0x9a6844); this.rect(6, 100, 71, 1, 0xc08a5c); this.rect(8, 103, 67, 1, 0x6a4030);
+    this.om = true;
+    this.rect(61, 95, 6, 5, 0xd2774c); this.rect(60, 95, 8, 1, 0xe8946a); this.rect(65, 96, 1, 4, 0xa85a3a);
+    this.circ(62.5, 92.5, 1.8, 0x4f9a5a); this.circ(65.5, 91.5, 1.8, 0x6cc070); this.circ(64, 89.5, 1.5, 0x8fe08a);
+    this.om = false;
+    for (y = 11; y <= 108; y++) for (x = 1; x <= 9; x++) { var cf = (x + Math.floor(y / 30)) % 3; this.put(x, y, cf === 0 ? 0xd99a8c : cf === 1 ? 0xf2c4b0 : 0xe8ad9c); }
+    for (y = 11; y <= 108; y++) for (x = 74; x <= 81; x++) { var cg2 = (x + Math.floor(y / 30)) % 3; this.put(x, y, cg2 === 0 ? 0xd99a8c : cg2 === 1 ? 0xf2c4b0 : 0xe8ad9c); }
+    this.rect(1, 106, 9, 3, 0xc98474); this.rect(74, 106, 8, 3, 0xc98474);
+    this.rect(1, 60, 9, 2, 0xb0584a); this.rect(74, 60, 8, 2, 0xb0584a);
+    this.rect(0, 9, 85, 2, 0x5b3a2c); this.circ(1, 10, 1.8, 0xb07a50); this.circ(83, 10, 1.8, 0xb07a50);
+
+    // whiteboard (the writing on it is drawn every frame)
+    this.rect(88, 106, 149, 1, 0xb59b76); this.rect(236, 14, 1, 93, 0xb59b76);
+    this.rect(86, 12, 150, 94, 0xa7b0bb); this.rect(86, 12, 150, 1, 0xdbe2ea); this.rect(86, 12, 1, 94, 0xdbe2ea); this.rect(86, 105, 150, 1, 0x6e7686); this.rect(235, 12, 1, 94, 0x6e7686);
+    this.rect(88, 14, 146, 90, 0xf6f2e8);
+    for (k = 0; k < 40; k++) this.put(88 + Math.floor(R() * 146), 14 + Math.floor(R() * 90), 0xe8e3d8);
+    var BL = 0x2b3f7a, BK = 0x2a2438, RD = 0xc0392b, GR = 0x2f7a4a, OR = 0xe07a1f, PU = 0x7a4aa0;
+    this.rect(120, 106, 80, 2, 0x8f98a4); this.rect(128, 105, 8, 1, RD); this.rect(138, 105, 8, 1, BL); this.rect(148, 105, 8, 1, GR); this.rect(168, 104, 10, 2, 0x3a3346); this.rect(168, 104, 10, 1, 0xd9b48a);
+    this.rect(226, 8, 11, 10, 0xffd75e); this.rect(228, 11, 7, 1, 0xc49a2e); this.rect(228, 14, 5, 1, 0xc49a2e); this.rect(226, 17, 11, 1, 0xe0b440);
+    this.rect(82, 96, 10, 10, 0xff9eb0); this.rect(84, 99, 6, 1, 0xc0607a); this.rect(84, 102, 4, 1, 0xc0607a); this.rect(82, 105, 10, 1, 0xe07a92);
+    this.hooks = [84, 140, 196, 252, 316];
+    for (x = 84; x <= 316; x++) this.put(x, this.wireY(x), 0x4a3440);
+
+    // shelf, books, pot, clock, calendar
+    this.rect(262, 46, 54, 3, 0x9a6844); this.rect(262, 46, 54, 1, 0xc08a5c); this.rect(266, 49, 1, 3, 0x6a4030); this.rect(310, 49, 1, 3, 0x6a4030);
+    var books = [[264, 3, 13, 0xd6584a], [267, 4, 15, 0x3f6fb0], [271, 2, 11, 0xf2c14e], [273, 3, 14, 0x4f9a6a], [276, 3, 12, 0x9a5fb0], [280, 4, 10, 0xe07a1f]];
+    this.om = true;
+    for (k = 0; k < books.length; k++) { var bk = books[k]; this.rect(bk[0], 46 - bk[2], bk[1], bk[2], bk[3]); this.rect(bk[0], 48 - bk[2], bk[1], 1, this.mix(bk[3], 0xffffff, 0.4)); this.rect(bk[0] + bk[1] - 1, 46 - bk[2], 1, bk[2], this.mix(bk[3], 0x000000, 0.25)); }
+    this.rect(299, 37, 12, 9, 0xd2774c); this.rect(298, 36, 14, 2, 0xe8946a); this.rect(309, 38, 2, 8, 0xa85a3a);
+    this.circ(301, 34, 2.2, 0x4f9a5a); this.circ(305, 33, 2.6, 0x6cc070); this.circ(309, 34, 2, 0x4f9a5a); this.circ(304, 31, 1.6, 0x8fe08a);
+    this.om = false;
+    this.circ(284.5, 22.5, 7.5, 0x8a5a3c); this.circ(284.5, 22.5, 6, 0xfff4e0); this.circ(285.5, 23.5, 5, 0xf2e2c4);
+    this.put(284, 17, 0x9c8f9a); this.put(289, 22, 0x9c8f9a); this.put(284, 27, 0x9c8f9a); this.put(279, 22, 0x9c8f9a);
+    this.line(284, 22, 283, 25, 0x2b1d2e); this.line(284, 22, 280, 19, 0x2b1d2e); this.put(284, 22, 0xc0392b);
+    this.rect(268, 58, 24, 22, 0xfff4e0); this.rect(268, 58, 24, 4, 0xd6584a); this.put(279, 56, 0x2b1d2e); this.put(280, 56, 0x2b1d2e); this.rect(268, 80, 24, 1, 0xbea27a);
+    for (y = 0; y < 4; y++) for (x = 0; x < 6; x++) this.put(271 + x * 3.5, 65 + y * 4, 0x9c8f9a);
+    this.put(281, 72, 0xc0392b); this.put(283, 72, 0xc0392b); this.put(282, 71, 0xc0392b); this.put(282, 73, 0xc0392b);
+    // dimmer plate (knob drawn every frame)
+    this.rect(250, 84, 7, 12, 0xf2ead8); this.rect(250, 84, 7, 1, 0xfffaf0); this.rect(250, 95, 7, 1, 0xbfae92); this.rect(256, 84, 1, 12, 0xbfae92);
+    this.rect(253, 86, 1, 8, 0xbfae92);
+
+    // desk
+    // desk: lit top edge, front falling away into shadow
+    this.rect(0, 128, W, 1, 0xf6c088); this.rect(0, 129, W, 2, 0xd0905a); this.rect(0, 131, W, 1, 0xa86a40); this.rect(0, 132, W, 1, 0x4a2a26);
+    for (y = 133; y < H; y++) {
+      var dt2 = (y - 133) / 47;
+      for (x = 0; x < W; x++) {
+        var wc = 0x8e5836; var gr = Math.sin(x * 0.045 + y * 0.9) + Math.sin(x * 0.11 - y * 0.35);
+        if (gr > 1.55) wc = 0x7c4a2e; else if (gr < -1.7) wc = 0x9a6440;
+        this.put(x, y, this.mix(wc, 0x2a1824, Math.min(1, dt2 * 1.15)));
+      }
+    }
+    for (x = 0; x < W; x += 80) for (y = 133; y < H; y++) this.put(x, y, this.mix(0x6a3e28, 0x22141e, (y - 133) / 47));
+    for (x = 0; x < W; x++) this.put(x, 133, 0x6a3e28);
+    this.rect(124, 140, 72, 1, 0x8a5634); this.rect(124, 140, 1, 16, 0x7a4a2e); this.rect(124, 155, 72, 1, 0x3a2222); this.rect(195, 140, 1, 16, 0x3a2222);
+    this.rect(155, 146, 10, 3, 0xd8a640); this.rect(155, 146, 10, 1, 0xffe08a); this.rect(155, 148, 10, 1, 0x8a6a2a);
+    this.rect(8, 129, 50, 1, 0xa06a40); this.rect(64, 129, 14, 1, 0xa06a40); this.rect(156, 129, 12, 1, 0xa06a40);
+    this.om = true;
+    this.shEll(32, 125.5, 23, 4, [0x4d5fa8, 0x6f86d0, 0xa3b8f0], 128);
+    for (x = 14; x <= 50; x += 5) this.put(x, 125 + ((x / 5) % 2), 0xfff4e0);
+    this.rect(66, 119, 9, 9, 0x4fa3a0); this.rect(66, 119, 2, 9, 0x7fd0c8); this.rect(73, 119, 2, 9, 0x2f6f74); this.rect(66, 118, 9, 1, 0x9fe6dc);
+    this.rect(67, 119, 7, 1, 0x5a3424); this.rect(68, 123, 4, 2, 0xfff4e0); this.put(69, 123, 0xff8fa0); this.put(70, 124, 0xff8fa0);
+    this.rect(75, 120, 2, 1, 0x4fa3a0); this.rect(77, 121, 1, 4, 0x4fa3a0); this.rect(75, 125, 2, 1, 0x4fa3a0);
+    this.rect(92, 126, 30, 2, 0xece4d2); this.rect(94, 125, 28, 1, 0xfff8ea); this.rect(97, 126, 18, 1, 0xd2c8b4);
+    this.rect(128, 124, 22, 4, 0xe0675a); this.rect(128, 124, 22, 1, 0xff9484); this.rect(144, 124, 2, 4, 0xf2c14e);
+    this.rect(131, 122, 17, 1, 0xf2c14e); this.put(130, 122, 0x2b1d2e); this.put(148, 122, 0xff8fa0);
+    this.rect(158, 122, 8, 6, 0xd2774c); this.rect(157, 121, 10, 2, 0xe8946a); this.rect(164, 123, 2, 5, 0xa85a3a);
+    this.poly([[158, 121], [155.5, 114], [160.5, 119]], 0x4f9a5a); this.poly([[166, 121], [168.5, 114], [163.5, 119]], 0x4f9a5a);
+    this.circ(162, 118.5, 2.6, 0x6cc070); this.poly([[160.5, 120], [162, 111], [163.5, 120]], 0x8fe08a); this.put(162, 110, 0xff8fa0);
+    this.rect(286, 124, 26, 4, 0x9a5fb0); this.rect(288, 125, 23, 2, 0xfff4e0);
+    this.rect(289, 120, 23, 4, 0xe07a1f); this.rect(291, 121, 20, 2, 0xfff4e0);
+    this.rect(287, 117, 22, 3, 0x4f9a6a); this.rect(289, 118, 19, 1, 0xfff4e0);
+    this.om = false;
+    this.outline(0, 20, 319, 129, OUT);
+    this.msk.fill(0);
+
+    // ---- the board's words: where each glyph ends up (boxes) and where it starts (the mess) ----
+    var heads = [['RETRIES', BL], ['ROLLOUT', GR], ['RISKS', RD]];
+    var dims = [['1 GIST', OR], ['2 WHY', BL], ['3 DEPTH', PU]];
+    var body = [
+      [['RETRY 3X,', 'THEN PARK.'], ['FLAG FIRST,', 'THEN ALL.'], ['SIDE EFFECT', 'REPEATS.']],
+      [['SYNCS FAIL', 'SILENTLY.'], ['WATCH 1 WK', 'FOR REPEATS'], ['SOME JOBS', 'RUN TWICE.']],
+      [['WAIT 2,4,8S', 'MAX=3'], ['FLAG=V2', 'OWNER: OPS'], ['CAP QUEUE', 'AT 10K.']]
+    ];
+    var words = [], glyphs = [];
+    var addWords = function (str, x0, y0, col) {
+      var parts = str.split(' '), cx2 = x0;
+      for (var p = 0; p < parts.length; p++) {
+        if (parts[p].length) { var wd = []; for (var q = 0; q < parts[p].length; q++) { var gph = { ch: parts[p][q], col: col, fx: cx2 + q * 4, fy: y0, box: curBox }; glyphs.push(gph); wd.push(gph); } wd.box = curBox; words.push(wd); }
+        cx2 += (parts[p].length + 1) * 4;
+      }
+    };
+    this.boxes = []; var curBox = 0;
+    // the robot sorts column by column (down, up, down); each header arrives with its column's first box
+    this.serp = [0, 3, 6, 7, 4, 1, 2, 5, 8]; this.slotOf = []; for (k = 0; k < 9; k++) this.slotOf[this.serp[k]] = k;
+    var firstBox = [0, 7, 2];
+    this.heads = [];
+    for (var hc = 0; hc < 3; hc++) {
+      curBox = firstBox[hc]; var hs = heads[hc][0], hxx = 113 + 48 * hc - hs.length * 2;
+      addWords(hs, hxx, 16, heads[hc][1]); this.heads.push({ x0: 91 + 48 * hc, col: heads[hc][1], box: firstBox[hc] });
+    }
+    for (var rw = 0; rw < 3; rw++) for (var cl0 = 0; cl0 < 3; cl0++) {
+      k = rw * 3 + cl0; curBox = k; var bx0 = 91 + 48 * cl0, by0 = 24 + 26 * rw;
+      addWords(dims[rw][0], bx0 + 1, by0 + 2, dims[rw][1]);
+      addWords(body[rw][cl0][0], bx0 + 1, by0 + 9, BK); addWords(body[rw][cl0][1], bx0 + 1, by0 + 15, BK);
+      this.boxes.push({ x: bx0 - 2, y: by0, w: 48, h: 25, col: 0x8f9cc8 });
+    }
+    for (k = words.length - 1; k > 0; k--) { var sw = Math.floor(R() * (k + 1)), tmp = words[k]; words[k] = words[sw]; words[sw] = tmp; }
+    var fx2 = 89, fy2 = 15;
+    for (k = 0; k < words.length; k++) {
+      var wds = words[k], wl = wds.length * 4;
+      if (fx2 + wl > 233) { fx2 = 89 + Math.floor(R() * 3); fy2 += 6 + (R() < 0.25 ? 1 : 0); if (fy2 > 96) fy2 = 17 + Math.floor(R() * 5); }
+      var jit = R() < 0.3 ? (R() < 0.5 ? -1 : 1) : 0;
+      for (var q2 = 0; q2 < wds.length; q2++) { wds[q2].sx = fx2 + q2 * 4; wds[q2].sy = fy2 + jit; }
+      fx2 += wl + 3 + Math.floor(R() * 3);
+    }
+    for (k = 0; k < words.length; k++) { var wdd = words[k].box * 0.045 + R() * 0.08; for (var q3 = 0; q3 < words[k].length; q3++) words[k][q3].d = wdd; }
+    this.glyphs = glyphs;
+    // the noise that dissolves away
+    var eqs = ['F(X)=E^-KT', 'DX/DT=-K*X', 'P<0.05?', 'O(N^2)', 'Y=MX+B', '[TODO]', '#FIXME', 'SUM W*X', 'N=42?', '3/7??', 'A+B=C?', 'MAX(1,K)', 'RETRY?? NO', 'WHY???', 'V2? V3?', 'X^2+Y^2', '>> SEE P.4'];
+    var ncol = [RD, GR, PU, BL, RD];
+    this.noise = [];
+    for (k = 0; k < eqs.length; k++) this.noise.push({ k: 't', s: eqs[k], x: 89 + Math.floor(R() * (143 - eqs[k].length * 4)), y: 15 + Math.floor(R() * 82), c: ncol[k % ncol.length], d: R() * 0.3 });
+    for (k = 0; k < 12; k++) this.noise.push({ k: 's', x: 89 + Math.floor(R() * 110), y: 16 + Math.floor(R() * 84), l: 12 + Math.floor(R() * 28), p: R() * 6, c: ncol[(k + 1) % ncol.length], d: R() * 0.3 });
+    for (k = 0; k < 7; k++) { var ax1 = 92 + R() * 130, ay1 = 18 + R() * 80; this.noise.push({ k: 'a', x: ax1, y: ay1, x2: Math.max(90, Math.min(230, ax1 + (R() - 0.5) * 70)), y2: Math.max(16, Math.min(100, ay1 + (R() - 0.5) * 50)), c: k % 2 ? RD : BL, d: R() * 0.3 }); }
+    for (k = 0; k < 5; k++) this.noise.push({ k: 'o', x: 100 + R() * 120, y: 22 + R() * 70, rx: 8 + R() * 8, ry: 4 + R() * 3, c: k % 2 ? RD : PU, d: R() * 0.3 });
+    for (k = 0; k < 5; k++) this.noise.push({ k: 'x', x: 90 + Math.floor(R() * 110), y: 18 + Math.floor(R() * 80), l: 18 + Math.floor(R() * 20), c: RD, d: R() * 0.3 });
+
+    // the robot writes the mess in a frantic scatter: twelve patches in shuffled order, each left to right
+    var RW = this.rng(23), q5;
+    var cellOf = function (x, y) { var c = Math.max(0, Math.min(3, Math.floor((x - 89) / 36.5))), r = Math.max(0, Math.min(2, Math.floor((y - 15) / 28))); return r * 4 + c; };
+    var its = [], ca = [], cb = [];
+    for (k = 0; k < 12; k++) { ca.push(1e9); cb.push(-1e9); }
+    for (k = 0; k < words.length; k++) {
+      var c0 = cellOf(words[k][0].sx, words[k][0].sy), jw = RW();
+      for (q5 = 0; q5 < words[k].length; q5++) { words[k][q5].j = jw; its.push({ o: words[k][q5], x: words[k][q5].sx, y: words[k][q5].sy, c: c0, col: words[k][q5].col }); }
+    }
+    for (k = 0; k < this.noise.length; k++) {
+      var nz0 = this.noise[k], nxs = nz0.k === 'o' ? nz0.x - nz0.rx : nz0.x;
+      its.push({ o: nz0, x: nxs, y: nz0.y, c: cellOf(nxs, nz0.y), col: nz0.c });
+      nz0.reg = Math.max(0, Math.min(2, Math.floor((nz0.x - 89) / 48))) + 3 * Math.max(0, Math.min(2, Math.floor((nz0.y - 23) / 26)));
+    }
+    for (k = 0; k < its.length; k++) { ca[its[k].c] = Math.min(ca[its[k].c], its[k].x); cb[its[k].c] = Math.max(cb[its[k].c], its[k].x); }
+    var ord = []; for (k = 0; k < 12; k++) ord.push(k);
+    for (k = 11; k > 0; k--) { var sw2 = Math.floor(RW() * (k + 1)), t2 = ord[k]; ord[k] = ord[sw2]; ord[sw2] = t2; }
+    var pos = []; for (k = 0; k < 12; k++) pos[ord[k]] = k;
+    this.wItems = [];
+    for (k = 0; k < its.length; k++) {
+      var it = its[k], xr = (it.x - ca[it.c]) / ((cb[it.c] - ca[it.c]) || 1);
+      it.o.w = (pos[it.c] + 0.04 + 0.86 * xr) / 12 * 0.96; this.wItems.push([it.o.w, it.x, it.y, it.col]);
+    }
+    this.wItems.sort(function (p1, p2) { return p1[0] - p2[0]; });
+    this.wStart = [this.wItems[0][1] + 12, this.wItems[0][2] + 12];
+
+    // lighting tables
+    this.alb = new Uint8Array(n * 3); this.emi = new Uint8Array(n * 3); this.emf = new Uint8Array(n);
+    this.wl = new Float32Array(n); this.vig = new Float32Array(n); this.gl = new Float32Array(n); this.rp = new Float32Array(n); this.rf = new Float32Array(n);
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      var dx = x - 40, dy = y - 62, i = y * W + x;
+      this.wl[i] = Math.exp(-(dx * dx + dy * dy) / 7000);
+      var nx = (x - 159.5) / 160, ny = (y - 89.5) / 90, r2 = nx * nx + ny * ny;
+      this.vig[i] = 1 - 0.28 * Math.max(0, r2 - 0.4);
+      if (x >= 84) { var wy = this.wireY(x); this.gl[i] = 0.22 * Math.exp(-((y - wy - 1) * (y - wy - 1)) / 45); }
+      if (x > 74 && y < 131) {
+        var pp = x * 0.6 - y * 0.8, along = (x - 74) * 0.8 + (y - 58) * 0.6;
+        if (pp > -66 && pp < 24 && along > 0) { this.rp[i] = pp; this.rf[i] = Math.exp(-along / 95) * Math.min(1, (pp + 66) / 12, (24 - pp) / 12); }
+      }
+    }
+    this.hcol = new Int8Array(n).fill(-1); this.hprof = new Float32Array(n);
+    for (y = 8; y <= 30; y++) for (x = 84; x <= 238; x++) {
+      var bi = y * W + x, best = 0, bc = -1;
+      for (var hc2 = 0; hc2 < 3; hc2++) {
+        var hcx = 113 + 48 * hc2, ex4 = (x + 0.5 - hcx) / 22, ey4 = (y + 0.5 - 18.5) / 5.5; ex4 *= ex4; ex4 *= ex4; ey4 *= ey4; ey4 *= ey4;
+        var rh4 = Math.sqrt(Math.sqrt(ex4 + ey4)), fh = rh4 < 0.8 ? 1 : rh4 > 1.15 ? 0 : 1 - (rh4 - 0.8) / 0.35; fh = fh * fh * (3 - 2 * fh) * 0.85;
+        var gx4 = x + 0.5 - (hcx + 3), gy4 = y + 0.5 - 10; fh += 0.5 / (1 + (gx4 * gx4 + gy4 * gy4) * 0.12);
+        if (fh > best) { best = fh; bc = hc2; }
+      }
+      if (best > 0.02) { this.hcol[bi] = bc; this.hprof[bi] = best; }
+    }
+    var RM = this.rng(5); this.motes = [];
+    for (k = 0; k < 26; k++) this.motes.push({ x: 92 + RM() * 140, y: 20 + RM() * 90, p: RM() * 6.28, b: 0.5 + RM() * 0.5 });
+    this.stars = [[18, 24], [30, 31], [24, 44], [47, 40], [36, 23], [15, 50], [66, 46], [44, 26], [28, 52]];
+    this.clouds = [{ c: [[0, 0, 4], [5, -2, 5], [10, 0, 4], [4, 2, 3], [-4, 2, 2.5]], y: 46, sp: 1.1, off: 0 }, { c: [[0, 0, 3], [4, -1, 4], [8, 1, 3]], y: 64, sp: 0.7, off: 50 }];
+    this.flies = []; for (k = 0; k < 6; k++) this.flies.push({ x: 16 + RM() * 50, y: 86 + RM() * 9, p: RM() * 6.28 });
+    this.town = [[18, 92], [23, 90], [35, 91], [46, 89], [52, 90], [60, 88], [66, 91]];
+    this.bulbs = []; var bcs = [0xffcf6e, 0xff8f7a, 0x9fe3c0, 0xffe9a8, 0xc9a8ff];
+    for (x = 88, k = 0; x <= 314; x += 7, k++) this.bulbs.push({ x: x, c: bcs[k % bcs.length], p: R() * 6.28 });
+  }
+  wireY(x) {
+    var hk = this.hooks; for (var k = 0; k < hk.length - 1; k++) if (x >= hk[k] && x <= hk[k + 1]) { var u = (x - hk[k]) / (hk[k + 1] - hk[k]); return Math.round(6 + 4 * Math.sin(u * Math.PI)); }
+    return 6;
+  }
+
+  // ================= the board: mess -> boxes =================
+  drawBoard(org, wr) {
+    var k, q, L = 0.104, S0 = 0.06, sl = this.slotOf;
+    for (k = 0; k < this.noise.length; k++) {
+      var nz = this.noise[k], f = (wr - nz.w) / 0.022; if (f <= 0) continue; if (f > 1) f = 1;
+      var v = 1 - (org - (S0 + sl[nz.reg] * L - 0.5 * L)) / (0.4 * L); if (v <= 0) continue; if (v > 1) v = 1;
+      if (nz.k === 't') { for (q = 0; q < nz.s.length; q++) if (wr >= nz.w + q * 0.0025) this.text(nz.s[q], nz.x + q * 4, nz.y, nz.c, v); }
+      else if (nz.k === 's') { var ls = Math.round(nz.l * f); for (q = 0; q < ls; q++) this.putV(nz.x + q, nz.y + Math.round(Math.sin(q * 0.8 + nz.p) * 1.3), nz.c, v); }
+      else if (nz.k === 'x') { this.line(nz.x, nz.y, nz.x + nz.l * f, nz.y - f, nz.c, false, v); }
+      else if (nz.k === 'a') {
+        this.line(nz.x, nz.y, nz.x + (nz.x2 - nz.x) * f, nz.y + (nz.y2 - nz.y) * f, nz.c, false, v);
+        if (f >= 1) {
+          var an = Math.atan2(nz.y2 - nz.y, nz.x2 - nz.x);
+          this.line(nz.x2, nz.y2, nz.x2 - Math.cos(an - 0.6) * 4, nz.y2 - Math.sin(an - 0.6) * 4, nz.c, false, v);
+          this.line(nz.x2, nz.y2, nz.x2 - Math.cos(an + 0.6) * 4, nz.y2 - Math.sin(an + 0.6) * 4, nz.c, false, v);
+        }
+      } else if (nz.k === 'o') { var lo = Math.round(60 * f); for (q = 0; q < lo; q++) { var aa = q / 60 * Math.PI * 2 + Math.PI; this.putV(nz.x + Math.cos(aa) * nz.rx, nz.y + Math.sin(aa) * nz.ry, nz.c, v); } }
+    }
+    for (k = 0; k < this.glyphs.length; k++) {
+      var gph = this.glyphs[k], wv = (wr - gph.w) / 0.012; if (wv <= 0) continue;
+      var S = S0 + sl[gph.box] * L, u = (org - (S - 0.3 * L + gph.j * 0.25 * L)) / (0.5 * L); u = u < 0 ? 0 : u > 1 ? 1 : u;
+      var e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+      var gx = Math.round(gph.sx + (gph.fx - gph.sx) * e), gy = Math.round(gph.sy + (gph.fy - gph.sy) * e - 4 * Math.sin(Math.PI * u));
+      this.text(gph.ch, gx, gy, gph.col, wv > 1 ? 1 : wv);
+    }
+    for (k = 0; k < this.boxes.length; k++) {
+      var bxx = this.boxes[k], bp = (org - (S0 + sl[k] * L) - 0.25 * L) / (0.6 * L); if (bp <= 0) continue; if (bp > 1) bp = 1;
+      var per = 2 * (bxx.w + bxx.h), lim = Math.floor(per * bp);
+      for (q = 0; q < lim; q++) {
+        var pt = this.perim(bxx, q), px = pt[0], py = pt[1];
+        var cornerX = (px === bxx.x || px === bxx.x + bxx.w - 1), cornerY = (py === bxx.y || py === bxx.y + bxx.h - 1);
+        if (cornerX && cornerY) continue;
+        this.putV(px, py, bxx.col, 1);
+      }
+    }
+    for (k = 0; k < 3; k++) {
+      var hd = this.heads[k], hu = (org - (S0 + sl[hd.box] * L) - 0.3 * L) / (0.5 * L); if (hu <= 0) continue; if (hu > 1) hu = 1;
+      for (q = 0; q < Math.round(44 * hu); q++) if (q % 2 === 0) this.putV(hd.x0 + q, 22, hd.col, 1);
+    }
+  }
+
+  // ================= the robot friend =================
+  drawBot() {
+    var s = this.s, rb = s.rb, sp = s.sp, a = this.amb, self = this;
+    var BASE = 0x7fcfc0, LT = 0xc6f3e8, SH = 0x4a9c98, DP = 0x2f6670, SCR = 0x1d2433, EYE = 0x9ff8ec, OUT = 0x2b1d2e;
+    var eff = rb.eff, perched = eff === 'perch' && Math.abs(sp.ry.x - 117) < 1.5 && Math.abs(sp.rx.x - 107) < 2;
+    var bob = perched ? 0 : Math.sin(a * 3.4) * 1.1;
+    var bx = sp.rx.x, by = sp.ry.x + bob, la = rb.lean, cs = Math.cos(la), sn = Math.sin(la);
+    var SC = 1.3, P = function (u, v) { u *= SC; v *= SC; return [bx + u * cs - v * sn, by + u * sn + v * cs]; };
+    var Q = function (u, v) { return [bx + u * cs - v * sn, by + u * sn + v * cs]; };
+    var px = function (i, j, c, e) { var p = Q(i + 0.5, j + 0.5); self.put(Math.floor(p[0]), Math.floor(p[1]), c, e); };
+    this.om = true;
+    this.poly([P(-3, 5), P(3, 5), P(2, 8), P(-2, 8)], DP);
+    this.poly([P(-4.5, -6), P(4.5, -6), P(7, -3.5), P(7, 3.5), P(4.5, 6), P(-4.5, 6), P(-7, 3.5), P(-7, -3.5)], BASE);
+    this.poly([P(-7, 2.6), P(7, 2.6), P(7, 3.5), P(4.5, 6), P(-4.5, 6), P(-7, 3.5)], SH);
+    this.poly([P(-4.2, -6), P(4.2, -6), P(5.6, -4.6), P(-5.6, -4.6)], LT);
+    this.poly([P(-4.5, -3.6), P(4.5, -3.6), P(5.6, -2.5), P(5.6, 1.5), P(4.5, 2.6), P(-4.5, 2.6), P(-5.6, 1.5), P(-5.6, -2.5)], SCR);
+    px(-6, -4, 0x34445e); px(-5, -4, 0x34445e); px(-7, -3, 0x34445e);
+    var b1 = P(7.4, -0.6), b2 = P(-7.4, -0.6); this.circ(b1[0], b1[1], 1.4, DP); this.circ(b2[0], b2[1], 1.4, DP);
+    // antenna, lagging behind the motion
+    var asw = Math.max(-2.5, Math.min(2.5, -sp.rx.v * 0.012)) + Math.sin(a * 2.3) * 0.4, ab = P(0, -6), at = P(asw, -10.5);
+    this.line(ab[0], ab[1], at[0], at[1], DP);
+    var busy = eff === 'write' || eff === 'org' || eff === 'wipe';
+    var aon = ((a * (busy ? 2.2 : 0.8)) % 1) < 0.55;
+    this.circ(at[0], at[1] - 0.4, 1.7, aon ? 0xff7f96 : 0xb04a60, aon);
+    // face
+    var face = busy ? 'busy' : rb.face, tg = null;
+    if (busy && rb.tip) tg = rb.tip;
+    else if (rb.look === 'lamp') { var lg = this.fk(); tg = [lg.j3x, lg.j3y]; }
+    else if (rb.look === 'spot' && this.bulbEff() > 0.2) tg = [sp.cx.x, sp.cy.x];
+    var lx = 0, ly = 0; if (tg) { var ddx = tg[0] - bx, ddy = tg[1] - by; lx = ddx < -6 ? -1 : ddx > 6 ? 1 : 0; ly = ddy < -12 ? -1 : ddy > 12 ? 1 : 0; }
+    var E = function (i, j) { px(i, j, EYE, true); }, k;
+    if (face === 'happy') {
+      var hx0 = [-5, 2];
+      for (k = 0; k < 2; k++) { E(hx0[k], -1); E(hx0[k] + 1, -2); E(hx0[k] + 2, -1); }
+      px(-7, 0, 0xff8fb0, true); px(-6, 0, 0xff8fb0, true); px(5, 0, 0xff8fb0, true); px(6, 0, 0xff8fb0, true);
+    } else if (face === 'shock') {
+      var sx0 = [-5, 2];
+      for (k = 0; k < 2; k++) { E(sx0[k] + 1, -3); E(sx0[k], -2); E(sx0[k] + 2, -2); E(sx0[k] + 1, -1); }
+      E(-1, 1); E(0, 1);
+    } else {
+      var blink = ((a + 1.3) % 3.3) < 0.12, ex = [-4 + lx, 2 + lx];
+      for (k = 0; k < 2; k++) {
+        if (blink) { E(ex[k], 0); E(ex[k] + 1, 0); }
+        else if (face === 'busy') { E(ex[k], -1 + ly); E(ex[k] + 1, -1 + ly); E(ex[k], ly); E(ex[k] + 1, ly); }
+        else { for (var j = -3; j <= 0; j++) { E(ex[k], j + ly); E(ex[k] + 1, j + ly); } px(ex[k], -3 + ly, 0xe8fffb, true); }
+      }
+    }
+    // arms: the left one holds the marker / eraser, the right one waves or dangles
+    var S = P(-6.6, 1.6), T, tool = 'none';
+    if (rb.tip) {
+      T = [rb.tip[0], rb.tip[1]]; var dxT = T[0] - S[0], dyT = T[1] - S[1], dl = Math.hypot(dxT, dyT);
+      if (dl > 18) T = [S[0] + dxT / dl * 18, S[1] + dyT / dl * 18];
+      tool = eff === 'wipe' ? 'eraser' : eff === 'dimmer' ? 'none' : 'marker';
+    } else T = P(-9.2, 5 + Math.sin(a * 2.6) * 0.6);
+    this.cap(S[0], S[1], T[0], T[1], 0.95, SH);
+    if (tool === 'marker') {
+      var ul = Math.hypot(S[0] - T[0], S[1] - T[1]) || 1, ux = (S[0] - T[0]) / ul, uy = (S[1] - T[1]) / ul;
+      this.cap(T[0] + ux, T[1] + uy, T[0] + ux * 4.5, T[1] + uy * 4.5, 0.75, 0xf4f1ea);
+      this.circ(T[0] + ux * 3, T[1] + uy * 3, 1.2, BASE);
+      this.put(T[0], T[1], rb.col);
+    } else if (tool === 'eraser') {
+      var tx = Math.round(T[0]), ty = Math.round(T[1]);
+      this.rect(tx - 2, ty - 4, 3, 9, 0x3a3346); this.rect(tx + 1, ty - 4, 2, 9, 0xd9b48a); this.rect(tx + 1, ty - 4, 2, 1, 0xf0d2a6);
+      this.circ(tx + 3.5, ty + 0.5, 1.3, BASE);
+    } else this.circ(T[0], T[1], 1.2, BASE);
+    var R0 = P(6.6, 1.6), R1 = (face === 'happy' && !perched) ? P(9.8, -2.5 + Math.sin(a * 10) * 1.3) : P(9.2, 5 + Math.sin(a * 2.6 + 1) * 0.6);
+    this.cap(R0[0], R0[1], R1[0], R1[1], 0.95, SH); this.circ(R1[0], R1[1], 1.5, BASE);
+    this.om = false;
+    this.outline(Math.min(bx - 18, T[0] - 6), Math.min(by - 19, T[1] - 6), Math.max(bx + 18, T[0] + 6), Math.max(by + 14, T[1] + 6), OUT);
+    if (!perched) {
+      var fl = Math.sin(this.clock * 47) > 0, g1 = P(-0.5, 8.6);
+      this.put(g1[0], g1[1], 0x9ff8ff, true); this.put(g1[0] + 1, g1[1], 0x9ff8ff, true);
+      if (fl) { this.put(g1[0], g1[1] + 1, 0x4fc8e8, true); this.put(g1[0] + 1, g1[1] + 1, 0x4fc8e8, true); }
+      else this.put(g1[0] + (Math.sin(this.clock * 13) > 0 ? 1 : 0), g1[1] + 1, 0x4fc8e8, true);
+    }
+  }
+
+  // ================= things that move =================
+  drawDyn(oe) {
+    var a = this.amb, x, y, k;
+    var tube = oe > 0.03 ? this.mix(0x8a8696, 0xf4fbff, Math.min(1, oe * 1.2)) : 0x5c5866;
+    for (x = 101; x <= 146; x++) for (k = 3; k <= 4; k++) this.put(x, k, tube, oe > 0.03);
+    for (x = 177; x <= 222; x++) for (k = 3; k <= 4; k++) this.put(x, k, tube, oe > 0.03);
+    for (k = 0; k < this.bulbs.length; k++) {
+      var bu = this.bulbs[k], by = this.wireY(bu.x) + 1, tw = 0.55 + 0.45 * Math.sin(a * 1.7 + bu.p);
+      var bc = this.mix(0x5a3a40, bu.c, tw);
+      this.put(bu.x, by, bc, true); this.put(bu.x, by + 1, this.mix(bc, 0xffffff, 0.25 * tw), true);
+    }
+    for (k = 0; k < this.stars.length; k++) {
+      var st = this.stars[k], i = st[1] * 320 + st[0]; if (!this.emf[i]) continue;
+      var tws = Math.sin(a * 2 + k * 1.7); this.put(st[0], st[1], tws > 0.3 ? 0xffffff : 0xb8bde6, true);
+      if (k % 3 === 0 && tws > 0.85) { this.put(st[0] + 1, st[1], 0x9aa0d8, true); this.put(st[0] - 1, st[1], 0x9aa0d8, true); this.put(st[0], st[1] - 1, 0x9aa0d8, true); this.put(st[0], st[1] + 1, 0x9aa0d8, true); }
+    }
+    for (k = 0; k < this.clouds.length; k++) {
+      var cl = this.clouds[k], ox = 13 + ((a * cl.sp + cl.off) % 96) - 22;
+      for (var q = 0; q < cl.c.length; q++) {
+        var cc = cl.c[q], ccx = ox + cc[0], ccy = cl.y + cc[1], rr = cc[2];
+        for (y = Math.floor(ccy - rr); y <= Math.ceil(ccy + rr); y++) for (x = Math.floor(ccx - rr); x <= Math.ceil(ccx + rr); x++) {
+          if (x < 13 || x > 69 || y < 19 || y > 97 || y > cl.y + 3) continue;
+          var dx = x + 0.5 - ccx, dy = y + 0.5 - ccy; if (dx * dx + dy * dy > rr * rr) continue;
+          if (!this.emf[y * 320 + x]) continue;
+          this.put(x, y, y >= cl.y + 2 ? 0xd98a9a : y <= cl.y - 3 ? 0xffe6dc : 0xf6c4c0, true);
+        }
+      }
+    }
+    var sw = Math.sin(a * 0.8) * 0.8;
+    var br = [[70, 20], [62, 23], [54, 24], [47, 23]];
+    for (k = 0; k < br.length - 1; k++) this.wcap(br[k][0], br[k][1], br[k + 1][0] + sw * k * 0.3, br[k + 1][1], 0.9, 0x1a1a3c);
+    var lv = [[64, 26, 2.2], [57, 27, 2.6], [50, 26, 2.2], [46, 21, 1.8], [60, 20.5, 1.8]];
+    for (k = 0; k < lv.length; k++) this.wcirc(lv[k][0] + sw * (k % 2 ? 1 : 0.6), lv[k][1] + Math.sin(a * 1.1 + k) * 0.4, lv[k][2], 0x1a1a3c);
+    for (k = 0; k < this.town.length; k++) { var tp = this.town[k], lon = Math.sin(a * 0.35 + k * 2.1) > -0.7; if (lon && this.emf[tp[1] * 320 + tp[0]]) this.put(tp[0], tp[1], 0xffd27a, true); }
+    for (k = 0; k < this.flies.length; k++) {
+      var fl = this.flies[k], fx = Math.round(fl.x + Math.sin(a * 0.6 + fl.p) * 5), fy = Math.round(fl.y + Math.sin(a * 0.9 + fl.p * 2) * 2.5), fb = Math.sin(a * 1.6 + fl.p * 3);
+      if (fb > 0.2 && fx >= 13 && fx <= 69 && this.emf[fy * 320 + fx]) this.put(fx, fy, fb > 0.7 ? 0xfff6a8 : 0xd8e070, true);
+    }
+    var vines = [[301, 22, 0], [305, 15, 1.3], [309, 28, 2.1]];
+    for (k = 0; k < vines.length; k++) {
+      var v = vines[k];
+      for (var t = 0; t < v[1]; t++) {
+        var xx = v[0] + Math.round(Math.sin(a * 1.1 + v[2] + t * 0.12) * t * 0.06), yy = 46 + t;
+        this.put(xx, yy, 0x3f7a3f);
+        if (t % 4 === 2) { this.put(xx - 1, yy, 0x6cc070); this.put(xx - 2, yy + 1, 0x8fe08a); this.put(xx - 1, yy + 1, 0x4f9a5a); }
+        if (t % 4 === 0 && t > 0) { this.put(xx + 1, yy, 0x6cc070); this.put(xx + 2, yy, 0x4f9a5a); }
+      }
+    }
+    var ky = 86 + Math.round(Math.min(1, (1 - oe) / 0.7) * 6);
+    this.rect(251, ky, 5, 2, 0xfffaf0); this.rect(251, ky + 2, 5, 1, 0xbfae92);
+    this.drawHeadLamps();
+  }
+  drawHeadLamps() {
+    var s = this.s, DP = 0x8a4f22, SH = 0xc27a2c, BS = 0xf2b84b, LT = 0xffe49a, k;
+    this.om = true;
+    for (k = 0; k < 3; k++) {
+      var cx = 113 + 48 * k, lv = this.tv('h' + k), t0 = s.hk && s.hk[k] !== undefined ? this.clock - s.hk[k] : 9;
+      // a little wake-up nod when it switches on
+      var nod = t0 < 1.2 ? Math.exp(-t0 * 5) * Math.sin(t0 * 22) * 0.45 : 0;
+      var ang = Math.atan2(12, -4) + nod, dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx;
+      this.rect(cx + 7, 10, 4, 3, DP); this.rect(cx + 7, 10, 4, 1, SH);
+      this.line(cx + 9, 10, cx + 8, 6, SH); this.line(cx + 8, 10, cx + 7, 6, BS);
+      var jx = cx + 7, jy = 5;
+      var H = function (u, v) { return [jx + u * dx + v * nx, jy + u * dy + v * ny]; };
+      this.poly([H(-1, -1.6), H(2, -2), H(5.5, -3.6), H(5.5, 3.6), H(2, 2), H(-1, 1.6)], BS);
+      this.poly([H(0, 1.1), H(2, 1.5), H(5.5, 3.2), H(5.5, 1.6), H(2, 0.4), H(0, 0.3)], LT);
+      this.circ(jx, jy, 1.3, DP);
+      var bp = H(6.2, 0); this.circ(bp[0], bp[1], 1.6, lv > 0.05 ? this.mix(0x9a8a7a, 0xfff6d8, Math.min(1, lv * 1.2)) : 0x9a8a7a, lv > 0.05);
+    }
+    this.om = false;
+    this.outline(100, 1, 232, 14, 0x2b1d2e);
+    this.msk.fill(0);
+  }
+  wcap(ax, ay, bx, by, r, c) {
+    var vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy || 1;
+    for (var y = Math.floor(Math.min(ay, by) - r); y <= Math.ceil(Math.max(ay, by) + r); y++) for (var x = Math.floor(Math.min(ax, bx) - r); x <= Math.ceil(Math.max(ax, bx) + r); x++) {
+      if (x < 13 || x > 69 || y < 19 || y > 97 || !this.emf[y * 320 + x]) continue;
+      var px = x + 0.5 - ax, py = y + 0.5 - ay, t = (px * vx + py * vy) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      var dx = px - t * vx, dy = py - t * vy; if (dx * dx + dy * dy <= r * r) this.put(x, y, c, true);
+    }
+  }
+  wcirc(cx, cy, r, c) {
+    for (var y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) for (var x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+      if (x < 13 || x > 69 || y < 19 || y > 97 || !this.emf[y * 320 + x]) continue;
+      var dx = x + 0.5 - cx, dy = y + 0.5 - cy; if (dx * dx + dy * dy <= r * r) this.put(x, y, c, true);
+    }
+  }
+  // an awake cat on its cushion: squints at the glare, then watches the light
+  drawCat(oe, be) {
+    var a = this.amb, s = this.s, O = [0xc4622a, 0xf09a48, 0xffc884], CR = [0xffe0b0, 0xfff0d0, 0xfffaf0], DK = 0x2b1d2e, PK = 0xff9eb0;
+    var glare = oe > 0.45;
+    var sway = glare ? Math.sin(a * 7) * 1.6 : Math.sin(a * 1.2) * 1.2;
+    var tl = [[35, 123], [40, 121.5], [42.5, 117.5], [41.5 + sway * 0.5, 113.5], [39.5 + sway, 110.5]];
+    for (var k = 0; k < tl.length - 1; k++) this.cap(tl[k][0], tl[k][1], tl[k + 1][0], tl[k + 1][1], 1.4, k < 2 ? O[0] : O[1]);
+    this.put(39 + sway, 110, CR[1]); this.put(40 + sway, 110, CR[1]);
+    this.shEll(30, 118.5, 6.5, 6, O, 124);
+    this.shEll(31.5, 119, 3, 4.2, CR, 124);
+    this.shEll(28, 123.6, 1.9, 1.2, CR, 124); this.shEll(33, 123.6, 1.9, 1.2, CR, 124);
+    var lookR = 1, lookD = 0;
+    if (!glare && be > 0.2) { lookR = s.sp.cx.x > 130 ? 1 : 0; lookD = s.sp.cy.x > 75 ? 1 : 0; }
+    var hx = 31 + (lookR ? 0 : -1), hy = 106 + (glare ? 1 : 0);
+    var tw = (glare && (a % 2.2) < 0.16) ? 1 : 0, ef = glare ? 2 : 0;
+    this.poly([[hx - 7.5, hy - 2.5], [hx - 6.5 - (ef ? 1 : 0), hy - 10 + ef], [hx - 2, hy - 5.5]], O[1]);
+    this.poly([[hx + 2, hy - 5.5], [hx + 6.5 + (ef ? 1 : 0) + tw, hy - 10 + ef], [hx + 7.5, hy - 2.5]], O[1]);
+    this.shEll(hx, hy, 7.5, 6, O);
+    if (!ef) { this.poly([[hx - 6, hy - 4.5], [hx - 5.8, hy - 7.8], [hx - 3.6, hy - 5.4]], PK); this.poly([[hx + 3.6, hy - 5.4], [hx + 5.8 + tw, hy - 7.8], [hx + 6, hy - 4.5]], PK); }
+    this.line(hx - 1, hy - 5, hx - 1, hy - 4, O[0]); this.line(hx + 1, hy - 5, hx + 1, hy - 4, O[0]);
+    this.shEll(hx + 0.5, hy + 2.6, 3, 1.9, CR);
+    this.put(hx, hy + 1, 0xff7f95); this.put(hx + 1, hy + 1, 0xff7f95);
+    this.put(hx - 5, hy + 2, PK); this.put(hx - 4, hy + 2, PK); this.put(hx + 5, hy + 2, PK); this.put(hx + 6, hy + 2, PK);
+    var ex1 = hx - 4, ex2 = hx + 2, ey = hy - 2;
+    var blink = !glare && ((a + 0.6) % 3.7) < 0.13;
+    if (glare) {
+      this.put(ex1, ey, DK); this.put(ex1 + 1, ey + 1, DK); this.put(ex1, ey + 2, DK);
+      this.put(ex2 + 1, ey, DK); this.put(ex2, ey + 1, DK); this.put(ex2 + 1, ey + 2, DK);
+    } else if (blink) { this.rect(ex1, ey + 2, 2, 1, DK); this.rect(ex2, ey + 2, 2, 1, DK); }
+    else {
+      var dy = lookD;
+      this.rect(ex1, ey + dy, 2, 3, DK); this.put(ex1 + (lookR ? 1 : 0), ey + dy, 0xffffff);
+      this.rect(ex2, ey + dy, 2, 3, DK); this.put(ex2 + (lookR ? 1 : 0), ey + dy, 0xffffff);
+    }
+    this.om = false;
+    this.put(hx - 9, hy + 2, CR[2]); this.put(hx - 10, hy + 1, CR[2]); this.put(hx + 9, hy + 2, CR[2]); this.put(hx + 10, hy + 1, CR[2]);
+    this.om = true;
+  }
+  drawLamp(be) {
+    var s = this.s, g = this.fk(), sq = g.sq, sx = g.sx, Ax = g.Ax, Ay = g.Ay, x;
+    var DP = 0x8a4f22, SH = 0xc27a2c, BS = 0xf2b84b, LT = 0xffe49a, SP = 0xfff8e6;
+    var hf = Math.max(0.3, 1 + s.hop / 16), sw = Math.round(11 * hf), ax = Math.round(Ax);
+    this.om = false;
+    for (x = ax - sw; x <= ax + sw; x++) { this.put(x, 128, 0xa0643e); if (Math.abs(x - ax) < sw - 2) this.put(x, 129, 0x9a5c38); }
+    this.line(Ax + 8 * sx, Ay - 1, Ax + 16, 128, 0x3a2433); this.line(Ax + 16, 128, 285, 128, 0x3a2433);
+    this.om = true;
+    var Wp = function (px, py) { return [Ax + px * sx, Ay + py * sq]; };
+    this.poly([Wp(-9.5, 0), Wp(-8.5, -2.8), Wp(-5, -5.2), Wp(5, -5.2), Wp(8.5, -2.8), Wp(9.5, 0)], BS);
+    this.poly([Wp(-9.5, 0), Wp(9.5, 0), Wp(9.5, -1.4), Wp(-9.5, -1.4)], SH);
+    this.poly([Wp(-7.2, -2.9), Wp(-4.4, -4.6), Wp(1.5, -4.6), Wp(-1, -3.4), Wp(-5.6, -2.6)], LT);
+    var seg = (ax0, ay0, bx0, by0) => {
+      var vx = bx0 - ax0, vy = by0 - ay0, l = Math.hypot(vx, vy) || 1; vx /= l; vy /= l;
+      var nx = -vy, ny = vx, up = ny < 0 ? 1 : -1, o = -up * 3.2;
+      var a0x = ax0 + vx * l * 0.2, a0y = ay0 + vy * l * 0.2, a1x = ax0 + vx * l * 0.8, a1y = ay0 + vy * l * 0.8;
+      this.line(a0x, a0y, a0x + nx * o, a0y + ny * o, DP); this.line(a1x, a1y, a1x + nx * o, a1y + ny * o, DP);
+      this.line(a0x + nx * o, a0y + ny * o, a1x + nx * o, a1y + ny * o, DP);
+      this.cap(ax0, ay0, bx0, by0, 1.6, BS);
+      this.line(ax0 + nx * up * 1.1 + vx * 2, ay0 + ny * up * 1.1 + vy * 2, bx0 + nx * up * 1.1 - vx * 2, by0 + ny * up * 1.1 - vy * 2, LT);
+      this.line(ax0 - nx * up * 1.1 + vx * 2, ay0 - ny * up * 1.1 + vy * 2, bx0 - nx * up * 1.1 - vx * 2, by0 - ny * up * 1.1 - vy * 2, SH);
+    };
+    seg(g.j1x, g.j1y, g.j2x, g.j2y); seg(g.j2x, g.j2y, g.j3x, g.j3y);
+    this.circ(g.j1x, g.j1y, 2.3, DP); this.put(g.j1x, g.j1y, LT); this.circ(g.j2x, g.j2y, 2.3, DP); this.put(g.j2x, g.j2y, LT);
+    var h = s.sp.h.x, dx = Math.cos(h), dy = Math.sin(h), nx = -dy, ny = dx;
+    var Ph = function (u, v) { return [g.j3x + u * dx + v * nx, g.j3y + u * dy + v * ny]; };
+    var up = (Ph(8, -6)[1] < Ph(8, 6)[1]) ? -1 : 1, dn = -up;
+    var cp = Ph(-0.8, 0); this.circ(cp[0], cp[1], 4.8, SH);
+    this.poly([Ph(0, -4.8), Ph(5, -6.2), Ph(10, -8.2), Ph(16, -10), Ph(16, 10), Ph(10, 8.2), Ph(5, 6.2), Ph(0, 4.8)], BS);
+    this.poly([Ph(0, 4.8 * dn), Ph(5, 6.2 * dn), Ph(10, 8.2 * dn), Ph(16, 10 * dn), Ph(16, 6 * dn), Ph(10, 4.6 * dn), Ph(5, 3.1 * dn), Ph(0, 2 * dn)], SH);
+    this.poly([Ph(1, up * 4.3), Ph(5, up * 5.5), Ph(10, up * 7.4), Ph(15, up * 8.8), Ph(15, up * 5.4), Ph(10, up * 4.1), Ph(5, up * 2.8), Ph(1, up * 2)], LT);
+    var s1 = Ph(5.5, up * 4.4), s2 = Ph(6.8, up * 4.8), s3 = Ph(5.5, up * 3.6);
+    this.put(s1[0], s1[1], SP); this.put(s2[0], s2[1], SP); this.put(s3[0], s3[1], SP);
+    var kb = Ph(-1.8, up * 5); this.circ(kb[0], kb[1], 1.6, DP);
+    var on = be > 0.02;
+    var o1 = Ph(16.2, -9.6), o2 = Ph(16.2, 9.6); this.cap(o1[0], o1[1], o2[0], o2[1], 1.2, on ? this.mix(DP, 0xffe7a8, be) : DP, on);
+    var bp = Ph(17.4, 0); this.circ(bp[0], bp[1], 3, on ? this.mix(0x9a8a7a, 0xfff6d8, be) : 0x9a8a7a, on);
+    this.circ(g.j3x, g.j3y, 2.2, DP); this.put(g.j3x, g.j3y, LT);
+    this.om = false;
+    var x0 = Math.min(Ax - 12, g.j3x - 24), x1 = Math.max(Ax + 12, g.j3x + 24), y0 = Math.min(g.j3y, g.j2y) - 24, y1 = Ay + 1;
+    this.outline(x0, y0, x1, y1, 0x2b1d2e);
+    return g;
+  }
+
+  // ================= light =================
+  beamAt(x, y) {
+    var m = this.bm; if (!m || m.P <= 0) return 0;
+    var px = x - m.Ox, py = y - m.Oy, u = (px * m.dx + py * m.dy) / m.D; if (u <= 0 || u >= 1) return 0;
+    var w = Math.abs(px * m.dy - py * m.dx), hw = 2 + u * m.hh * 0.95; if (w >= hw) return 0;
+    var q = 1 - w / hw; return 0.2 * m.P * q * q * (1 - 0.4 * u);
+  }
+  poolAt(x, y) {
+    var m = this.bm; if (!m || m.P <= 0) return 0;
+    var ex = (x - m.Cx) / m.hw, ey = (y - m.Cy) / m.hh; ex *= ex; ex *= ex; ey *= ey; ey *= ey; var rr = ex + ey; if (rr >= 1.749) return 0;
+    var rh = Math.sqrt(Math.sqrt(rr)), f = rh < 0.85 ? 1 : 1 - (rh - 0.85) / 0.3; return (f * f * (3 - 2 * f)) * m.P;
+  }
+  ov(x, y, c, a) {
+    if (a <= 0 || x < 0 || y < 0 || x >= 320 || y >= 180) return;
+    if (a > 1) a = 1; var d = this.img.data, o = (y * 320 + x) * 4;
+    d[o] += (((c >> 16) & 255) - d[o]) * a; d[o + 1] += (((c >> 8) & 255) - d[o + 1]) * a; d[o + 2] += ((c & 255) - d[o + 2]) * a;
+  }
+  ovText(str, x, y, c, a) {
+    for (var k = 0; k < str.length; k++) {
+      var rows = this.F[str[k]] || this.F[' '];
+      for (var r = 0; r < 5; r++) { var bits = rows.charCodeAt(r) - 48; for (var cc = 0; cc < 3; cc++) if ((bits >> (2 - cc)) & 1) this.ov(x + cc, y + r, c, a); }
+      x += 4;
+    }
+  }
+
+  // dark foreground leaves for depth, drawn over the lit scene
+  ovLeaf(bx, by, len, wid, ang, col, rim) {
+    var ca = Math.cos(ang), sa = Math.sin(ang), ex = bx + ca * len, ey = by + sa * len;
+    var x0 = Math.floor(Math.min(bx, ex) - wid - 1), x1 = Math.ceil(Math.max(bx, ex) + wid + 1), y0 = Math.floor(Math.min(by, ey) - wid - 1), y1 = Math.ceil(Math.max(by, ey) + wid + 1);
+    for (var y = Math.max(0, y0); y <= Math.min(179, y1); y++) for (var x = Math.max(0, x0); x <= Math.min(319, x1); x++) {
+      var px = x + 0.5 - bx, py = y + 0.5 - by, u = px * ca + py * sa, v = -px * sa + py * ca;
+      if (u < 0 || u > len) continue;
+      var t = u / len, half = wid * Math.sin(Math.PI * Math.min(1, t * 1.05)) ;
+      if (Math.abs(v) > half) continue;
+      var edge = (half - Math.abs(v)) < 1 && v < 0;
+      this.ov(x, y, Math.abs(v) < 0.5 && t > 0.15 && t < 0.85 ? rim : edge ? rim : col, 1);
+    }
+  }
+  drawFore() {
+    var a = this.amb, k, L = [[-6, 192, 58, 11, -1.1], [-10, 186, 56, 10, -0.62], [8, 194, 48, 9, -1.42], [-8, 176, 40, 8, -0.22]];
+    for (k = 0; k < L.length; k++) { var l = L[k]; this.ovLeaf(l[0], l[1], l[2], l[3], l[4] + Math.sin(a * 0.7 + k * 1.3) * 0.03, 0x1e1826, 0x4a3a52); }
+    var Rr = [[326, 192, 58, 11, -2.04], [330, 186, 54, 10, -2.55], [314, 194, 46, 9, -1.75]];
+    for (k = 0; k < Rr.length; k++) { var r = Rr[k]; this.ovLeaf(r[0], r[1], r[2], r[3], r[4] + Math.sin(a * 0.6 + k * 1.7) * 0.03, 0x1e1826, 0x4a3a52); }
+  }
+
+  render() {
+    if (!this.ready || !this.s) return;
+    var s = this.s, W = 320, H = 180;
+    this.alb.set(this.bAlb); this.emi.set(this.bEmi); this.emf.set(this.bEmf); this.msk.fill(0);
+    var oe = this.overEff(), be = this.bulbEff(); this.oeNow = oe;
+    var wpv = this.tv('wipe'); if (wpv > 0) { var wi = this.wipeInfo(wpv); this.wpb = wi.b; this.wpe = wi.e; } else this.wpb = -1;
+    this.drawBoard(this.orgVal(), this.tv('wr'));
+    this.wpb = -1;
+    this.drawDyn(oe);
+    this.om = true; this.drawCat(oe, be); this.om = false; this.outline(14, 90, 52, 127, 0x2b1d2e); this.msk.fill(0);
+    var g = this.drawLamp(be);
+    this.msk.fill(0); this.drawBot(); this.msk.fill(0);
+    var hdx = Math.cos(s.sp.h.x), hdy = Math.sin(s.sp.h.x);
+    var Ox = g.j3x + 17 * hdx, Oy = g.j3y + 17 * hdy;
+    var Cx = s.sp.cx.x, Cy = s.sp.cy.x, hw = Math.max(3, s.sp.hw.x), hh = Math.max(2, s.sp.hh.x);
+    var D = Math.max(10, Math.hypot(Cx - Ox, Cy - Oy));
+    this.bm = { Ox: Ox, Oy: Oy, dx: hdx, dy: hdy, D: D, hh: hh, hw: hw, Cx: Cx, Cy: Cy, P: be };
+    var shake = this.clock < s.shakeTo, ox = shake ? (Math.random() < 0.5 ? -1 : 1) : 0, oy = shake ? (Math.random() < 0.5 ? -1 : 1) : 0;
+    var alb = this.alb, emi = this.emi, emf = this.emf, wl = this.wl, gl = this.gl, rp = this.rp, rf = this.rf, vig = this.vig, bay = this.bay, d = this.img.data;
+    var hl = [this.tv('h0'), this.tv('h1'), this.tv('h2')], hOn = hl[0] + hl[1] + hl[2] > 0.01, hcol = this.hcol, hprof = this.hprof;
+    var lit = be > 0.002, dark = Math.min(1, (1 - oe) / 0.7), orr = oe * 0.72, og = oe * 0.74, ob = oe * 0.8, ihw = 1 / hw, ihh = 1 / hh, ph = this.amb * 0.25;
+    for (var y = 0; y < H; y++) {
+      var sy = y + oy; if (sy < 0) sy = 0; else if (sy >= H) sy = H - 1;
+      var vb = oe * oe * (0.05 + 0.1 * (1 - sy / H));
+      for (var x = 0; x < W; x++) {
+        var sx = x + ox; if (sx < 0) sx = 0; else if (sx >= W) sx = W - 1;
+        var i = sy * W + sx, j = i * 3, o = (y * W + x) * 4, bt = bay[((y & 3) << 2) | (x & 3)], r, gg, b;
+        if (emf[i]) { r = emi[j]; gg = emi[j + 1]; b = emi[j + 2]; }
+        else {
+          var w = wl[i] * (0.15 + 0.85 * dark), gw = gl[i] * dark;
+          var lr = 0.21 + w * 0.42 + gw + orr, lg = 0.18 + w * 0.44 + gw * 0.78 + og, lb = 0.27 + w * 0.78 + gw * 0.5 + ob;
+          var rfi = rf[i];
+          if (rfi > 0.01 && dark > 0) { var band = 0.5 + 0.5 * Math.sin(rp[i] * 0.22 + ph); band = band * band * band; var ri = 0.2 * rfi * band * dark; lr += ri * 0.55; lg += ri * 0.6; lb += ri * 0.95; }
+          if (hOn) { var hc = hcol[i]; if (hc >= 0) { var hf = hprof[i] * hl[hc]; if (hf > 0.01) { hf = ((hf * 5 + bt) | 0) / 5; lr += 1.05 * hf; lg += 0.88 * hf; lb += 0.55 * hf; } } }
+          if (lit) {
+            var ex = (sx - Cx) * ihw, ey = (sy - Cy) * ihh; ex *= ex; ex *= ex; ey *= ey; ey *= ey; var rr = ex + ey;
+            if (rr < 1.749) { var rh = Math.sqrt(Math.sqrt(rr)), f = rh < 0.85 ? 1 : 1 - (rh - 0.85) / 0.3; f = (f * f * (3 - 2 * f) + 0.15 * Math.max(0, 1 - rh)) * be; f = ((f * 5 + bt) | 0) / 5; lr += 1.15 * f; lg += 0.94 * f; lb += 0.58 * f; }
+            var qx = sx - Ox, qy = sy - Oy, om = be * 0.9 / (1 + (qx * qx + qy * qy) * 0.03); lr += om; lg += om * 0.78; lb += om * 0.45;
+          }
+          if (lit || hOn) { if (lr > 1.22) lr = 1.22; if (lg > 1.1) lg = 1.1; if (lb > 0.98) lb = 0.98; }
+          lr = ((lr * 32 + bt) | 0) / 32; lg = ((lg * 32 + bt) | 0) / 32; lb = ((lb * 32 + bt) | 0) / 32;
+          r = alb[j] * lr; gg = alb[j + 1] * lg; b = alb[j + 2] * lb;
+        }
+        if (lit) {
+          var px = sx - Ox, py = sy - Oy, u = (px * hdx + py * hdy) / D;
+          if (u > 0 && u < 1) {
+            var wd = px * hdy - py * hdx; if (wd < 0) wd = -wd; var bw = 2 + u * hh * 0.95;
+            if (wd < bw) { var qq = 1 - wd / bw, bi = 0.2 * be * qq * qq * (1 - u) * (1 - u) * ((sx >= 88 && sx <= 233 && sy >= 14 && sy <= 103) ? 0.25 : 1); bi = ((bi * 10 + bt) | 0) / 10; r += 255 * bi; gg += 212 * bi; b += 150 * bi; }
+          }
+        }
+        if (vb > 0) { r += (240 - r) * vb; gg += (245 - gg) * vb; b += (255 - b) * vb; }
+        var v = vig[i], lum = (r * 0.3 + gg * 0.59 + b * 0.11) / 255, sh2 = (1 - lum) * 14 * dark;
+        d[o] = (r + sh2 * 0.6) * v; d[o + 1] = gg * v; d[o + 2] = (b + sh2) * v;
+      }
+    }
+    this.bloom(0.55);
+    this.drawFore();
+    this.drawOverlay(be);
+    this.ctx.putImageData(this.img, 0, 0);
+  }
+
+  bloom(str) {
+    var d = this.img.data, BW = 80, BH = 45, A = this.bA, T = this.bB, x, y, k, c;
+    for (y = 0; y < BH; y++) for (x = 0; x < BW; x++) {
+      var r = 0, g = 0, b = 0;
+      if (x >= 22 && x <= 58 && y >= 4 && y <= 25) { k = (y * BW + x) * 3; A[k] = 0; A[k + 1] = 0; A[k + 2] = 0; continue; }
+      for (var yy = 0; yy < 4; yy++) { var o = ((y * 4 + yy) * 320 + x * 4) * 4; for (var xx = 0; xx < 4; xx++, o += 4) { var R = d[o], G = d[o + 1], B = d[o + 2], L = R * 0.3 + G * 0.59 + B * 0.11; if (L > 218) { var w = (L - 218) / 37; r += R * w; g += G * w; b += B * w; } } }
+      k = (y * BW + x) * 3; A[k] = r / 16; A[k + 1] = g / 16; A[k + 2] = b / 16;
+    }
+    var wts = [1, 4, 6, 4, 1];
+    for (var pass = 0; pass < 2; pass++) {
+      for (y = 0; y < BH; y++) for (x = 0; x < BW; x++) for (c = 0; c < 3; c++) { var sH = 0; for (k = -2; k <= 2; k++) { var xs = x + k * (pass + 1); xs = xs < 0 ? 0 : xs >= BW ? BW - 1 : xs; sH += A[(y * BW + xs) * 3 + c] * wts[k + 2]; } T[(y * BW + x) * 3 + c] = sH / 16; }
+      for (y = 0; y < BH; y++) for (x = 0; x < BW; x++) for (c = 0; c < 3; c++) { var sV = 0; for (k = -2; k <= 2; k++) { var ys = y + k * (pass + 1); ys = ys < 0 ? 0 : ys >= BH ? BH - 1 : ys; sV += T[(ys * BW + x) * 3 + c] * wts[k + 2]; } A[(y * BW + x) * 3 + c] = sV / 16; }
+    }
+    for (y = 0; y < 180; y++) {
+      var fy = (y + 0.5) / 4 - 0.5, y0 = Math.floor(fy), ty = fy - y0, ya = y0 < 0 ? 0 : y0, yb = y0 + 1 >= BH ? BH - 1 : y0 + 1;
+      for (x = 0; x < 320; x++) {
+        var fx = (x + 0.5) / 4 - 0.5, x0 = Math.floor(fx), tx = fx - x0, xa = x0 < 0 ? 0 : x0, xb = x0 + 1 >= BW ? BW - 1 : x0 + 1;
+        var i00 = (ya * BW + xa) * 3, i10 = (ya * BW + xb) * 3, i01 = (yb * BW + xa) * 3, i11 = (yb * BW + xb) * 3, oo = (y * 320 + x) * 4;
+        for (c = 0; c < 3; c++) { var top = A[i00 + c] + (A[i10 + c] - A[i00 + c]) * tx, bot = A[i01 + c] + (A[i11 + c] - A[i01 + c]) * tx; d[oo + c] += (top + (bot - top) * ty) * str; }
+      }
+    }
+  }
+
+  drawOverlay(be) {
+    var s = this.s, c = this.clock, a = this.amb, k, q;
+    for (k = 0; k < 3; k++) {
+      var ph = ((a * 0.45) + k / 3) % 1, yy = Math.round(116 - ph * 12), xx = Math.round(70 + Math.sin(ph * 6 + k * 2) * 1.5), al = Math.sin(ph * Math.PI) * 0.5;
+      this.ov(xx, yy, 0xfff8f0, al); this.ov(xx, yy - 1, 0xfff8f0, al * 0.6);
+    }
+    for (k = 0; k < this.motes.length; k++) {
+      var m = this.motes[k], mx = m.x + Math.sin(a * 0.5 + m.p) * 3, my = m.y + Math.sin(a * 0.37 + m.p * 1.7) * 2.5;
+      var ma = Math.min(1, this.beamAt(mx, my) * 4 + this.poolAt(mx, my) * 0.3) * m.b;
+      if (ma > 0.06) this.ov(Math.round(mx), Math.round(my), 0xfff2cc, ma);
+    }
+    for (k = 0; k < s.parts.length; k++) {
+      var p = s.parts[k], tt = c - p.t0, u = tt / p.life; if (u < 0) continue;
+      if (p.k === 'pop') {
+        var py = p.y - Math.round(Math.min(1, u * 6) * 4), pa = u > 0.7 ? (1 - u) / 0.3 : 1;
+        var dirs = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]];
+        for (q = 0; q < dirs.length; q++) this.ovText(p.ch, p.x + dirs[q][0], py + dirs[q][1], 0x2b1d2e, pa);
+        this.ovText(p.ch, p.x, py, 0xffd25a, pa);
+      } else if (p.k === 'spark' || p.k === 'dust') {
+        var spx = Math.round(p.x + p.vx * tt), spy = Math.round(p.y + p.vy * tt + 0.5 * p.g * tt * tt);
+        if (p.k === 'spark') this.ov(spx, spy, this.mix(0xfff2b0, 0xff9a40, u), 1 - u);
+        else this.ov(spx, spy, p.col || 0xf0d0a8, (1 - u) * 0.8);
+      } else if (p.k === 'flash') {
+        var fa = 1 - u; this.ov(p.x, p.y, 0xffffff, fa);
+        for (q = 1; q <= 3; q++) { this.ov(p.x + q, p.y, 0xfff3c8, fa); this.ov(p.x - q, p.y, 0xfff3c8, fa); this.ov(p.x, p.y + q, 0xfff3c8, fa); this.ov(p.x, p.y - q, 0xfff3c8, fa); }
+      } else if (p.k === 'twk') {
+        var ta = Math.sin(u * Math.PI); this.ov(p.x, p.y, 0xfffbe8, ta);
+        this.ov(p.x + 1, p.y, 0xffe7a8, ta * 0.8); this.ov(p.x - 1, p.y, 0xffe7a8, ta * 0.8); this.ov(p.x, p.y + 1, 0xffe7a8, ta * 0.8); this.ov(p.x, p.y - 1, 0xffe7a8, ta * 0.8);
+        if (u > 0.3 && u < 0.7) { this.ov(p.x + 2, p.y, 0xffe7a8, ta * 0.4); this.ov(p.x - 2, p.y, 0xffe7a8, ta * 0.4); this.ov(p.x, p.y + 2, 0xffe7a8, ta * 0.4); this.ov(p.x, p.y - 2, 0xffe7a8, ta * 0.4); }
+      } else if (p.k === 'shock') {
+        var angs = [-0.5, -1.57, -2.64];
+        for (q = 0; q < 3; q++) for (var rr2 = 7 + u * 4; rr2 < 10 + u * 4; rr2 += 1) this.ov(Math.round(p.x + Math.cos(angs[q]) * rr2), Math.round(p.y + Math.sin(angs[q]) * rr2), 0xffffff, 1 - u);
+      }
+    }
+  }
+
+  renderVals() {
+    var st = this.state.stage;
+    var stages = { g: 'Every light on', d: 'Dimming the noise', s0: 'Retries · gist', s1: 'Rollout · gist', s2: 'Rollout · why', s3: 'Risks · depth', w: 'Clean slate' };
+    var captions = {
+      g: 'Your robot friend writes it all down, all at once. Where do you even start?',
+      d: 'Turn it down, and the robot sorts its notes: one column per section, dimensions stacked down each.',
+      s0: 'The lamp reads one box: the first dimension of Retries. Its header stays lit.',
+      s1: 'Next section, same top dimension. Skim the gists across.',
+      s2: 'Want more? One dimension deeper in Rollout, its header still lit.',
+      s3: 'Or jump straight to the depth you need. The header keeps your place.',
+      w: 'Done reading. The robot wipes the board for the next one.'
+    };
+    var lv = { g: 0, d: 0, s0: 1, s1: 2, s2: 3, s3: 4, w: 0 };
+    return {
+      setCanvas: this.setCanvas,
+      stage: stages[st] || stages.g,
+      caption: captions[st] || captions.g,
+      level: lv[st] !== undefined ? lv[st] : 0,
+      playLabel: this.state.playing ? 'Pause' : 'Play',
+      togglePlay: this.togglePlay,
+      onSlide: this.onSlide
+    };
+  }
+}
+</script>
+</body>
+</html>

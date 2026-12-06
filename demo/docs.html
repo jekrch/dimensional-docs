@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Dimensional Docs</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M8 1l7 7-7 7-7-7z%22 fill=%22%234b7380%22/%3E%3C/svg%3E" />
+    <script>
+      // The look before first paint, the same way main.tsx picks it, so the
+      // page and the switcher start in it rather than easing over from light.
+      (function () {
+        var pairs = {
+          teal: ["teal", "teal-dark"], ember: ["ember-light", "ember"], cobalt: ["cobalt", "cobalt-dark"],
+          rfc: ["rfc", "rfc-dark"], draft: ["draft", "draft-dark"],
+          solarized: ["solarized", "solarized-dark"], catppuccin: ["catppuccin", "catppuccin-dark"], nord: ["nord", "nord-dark"]
+        };
+        var bg = {
+          teal: "#ffffff", "teal-dark": "#0e1416", ember: "#0a0a0a", "ember-light": "#fbfaf8", cobalt: "#ffffff", "cobalt-dark": "#0e1014",
+          rfc: "#ffffff", "rfc-dark": "#0b0b0b", draft: "#ffffff", "draft-dark": "#0f3563",
+          solarized: "#fdf6e3", "solarized-dark": "#002b36", catppuccin: "#eff1f5", "catppuccin-dark": "#1e1e2e", nord: "#eceff4", "nord-dark": "#2e3440"
+        };
+        var family = "cobalt", mode = "dark";
+        try {
+          family = localStorage.getItem("dd-demo.family") || family;
+          mode = localStorage.getItem("dd-demo.mode") || mode;
+        } catch (e) {}
+        var pair = pairs[family] || pairs.cobalt;
+        var dark = mode === "dark" || (mode !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        var look = pair[dark ? 1 : 0];
+        document.documentElement.dataset.look = look;
+        document.documentElement.style.background = bg[look];
+      })();
+    </script>
+    <meta name="description" content="Dimensional Docs, a React framework for documents written at several depths: read the overview, then go deeper in place, one section at a time." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Space+Mono&family=JetBrains+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Mono&display=swap"
+    />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

@@ -15,7 +15,13 @@ export default defineConfig({
   build: {
     outDir: "../dist-demo",
     emptyOutDir: true,
-    // The docs, and the playground beside them (which carries the parser and lint).
-    rollupOptions: { input: { main: join(import.meta.dirname, "index.html"), playground: join(import.meta.dirname, "playground.html") } },
+    // The landing page at the root, the docs, and the playground beside them (which carries the parser and lint).
+    rollupOptions: {
+      input: {
+        landing: join(import.meta.dirname, "index.html"),
+        main: join(import.meta.dirname, "docs.html"),
+        playground: join(import.meta.dirname, "playground.html"),
+      },
+    },
   },
 });

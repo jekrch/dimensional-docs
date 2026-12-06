@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-/** The demo build, as deployed under /dimensional-docs/ (page mode). */
-export const DEMO = "http://localhost:4173/dimensional-docs/";
+/** The demo build's docs, as deployed under /dimensional-docs/ (page mode); the site's root is the landing page. */
+export const DEMO = "http://localhost:4173/dimensional-docs/docs.html";
 /** The host fixture in e2e/app (overlay, embedded, and page mode without the demo's chrome). */
 export const HOSTS = "http://localhost:4174/";
 

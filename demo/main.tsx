@@ -302,7 +302,7 @@ function App() {
 
   useLayoutEffect(() => {
     document.documentElement.dataset.look = shown;
-    // index.html set the first look before paint; these keep it current.
+    // docs.html set the first look before paint; these keep it current.
     document.documentElement.style.background = BG[shown];
     document.body.style.background = BG[shown];
   }, [shown]);

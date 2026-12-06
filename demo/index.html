@@ -1,46 +1,255 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-look="cobalt-dark">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Dimensional Docs</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M8 1l7 7-7 7-7-7z%22 fill=%22%234b7380%22/%3E%3C/svg%3E" />
     <script>
-      // The look before first paint, the same way main.tsx picks it, so the
-      // page and the switcher start in it rather than easing over from light.
+      // The docs lived at the root before this page did: send their links on.
+      if (/^#\//.test(location.hash)) location.replace("docs.html" + location.hash);
+      // Cobalt, light or dark as the docs were last left (dark to start).
       (function () {
-        var pairs = {
-          teal: ["teal", "teal-dark"], ember: ["ember-light", "ember"], cobalt: ["cobalt", "cobalt-dark"],
-          rfc: ["rfc", "rfc-dark"], draft: ["draft", "draft-dark"],
-          solarized: ["solarized", "solarized-dark"], catppuccin: ["catppuccin", "catppuccin-dark"], nord: ["nord", "nord-dark"]
-        };
-        var bg = {
-          teal: "#ffffff", "teal-dark": "#0e1416", ember: "#0a0a0a", "ember-light": "#fbfaf8", cobalt: "#ffffff", "cobalt-dark": "#0e1014",
-          rfc: "#ffffff", "rfc-dark": "#0b0b0b", draft: "#ffffff", "draft-dark": "#0f3563",
-          solarized: "#fdf6e3", "solarized-dark": "#002b36", catppuccin: "#eff1f5", "catppuccin-dark": "#1e1e2e", nord: "#eceff4", "nord-dark": "#2e3440"
-        };
-        var family = "cobalt", mode = "dark";
-        try {
-          family = localStorage.getItem("dd-demo.family") || family;
-          mode = localStorage.getItem("dd-demo.mode") || mode;
-        } catch (e) {}
-        var pair = pairs[family] || pairs.cobalt;
+        var mode = "dark";
+        try { mode = localStorage.getItem("dd-demo.mode") || mode; } catch (e) {}
         var dark = mode === "dark" || (mode !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-        var look = pair[dark ? 1 : 0];
-        document.documentElement.dataset.look = look;
-        document.documentElement.style.background = bg[look];
+        document.documentElement.dataset.look = dark ? "cobalt-dark" : "cobalt";
       })();
     </script>
-    <meta name="description" content="Dimensional Docs, a React framework for documents written at several depths: read the overview, then go deeper in place, one section at a time." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Space+Mono&family=JetBrains+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Mono&display=swap"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Dimensional Docs: docs that read short and open deep</title>
+    <meta name="description" content="Markdown docs where every section opens with a few plain sentences and folds its detail underneath. An agent skill writes the layers; a React reader lets each reader pick the depth." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M8 1l7 7-7 7-7-7z%22 fill=%22%234b7380%22/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./landing/landing.css" />
   </head>
   <body>
-    <div id="app"></div>
-    <script type="module" src="./main.tsx"></script>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="bar">
+      <a class="brand" href="./" aria-label="Dimensional Docs, home">
+        <svg class="mark" width="24" height="24" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><rect class="mark-page" x="3" y="1" width="10" height="14"></rect><rect class="mark-line" x="5" y="3" width="6" height="1"></rect><rect class="mark-line" x="5" y="5" width="5" height="1"></rect><rect class="mark-band" x="2" y="7" width="12" height="3"></rect><rect class="mark-cut" x="4" y="8" width="6" height="1"></rect><rect class="mark-line" x="5" y="11" width="6" height="1"></rect><rect class="mark-line" x="5" y="13" width="4" height="1"></rect></svg>
+        <span>Dimensional Docs</span>
+      </a>
+      <nav aria-label="Site">
+        <a href="docs.html#/intro">Guide</a>
+        <a href="docs.html#/example">Examples</a>
+        <a href="playground.html">Playground</a>
+        <a href="https://github.com/jekrch/dimensional-docs">GitHub</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <h1 id="hero-title">Docs that read short and open&nbsp;deep.</h1>
+          <p class="lede">
+            Every section of a dimensional doc opens with a few plain sentences and folds its detail underneath. Read closed, the document is its own summary. Open
+            one section and you get the full story for that part alone.
+          </p>
+          <div class="actions">
+            <a class="btn btn-primary" href="#start">Install the skill</a>
+            <a class="btn" href="docs.html#/intro">Read the guide</a>
+          </div>
+        </div>
+
+        <figure class="stage">
+          <div class="screen">
+            <video id="hero-video" autoplay muted loop playsinline preload="auto" poster="./landing/hero-still.png" aria-describedby="hero-caption">
+              <source src="./landing/hero.webm" type="video/webm" />
+            </video>
+            <button type="button" class="screen-toggle" id="hero-toggle" aria-controls="hero-video">Pause</button>
+          </div>
+          <figcaption id="hero-caption">
+            A robot writes everything down at once. The lamp dims the room, the robot sorts its notes into three sections with three layers each, and the lamp reads
+            one box at a time while the header above it stays lit.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="points" aria-labelledby="points-title">
+        <h2 id="points-title" class="kicker">The board is a dimensional doc</h2>
+        <ol class="point-list">
+          <li>
+            <h3>The first layer reads through</h3>
+            <p>Each heading states a point and the paragraph under it makes it. Read only those and you have the whole argument, in the time it takes to skim.</p>
+          </li>
+          <li>
+            <h3>Depth folds underneath</h3>
+            <p>
+              The reasons, the evidence and the exact spec each get a layer of their own, folded in <code>&lt;details&gt;</code>, so GitHub shows the file as it is.
+            </p>
+          </li>
+          <li>
+            <h3>Each reader picks the depth</h3>
+            <p>Open one section to the bottom, or switch the whole page to the layer you came for. The heading above keeps your place.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="start" id="start" aria-labelledby="start-title">
+        <div class="start-copy">
+          <p class="kicker">Fast start</p>
+          <h2 id="start-title">Ask your agent for one</h2>
+          <p>
+            The writing skill picks the layers, drafts every section, lints the result and reads the short version back before it hands you the file. It carries its own
+            copy of <code>dmdoc</code>, so Node 20 or later is all it needs.
+          </p>
+          <p class="asks-label">Install it once, then ask in plain words:</p>
+          <ul class="asks">
+            <li>“Turn docs/architecture.md into a dimensional doc.”</li>
+            <li>“Write up last week's incident as a dimensional doc, from these notes.”</li>
+            <li>“Make it one HTML page I can send.”</li>
+          </ul>
+        </div>
+
+        <div class="install">
+          <div class="tabs" role="tablist" aria-label="Install with">
+            <button type="button" role="tab" id="tab-claude" aria-controls="panel-claude" aria-selected="true">Claude Code</button>
+            <button type="button" role="tab" id="tab-skills" aria-controls="panel-skills" aria-selected="false" tabindex="-1">Codex, Cursor &amp; more</button>
+            <button type="button" role="tab" id="tab-copy" aria-controls="panel-copy" aria-selected="false" tabindex="-1">By hand</button>
+            <button type="button" role="tab" id="tab-cli" aria-controls="panel-cli" aria-selected="false" tabindex="-1">No agent</button>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-claude" aria-labelledby="tab-claude" tabindex="0">
+            <div class="cmd">
+              <div class="cmd-bar"><span>Terminal</span><button type="button" class="copy" data-copy="cmd-claude">Copy</button></div>
+              <pre id="cmd-claude"><code><span class="prompt" aria-hidden="true">$ </span>claude plugin marketplace add jekrch/dimensional-docs
+<span class="prompt" aria-hidden="true">$ </span>claude plugin install dimensional-docs@dimensional-docs</code></pre>
+            </div>
+            <p class="note">Adds this repo as a plugin marketplace and installs the skill from it. Where Claude can publish artifacts, a page it writes comes back as a link.</p>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-skills" aria-labelledby="tab-skills" tabindex="0" hidden>
+            <div class="cmd">
+              <div class="cmd-bar"><span>Terminal</span><button type="button" class="copy" data-copy="cmd-skills">Copy</button></div>
+              <pre id="cmd-skills"><code><span class="prompt" aria-hidden="true">$ </span>npx skills add https://github.com/jekrch/dimensional-docs/tree/main/skill/dimensional-docs</code></pre>
+            </div>
+            <p class="note">
+              The <a href="https://github.com/vercel-labs/skills">skills CLI</a> installs it for the agents it finds on your machine: Codex, Cursor, Gemini CLI, GitHub
+              Copilot, OpenCode, Windsurf and others. It installs into the current project; add <code>-g</code> to have it in every project.
+            </p>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-copy" aria-labelledby="tab-copy" tabindex="0" hidden>
+            <div class="cmd">
+              <div class="cmd-bar"><span>Terminal, in your project</span><button type="button" class="copy" data-copy="cmd-copy">Copy</button></div>
+              <pre id="cmd-copy"><code><span class="prompt" aria-hidden="true">$ </span>git clone --depth 1 https://github.com/jekrch/dimensional-docs /tmp/dimensional-docs
+<span class="prompt" aria-hidden="true">$ </span>mkdir -p .agents/skills
+<span class="prompt" aria-hidden="true">$ </span>cp -r /tmp/dimensional-docs/skill/dimensional-docs .agents/skills/</code></pre>
+            </div>
+            <p class="note">
+              The skill is one folder with a <code>SKILL.md</code>, in the open Agent Skills format. Copy it wherever your agent looks for skills; Codex, for one, reads
+              <code>.agents/skills</code> in a project and <code>~/.agents/skills</code> for you.
+            </p>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-cli" aria-labelledby="tab-cli" tabindex="0" hidden>
+            <div class="cmd">
+              <div class="cmd-bar"><span>Terminal</span><button type="button" class="copy" data-copy="cmd-cli">Copy</button></div>
+              <pre id="cmd-cli"><code><span class="prompt" aria-hidden="true">$ </span>npx @jekrch/dmdoc init README.md --write
+<span class="prompt" aria-hidden="true">$ </span>npx @jekrch/dmdoc lint README.md</code></pre>
+            </div>
+            <p class="note">
+              Writing it yourself: <code>init</code> adds the front matter and legend to a file you have, and <code>lint</code> says what to write next. The
+              <a href="docs.html#/writing">Writing</a> page covers the format.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="more" aria-labelledby="more-title">
+        <h2 id="more-title" class="kicker">See it in the reader</h2>
+        <div class="cards">
+          <a class="card card-lead" href="docs.html#/intro">
+            <span class="card-label">Guide</span>
+            <span class="card-title">Start here</span>
+            <span class="card-text">The case for layered docs, written as one. Press D to go a layer deeper.</span>
+          </a>
+          <a class="card" href="docs.html#/writing">
+            <span class="card-label">Guide</span>
+            <span class="card-title">Writing</span>
+            <span class="card-text">The format, and what the skill does with your notes.</span>
+          </a>
+          <a class="card" href="docs.html#/framework">
+            <span class="card-label">Guide</span>
+            <span class="card-title">The reader</span>
+            <span class="card-text">The React framework that shows them: rail, sidenotes, themes.</span>
+          </a>
+          <a class="card" href="docs.html#/example">
+            <span class="card-label">Example</span>
+            <span class="card-title">Bloom filters</span>
+            <span class="card-text">A data structure, with live figures in the deeper layers.</span>
+          </a>
+          <a class="card" href="docs.html#/code-review">
+            <span class="card-label">Example</span>
+            <span class="card-title">Code review with agents</span>
+            <span class="card-text">An engineering practice: overview, mechanics, evidence.</span>
+          </a>
+          <a class="card" href="playground.html">
+            <span class="card-label">Try it</span>
+            <span class="card-title">Playground</span>
+            <span class="card-text">Paste any Markdown, or a GitHub link, and see it with lint beside it.</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="ways" aria-labelledby="ways-title">
+        <h2 id="ways-title" class="kicker">Other ways in</h2>
+        <ul class="way-list">
+          <li><a href="https://www.npmjs.com/package/@jekrch/dimensional-docs"><code>@jekrch/dimensional-docs</code></a> The React reader and Vite plugin, for a docs site of your own.</li>
+          <li><a href="https://www.npmjs.com/package/@jekrch/dmdoc"><code>dmdoc</code></a> Lint a document, read its short version alone, or write it as one web page, with <code>npx</code>.</li>
+          <li><a href="https://github.com/jekrch/dimensional-docs#check-documents-in-ci">GitHub Action</a> Lint, stale snippets and layer drift on every pull request.</li>
+          <li><a href="https://github.com/jekrch/dimensional-docs#read-documents-from-any-agent">MCP server</a> Outline, find and open sections from any agent.</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>MIT licensed</span>
+      <a href="https://github.com/jekrch/dimensional-docs">github.com/jekrch/dimensional-docs</a>
+    </footer>
+
+    <script>
+      (function () {
+        var video = document.getElementById("hero-video");
+        var toggle = document.getElementById("hero-toggle");
+        function label() { toggle.textContent = video.paused ? "Play" : "Pause"; }
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          video.removeAttribute("autoplay");
+          video.pause();
+        }
+        toggle.addEventListener("click", function () { video.paused ? video.play() : video.pause(); });
+        video.addEventListener("play", label);
+        video.addEventListener("pause", label);
+        label();
+
+        // Tabs: click, or arrows, Home and End along the list.
+        var tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+        function select(tab, focus) {
+          tabs.forEach(function (t) {
+            var on = t === tab;
+            t.setAttribute("aria-selected", on ? "true" : "false");
+            t.tabIndex = on ? 0 : -1;
+            document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+          });
+          if (focus) tab.focus();
+        }
+        tabs.forEach(function (tab, i) {
+          tab.addEventListener("click", function () { select(tab, false); });
+          tab.addEventListener("keydown", function (e) {
+            var j = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : null;
+            if (j === null) return;
+            e.preventDefault();
+            select(tabs[(j + tabs.length) % tabs.length], true);
+          });
+        });
+
+        document.querySelectorAll("[data-copy]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var text = document.getElementById(btn.dataset.copy).innerText.replace(/^\$ /gm, "");
+            navigator.clipboard.writeText(text).then(function () {
+              btn.textContent = "Copied";
+              setTimeout(function () { btn.textContent = "Copy"; }, 1600);
+            });
+          });
+        });
+      })();
+    </script>
   </body>
 </html>
