@@ -1,5 +1,6 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { resolve as resolvePath } from "node:path";
 import { inlineFontCss } from "./src/node/fonts";
 import { readStarter } from "./src/node/starter";
 import { defineConfig } from "tsup";
@@ -77,6 +78,31 @@ export default defineConfig([
     noExternal: [/.*/],
     define: { "process.env.NODE_ENV": '"production"' },
     minify: true,
+  },
+  {
+    // The same runtime for `dmdoc html --artifact`, for hosts that never let
+    // a page save a file (a Claude artifact): `saveFile` becomes a no-op, so
+    // the page carries no download code for the host to flag. The page
+    // shows no save control either way.
+    entry: { "runtime-artifact": "src/page/runtime.ts" },
+    format: ["iife"],
+    globalName: "DimensionalRuntime",
+    platform: "browser",
+    target: "es2020",
+    outExtension: () => ({ js: ".js" }),
+    noExternal: [/.*/],
+    define: { "process.env.NODE_ENV": '"production"' },
+    minify: true,
+    esbuildPlugins: [
+      {
+        name: "no-save",
+        setup(b) {
+          b.onResolve({ filter: /(^|\/)saveFile$/ }, (args) => ({
+            path: resolvePath(args.resolveDir, args.path.replace(/saveFile$/, "saveFile.none.ts")),
+          }));
+        },
+      },
+    ],
   },
   {
     // The static copy `dmdoc html` writes into a page, rendered in Node:

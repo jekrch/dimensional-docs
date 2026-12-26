@@ -3195,7 +3195,7 @@ async function buildHtml(o) {
   const doc = await typesetMath(coloured, katex2);
   const mathCss = doc !== coloured ? katexCss(project, JSON.stringify(doc)) : "";
   const figureIds = figuresIn(doc);
-  const { runtime, css: framework, kit, fonts, dir: assetsDir } = readAssets(o.assets);
+  const { runtime, css: framework, kit, fonts, dir: assetsDir } = readAssets(o.assets, o.artifact);
   const css = [framework, ...(o.css ?? []).map((f) => readFileSync3(resolve3(f), "utf8"))].join("\n");
   let figures2 = null;
   if (o.figures) {
@@ -3416,11 +3416,12 @@ function figuresIn(doc) {
   }
   return ids;
 }
-function readAssets(dir) {
+function readAssets(dir, artifact = false) {
   const here = dirname3(fileURLToPath(import.meta.url));
   const dirs = dir ? [resolve3(dir)] : [here, resolve3(here, "../../dist")];
   for (const d of dirs) {
-    const js = join3(d, "runtime.js");
+    const plain = join3(d, "runtime.js");
+    const js = artifact && existsSync2(join3(d, "runtime-artifact.js")) ? join3(d, "runtime-artifact.js") : plain;
     const css = join3(d, "styles.css");
     const kit = join3(d, "figures.css");
     const fonts = join3(d, "fonts.inline.css");
@@ -3868,8 +3869,8 @@ Usage:
       --theme is a family following the reader's colour scheme: cobalt
       (the default), ember, teal, rfc or draft, or an editor palette:
       solarized, catppuccin or nord. Or one theme by name (teal-dark).
-      --artifact leaves out the download control, for hosts that never let
-      a page save a file, such as a Claude artifact.
+      --artifact leaves out the download control and the code behind it,
+      for hosts that never let a page save a file, such as a Claude artifact.
       Code is coloured when the project has Shiki.
 
   dmdoc mcp [<file|dir>...]

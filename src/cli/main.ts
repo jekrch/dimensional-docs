@@ -87,8 +87,8 @@ Usage:
       --theme is a family following the reader's colour scheme: cobalt
       (the default), ember, teal, rfc or draft, or an editor palette:
       solarized, catppuccin or nord. Or one theme by name (teal-dark).
-      --artifact leaves out the download control, for hosts that never let
-      a page save a file, such as a Claude artifact.
+      --artifact leaves out the download control and the code behind it,
+      for hosts that never let a page save a file, such as a Claude artifact.
       Code is coloured when the project has Shiki.
 
   dmdoc mcp [<file|dir>...]

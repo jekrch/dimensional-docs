@@ -216,7 +216,8 @@
     "dist/index.js": 61440,
     "dist/styles.css": 15872,
     "dist/figures.css": 2560,
-    "dist/runtime.js": 133120
+    "dist/runtime.js": 133120,
+    "dist/runtime-artifact.js": 133120
   },
   "packageManager": "bun@1.3.10"
 }

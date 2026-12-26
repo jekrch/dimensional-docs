@@ -24,6 +24,7 @@
  * sections switched one by one, as it does here. The theme is the one shown
  * when it was saved.
  */
+import { decodeHash } from "../core/adapters";
 import type { ParsedDoc } from "../model";
 import { mapInlines } from "../tools/fill";
 import type { DocStore } from "./context";
@@ -359,7 +360,7 @@ function links(clone: HTMLElement, page: string, href: (page: string, step?: str
   }
   for (const a of clone.querySelectorAll<HTMLAnchorElement>("a[href]")) {
     const h = a.getAttribute("href")!;
-    if (h.startsWith("#") && (h === "#" || has(decodeURIComponent(h.slice(1))))) continue;
+    if (h.startsWith("#") && (h === "#" || has(decodeHash(h.slice(1))))) continue;
     try {
       a.setAttribute("href", new URL(h, location.href).href);
     } catch {

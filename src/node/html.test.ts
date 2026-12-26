@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -89,6 +89,21 @@ describe("dmdoc html", () => {
     expect(r.html).toContain('<noscript><pre class="dd-x-plain">');
     const artifact = await buildHtml({ file: join(dir, "retries.md"), repo: dir, assets, artifact: true });
     expect(data(artifact.html).exportMarkdown).toBe(false);
+  });
+
+  it("gives an artifact page the runtime with no download code, where the assets have one", async () => {
+    const plain = await buildHtml({ file: join(dir, "retries.md"), repo: dir, assets, artifact: true });
+    // An older asset folder has no artifact runtime: the usual one, with the control hidden.
+    expect(plain.html).toContain("var re=/^");
+    const withArtifact = join(dir, "assets-artifact");
+    mkdirSync(withArtifact, { recursive: true });
+    for (const f of ["runtime.js", "styles.css", "figures.css"]) writeFileSync(join(withArtifact, f), readFileSync(join(assets, f), "utf8"));
+    writeFileSync(join(withArtifact, "runtime-artifact.js"), "var DimensionalRuntime={addFigures(){},mount(){}};var noSave=1;");
+    const artifact = await buildHtml({ file: join(dir, "retries.md"), repo: dir, assets: withArtifact, artifact: true });
+    expect(artifact.html).toContain("var noSave=1;");
+    expect(artifact.html).not.toContain("var re=/^");
+    const ordinary = await buildHtml({ file: join(dir, "retries.md"), repo: dir, assets: withArtifact });
+    expect(ordinary.html).not.toContain("var noSave=1;");
   });
 
   it("builds the figures against the runtime's React and framework, with the CSS they import", async () => {

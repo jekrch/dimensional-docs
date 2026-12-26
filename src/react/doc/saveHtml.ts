@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 import type { ColorMode } from "../../core/theme";
 import type { DocStore } from "../context";
-import { saveFile } from "../ExportMenu";
+import { saveFile } from "../saveFile";
 import { exportHtml, inlineDocImages, pageRuntime, storeSnapshot } from "../exportHtml";
 import { sourceItemId, type DimDocProps, type PageProps } from "./types";
 

@@ -9,6 +9,7 @@
   "files": [
     "dmdoc.mjs",
     "runtime.js",
+    "runtime-artifact.js",
     "styles.css",
     "figures.css",
     "prerender.js",

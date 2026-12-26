@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isTopOverlay } from "../core/overlayStack";
 import { useOverlay } from "./hooks";
 import { ChevronDown, Download, Eye, Globe, Layers, MarkdownMark } from "./icons";
+import { saveFile } from "./saveFile";
 
 export interface ExportMenuProps {
   /** The page's layer names. */
@@ -182,18 +183,4 @@ function groupsOf(items: Item[]): { group?: string; items: Item[] }[] {
 
 function slugOf(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "layer";
-}
-
-/** Hands the reader a file to save. */
-export function saveFile(name: string, text: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.style.display = "none";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  // Some browsers read the blob after the click returns.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -56,6 +56,8 @@ export function skillFiles(opts: { cli?: boolean } = {}): Record<string, Record<
     dmdoc: '#!/bin/sh\nexec node "$(dirname "$0")/dmdoc.mjs" "$@"\n',
     // What `dmdoc html` writes into a page, read from beside the CLI.
     "runtime.js": readFileSync(join(root, "dist/runtime.js"), "utf8"),
+    // The same without download code, for `dmdoc html --artifact`.
+    "runtime-artifact.js": readFileSync(join(root, "dist/runtime-artifact.js"), "utf8"),
     "styles.css": readFileSync(join(root, "dist/styles.css"), "utf8"),
     "figures.css": readFileSync(join(root, "dist/figures.css"), "utf8"),
     "prerender.js": readFileSync(join(root, "dist/prerender.js"), "utf8"),

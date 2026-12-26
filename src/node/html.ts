@@ -50,7 +50,7 @@ export interface HtmlOptions {
   theme?: string;
   /**
    * For a host that never lets a page hand over a file (a Claude artifact):
-   * no download control.
+   * no download control, and a runtime with no download code behind it.
    */
   artifact?: boolean;
   /** Where the project's packages are looked for (Shiki, esbuild): the document's directory by default. */
@@ -100,7 +100,7 @@ export async function buildHtml(o: HtmlOptions): Promise<HtmlResult> {
   const mathCss = doc !== coloured ? katexCss(project, JSON.stringify(doc)) : "";
 
   const figureIds = figuresIn(doc);
-  const { runtime, css: framework, kit, fonts, dir: assetsDir } = readAssets(o.assets);
+  const { runtime, css: framework, kit, fonts, dir: assetsDir } = readAssets(o.assets, o.artifact);
   const css = [framework, ...(o.css ?? []).map((f) => readFileSync(resolve(f), "utf8"))].join("\n");
   let figures: { js: string; css: string } | null = null;
   if (o.figures) {
@@ -374,12 +374,18 @@ export function figuresIn(doc: ParsedDoc): string[] {
   return ids;
 }
 
-/** The prebuilt runtime and stylesheet, beside the CLI (or the library's dist/, when run from source). */
-function readAssets(dir?: string): { runtime: string; css: string; kit: string; fonts: string; dir: string } {
+/**
+ * The prebuilt runtime and stylesheet, beside the CLI (or the library's
+ * dist/, when run from source). With `artifact`, the runtime built with no
+ * download code (`runtime-artifact.js`), where the folder has one; an older
+ * folder without it gets the usual runtime, whose save control is hidden.
+ */
+function readAssets(dir?: string, artifact = false): { runtime: string; css: string; kit: string; fonts: string; dir: string } {
   const here = dirname(fileURLToPath(import.meta.url));
   const dirs = dir ? [resolve(dir)] : [here, resolve(here, "../../dist")];
   for (const d of dirs) {
-    const js = join(d, "runtime.js");
+    const plain = join(d, "runtime.js");
+    const js = artifact && existsSync(join(d, "runtime-artifact.js")) ? join(d, "runtime-artifact.js") : plain;
     const css = join(d, "styles.css");
     // The figure kit's styles: optional, so an older asset folder still works.
     const kit = join(d, "figures.css");

@@ -27,6 +27,15 @@ export interface RouteAdapter {
 
 const ROUTE_EVENT = "dd:route";
 
+/** Decodes part of an address; one that isn't valid percent-encoding is taken as written. */
+export function decodeHash(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
 function historyWrite(url: string, how: "push" | "replace") {
   if (url === location.pathname + location.search + location.hash) return;
   if (how === "push") history.pushState(history.state, "", url);
@@ -61,7 +70,7 @@ export function queryRoute(param = "doc"): RouteAdapter {
     read() {
       const q = new URLSearchParams(location.search);
       if (!q.has(param)) return { page: null, step: null };
-      return { page: q.get(param) || "", step: decodeURIComponent(location.hash.slice(1)) || null };
+      return { page: q.get(param) || "", step: decodeHash(location.hash.slice(1)) || null };
     },
     write: (r, how) => historyWrite(href(r), how),
     subscribe: historySubscribe,
@@ -76,7 +85,7 @@ export function hashRoute(): RouteAdapter {
   return {
     read() {
       const m = /^#\/([^/]*)(?:\/(.*))?$/.exec(location.hash);
-      return m ? { page: decodeURIComponent(m[1]), step: m[2] ? decodeURIComponent(m[2]) : null } : { page: "", step: null };
+      return m ? { page: decodeHash(m[1]), step: m[2] ? decodeHash(m[2]) : null } : { page: "", step: null };
     },
     write: (r, how) => historyWrite(href(r), how),
     subscribe: historySubscribe,
